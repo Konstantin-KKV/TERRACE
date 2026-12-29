@@ -229,3 +229,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following 2e527ef7 · stand barriers
 
 [Seven localized stand routes](../qa/PHASE_9_RAILS.md) passed after separating photographed rails, measured banner supports and diagram lines. Next verify a fresh restored source point and compare opening trips across different regions using the same workflow.
+
+## Following 48f3d51d · first away day in the directory
+
+[Regional departures](../qa/PHASE_9_DEPARTURES.md) tested against 401 groups in 16 standalone campaigns and eight native walkthroughs in four regions. Two full directory sweeps and the original draw/undo passed. The Minsk group has no mandate. Fix the contradictory quote and link the actual minute next.

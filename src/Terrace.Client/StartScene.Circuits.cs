@@ -162,6 +162,8 @@ public partial class StartScene
         group.Name = "directory-group";
         var register = Heading(body,"",18,ink);
         var next = Heading(body,"",20,wheat);
+        var journey = Heading(body,"",18,ink);
+        journey.Name = "directory-departure";
         body.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         var confirm = new Button { Name = "directory-choose", Text = Local("Choose this group →","Выбрать группу →") };
         TerraceDesign.Command(confirm,"primary",14,10);
@@ -171,6 +173,10 @@ public partial class StartScene
         void ShowSelection()
         {
             var item = options.Current;
+            journey.Visible = false;
+            journey.Text = "";
+            journey.TooltipText = "";
+            journey.RemoveMeta("fixture_id");
             suggest.Disabled = !options.CanSuggest;
             undo.Disabled = !options.CanUndo;
             confirm.Disabled = item == null;
@@ -206,6 +212,21 @@ public partial class StartScene
                 : item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();
             next.Text = Local($"{games} games   ·   First opponent", $"Матчей {games}   ·   Первый соперник") +
                 $"\n{item.FirstMatch:dd.MM.yyyy}   /   {item.Opponent}";
+            if (item.Departure is { } trip)
+            {
+                var route = trip.Route;
+                var duration = TerracePresentation.TravelDuration(route.Minutes,_russian);
+                var terms = trip.Paused ? Local("Group travel on hold","Выезды на паузе")
+                    : Local($"Book by {trip.BookingDate:dd.MM}",$"Бронь по {trip.BookingDate:dd.MM}");
+                journey.Text = Local(
+                    $"First away · {trip.Day:dd.MM}   /   {route.Destination}\n{route.Kilometres} km · {duration} each way   /   {terms}",
+                    $"Первый выезд · {trip.Day:dd.MM}   /   {trip.DestinationRu}\n{route.Kilometres} км · {duration} в одну сторону   /   {terms}");
+                journey.TooltipText = Local("Opening timetable. Check eligibility and fares in the campaign.",
+                    "План на начало сезона. Доступность мест и цены уточняйте в игре.");
+                journey.MouseFilter = MouseFilterEnum.Pass;
+                journey.SetMeta("fixture_id",trip.Match.Value.ToString());
+                journey.Visible = true;
+            }
         }
         void Refresh(string query)
         {

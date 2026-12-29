@@ -5,6 +5,15 @@ using Terrace.Core;
 
 internal static class TerracePresentation
 {
+    public static string TravelDuration(int minutes, bool ru)
+    {
+        string Local(string english,string russian) => ru ? russian : english;
+        if (minutes < 60) return Local($"{minutes} min", $"{minutes} мин");
+        int hours = minutes / 60, part = minutes % 60;
+        return Local($"{hours} h", $"{hours} ч")
+            + (part == 0 ? "" : Local($" {part} min", $" {part} мин"));
+    }
+
     public static string StandTitle(StandPosition value, bool ru) => value switch
     {
         StandPosition.Boycotting=>ru?"Бойкот трибуны":"Stand boycott",

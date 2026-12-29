@@ -5,10 +5,30 @@ using Terrace.Simulation;
 
 namespace Terrace.Application;
 
+/// <summary>Opening timetable, not a reservation or a guarantee of eligibility.</summary>
+public sealed record OpeningDeparture(FixtureId Match, DateOnly Day, RegionalAwayJourney Route, string DestinationRu, bool Paused)
+{
+    public DateOnly BookingDate => Day.AddDays(-Route.BookingDays);
+
+    internal static OpeningDeparture? Read(WorldState world, IReadOnlyList<Fixture> games, CircuitRegister registry, Organization group)
+    {
+        var match = games.FirstOrDefault(f => f.Date > world.CurrentDate && f.Result == null &&
+            f.AwayClubId == group.ClubId && world.SupporterVenueOf(group.ClubId,f) == MatchdayVenue.Away);
+        if (match == null || CampaignSimulator.RegionalJourneyFor(world,group,match) is not { } route) return null;
+        string? city = world.GroundIdOf(match) is { } id && world.Venues.TryGetValue(id,out var ground)
+            ? registry.RegionOf(ground.CityId)?.Cities.GetValueOrDefault(ground.CityId.Value) : null;
+        bool paused = registry.Key == StandCompact.Circuit &&
+            StandCompact.Charters.TryGetValue(group.Id,out var charter) && !charter.Opening().Permits();
+        return new(match.Id,match.Date,route,city ?? route.Destination,paused);
+    }
+}
+
 public sealed record CircuitStart(CircuitRegion Region, FootballUnion Association, WorldCountry Country,
     WorldCity City, WorldVenue Ground, FootballClub Club, OrganizationId Group, string GroupName,
     int Members, decimal Cash, string Division, DateOnly FirstMatch, string Opponent, int Matches)
 {
+    public OpeningDeparture? Departure { get; init; }
+
     public string Location(bool ru)
     {
         var zone=ru ? Region.CountryRu : Country.Name;
@@ -58,7 +78,7 @@ public static class CircuitStarts
     {
         _ = Verified.Value;
         var world = RegionalCircuitCampaign.Create(includeSerrandiaPyramid: inland);
-        return Describe(world).ToList().AsReadOnly();
+        return Describe(world,withDepartures:true).ToList().AsReadOnly();
     }
 
     private static WorldState CountryWorld(CircuitRegister registry, int seed)
@@ -85,7 +105,7 @@ public static class CircuitStarts
     public static IReadOnlyList<CircuitStart> CountryOptions(string key)
     {
         var registry = CircuitRegister.For(key);
-        return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
+        return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry,withDepartures:true).ToList().AsReadOnly();
     }
 
     public const string Morocco = "terrace-zellij";
@@ -137,7 +157,8 @@ public static class CircuitStarts
         return world;
     }
 
-    private static IEnumerable<CircuitStart> Describe(WorldState world, CircuitRegister? register = null)
+    private static IEnumerable<CircuitStart> Describe(WorldState world, CircuitRegister? register = null,
+        bool withDepartures = false)
     {
         var registry = register ?? CircuitRegister.Current;
         var starts = world.Fixtures.ToDictionary(f => f.Id);
@@ -161,7 +182,10 @@ public static class CircuitStarts
             var opponent = first.HomeClubId == club.Id ? first.AwayClubId : first.HomeClubId;
             yield return new(region, association, world.Countries[city.CountryId], city, ground, club, group.Id, group.Name,
                 group.Members.Values.Count(WorldState.IsCurrentMember), group.Cash, season.CompetitionName,
-                first.Date, world.Clubs[opponent].Name, games.Length);
+                first.Date, world.Clubs[opponent].Name, games.Length)
+            {
+                Departure = withDepartures ? OpeningDeparture.Read(world,games,registry,group) : null
+            };
         }
     }
 

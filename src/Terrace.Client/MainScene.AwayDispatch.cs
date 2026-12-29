@@ -487,13 +487,7 @@ public partial class MainScene
         return string.Join(compact ? "+" : " + ", parts.Select(piece => piece.Replace(' ', '\u00A0')));
     }
 
-    private string TravelDuration(int minutes)
-    {
-        if (minutes < 60) return BiographyText($"{minutes} min", $"{minutes} мин");
-        int hours = minutes / 60, part = minutes % 60;
-        return BiographyText($"{hours} h", $"{hours} ч")
-            + (part == 0 ? "" : BiographyText($" {part} min", $" {part} мин"));
-    }
+    private string TravelDuration(int minutes) => TerracePresentation.TravelDuration(minutes,_russian);
 
     private string TravelOrStandName(string optionId) => optionId switch
     {

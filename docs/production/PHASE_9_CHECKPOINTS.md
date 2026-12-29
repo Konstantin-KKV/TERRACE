@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `a2dd48f158180eff92e67982825f5d78961ac11e`
+Through `48f3d51d065864a98453adac057219ac9a94ed16`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 51 commits and 273 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 57 commits and 295 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -59,3 +59,9 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `eb6da432d2879846f3220aded331cca84120d8d0` | Respect a pupil’s refusal across teaching and private conversations |
 | `e30c02f48070b746d12be9b0e28d8e5034edaab2` | Compare fifty years of voluntary returns with and without trainee sponsorship |
 | `a2dd48f158180eff92e67982825f5d78961ac11e` | Offer live pupil references and shared work in the personal week without committing time |
+| `fa60dec5cef5108a363ae2bb367c19ea499feef1` | Carry a witnessed moment from the personal stand to a private match memory |
+| `87c8f35ee71f1a892b5b67e5b3b9db0ab4b84484` | Open the settled personal activity from a protected match stop |
+| `1fde62c55a2aea6869bcc60e1686bc2f7f8b0e40` | Let a verified group passenger revisit the away end without a second ticket |
+| `c4e528e314a0d3b2b5fc341559c0dae0e741cbca` | Keep seasonal spectators in place when studying night lighting |
+| `2e527ef70ba343b5237a83faeae920e60e9407cf` | Seat small supporter parties on surveyed treads across all five camera views |
+| `48f3d51d065864a98453adac057219ac9a94ed16` | Mount actual group cloths without duplicating stadium barriers |

@@ -51,6 +51,61 @@ public sealed class CircuitOriginTests
         }
     }
 
+    [Theory]
+    [InlineData(CircuitStarts.Serbia)]
+    [InlineData(CircuitStarts.Germany)]
+    [InlineData(CircuitStarts.Brazil)]
+    [InlineData(CircuitStarts.Morocco)]
+    [InlineData(CircuitStarts.Israel)]
+    [InlineData(CircuitStarts.Italy)]
+    [InlineData(CircuitStarts.Ukraine)]
+    [InlineData(CircuitStarts.Turkiye)]
+    [InlineData(CircuitStarts.Cyprus)]
+    [InlineData(CircuitStarts.Kosovo)]
+    [InlineData(CircuitStarts.Albania)]
+    [InlineData(CircuitStarts.Scotland)]
+    [InlineData(CircuitStarts.NorthernIreland)]
+    [InlineData(CircuitStarts.Spain)]
+    [InlineData(CircuitStarts.Bosnia)]
+    [InlineData(CircuitStarts.Belarus)]
+    public void Opening_departures_match_the_live_booking_calendar(string country)
+    {
+        var list = CircuitStarts.CountryOptions(country);
+        var live = CircuitStarts.CreateCountry(country,99,list.Last().Group);
+        var sim = CampaignSimulator.ForLivePilot(live);
+        var bills = live.Transactions.Count;
+        var events = live.History.Count;
+        int routes = 0;
+        foreach (var item in list)
+        {
+            var next = sim.UpcomingMatchdays(item.Group).First(f => f.AwayClubId == item.Club.Id &&
+                live.SupporterVenueOf(item.Club.Id,f) == MatchdayVenue.Away);
+            var expected = sim.RegionalJourneyFor(item.Group,next.Id);
+            if (expected == null)
+            {
+                Assert.Null(item.Departure);
+                continue;
+            }
+            routes++;
+            var trip = Assert.IsType<OpeningDeparture>(item.Departure);
+            Assert.Equal(live.CollectivePaused(item.Group),trip.Paused);
+            Assert.Equal(next.Id,trip.Match);
+            Assert.Equal(next.Date,trip.Day);
+            Assert.Equal(expected,trip.Route);
+            Assert.False(string.IsNullOrWhiteSpace(trip.DestinationRu));
+            Assert.True(trip.BookingDate >= live.CurrentDate && trip.BookingDate < next.Date);
+            var terms = sim.PreviewMatchdayOptions(item.Group,next.Id);
+            Assert.NotEmpty(terms);
+            Assert.All(terms, offer => Assert.Equal(next.Date.AddDays(-offer.BookingDays),trip.BookingDate));
+        }
+        Assert.NotEmpty(list);
+        Assert.Equal(list.Count,routes);
+        Assert.Equal(events,live.History.Count);
+        Assert.Equal(bills,live.Transactions.Count);
+        Assert.Equal(list.Last().Group,live.SelectedOrganizationId);
+        Console.WriteLine($"OPENING-ROUTES {country} {routes}/{list.Count}");
+    }
+
     [Fact]
     public void UnavailableDivisionCannotStart()
     {

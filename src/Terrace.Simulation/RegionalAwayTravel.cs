@@ -25,24 +25,32 @@ public sealed partial class CampaignSimulator
 
     public RegionalAwayJourney? RegionalJourneyFor(OrganizationId owner, FixtureId id)
     {
-        var coverage = CityJourneyRegistry.Covers(_world);
-        if (!coverage && !SerrandiaPyramid.IsEnrolled(_world)) return null;
-        var fixture = GetFixture(id);
-        var group = GetOrganization(owner);
-        if (fixture.Kind != FootballFixtureKind.Club || _world.SupporterVenueOf(group,fixture)!=MatchdayVenue.Away) return null;
-        if (coverage && MunicipalJourneyFor(group.ClubId, fixture) is { } journey) return journey;
-        if ((coverage && !SerrandiaPyramid.IsEnrolled(_world))
+        if (!CityJourneyRegistry.Covers(_world) && !SerrandiaPyramid.IsEnrolled(_world)) return null;
+        return RegionalJourneyFor(_world, GetOrganization(owner), GetFixture(id));
+    }
+
+    /// <summary>Read the corridor without starting a campaign, assigning control or registering events.</summary>
+    public static RegionalAwayJourney? RegionalJourneyFor(WorldState world, Organization group, Fixture fixture)
+    {
+        var coverage = CityJourneyRegistry.Covers(world);
+        if (!coverage && !SerrandiaPyramid.IsEnrolled(world)) return null;
+        if (fixture.Kind != FootballFixtureKind.Club || world.SupporterVenueOf(group,fixture)!=MatchdayVenue.Away) return null;
+        if (coverage && MunicipalJourneyFor(world,group.ClubId, fixture) is { } journey) return journey;
+        if ((coverage && !SerrandiaPyramid.IsEnrolled(world))
             || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from)
             || !SerrandiaStops.Value.TryGetValue(fixture.HomeClubId, out var to)) return null;
         var distance = Math.Abs(to - from);
         var minutes = 15 + (int)Math.Ceiling(distance * 1.15 / 5) * 5;
-        return new(_world.Clubs[fixture.AwayClubId].City, _world.Clubs[fixture.HomeClubId].City,
+        return new(world.Clubs[fixture.AwayClubId].City, world.Clubs[fixture.HomeClubId].City,
             distance, minutes, distance >= 250 ? 3 : distance >= 110 ? 2 : 1);
     }
 
-    private RegionalAwayJourney? MunicipalJourneyFor(ClubId club, Fixture fixture)
+    private RegionalAwayJourney? MunicipalJourneyFor(ClubId club, Fixture fixture) =>
+        MunicipalJourneyFor(_world,club,fixture);
+
+    private static RegionalAwayJourney? MunicipalJourneyFor(WorldState world, ClubId club, Fixture fixture)
     {
-        if (CityJourneyRegistry.ForVisitor(_world, club, fixture) is not { } route) return null;
+        if (CityJourneyRegistry.ForVisitor(world, club, fixture) is not { } route) return null;
         return new(route.Origin.Name, route.Destination.Name, route.Journey.Kilometres,
             route.Journey.Minutes, route.Journey.BookingDays);
     }
