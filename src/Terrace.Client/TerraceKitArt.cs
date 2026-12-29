@@ -146,15 +146,22 @@ internal static class TerraceKitArt
         return null;
     }
 
-    internal static Texture2D VerifiedPng(string key, string path, string sha)
+    internal static Texture2D VerifiedPng(string key, string path, string sha, bool registerPrint = false)
     {
         if (!Active) return null;
+        if (registerPrint) key = "mono/" + key;
         if (Pictures.TryGetValue(key, out var cached)) return cached;
         Texture2D texture = null;
         if (VerifiedBytes(path, sha) is { } bytes)
         {
             using var image = new Image();
-            if (image.LoadPngFromBuffer(bytes) == Error.Ok) texture = ImageTexture.CreateFromImage(image);
+            if (image.LoadPngFromBuffer(bytes) == Error.Ok)
+            {
+                // Apply the register treatment after verifying the original, before GPU upload.
+                // This keeps the same edition in the dossier, roster, seat and historical view.
+                if (registerPrint) image.Convert(Image.Format.L8);
+                texture = ImageTexture.CreateFromImage(image);
+            }
         }
         if (texture is null) GD.PushWarning($"TERRACE local art unavailable: {key}");
         if (texture is not null && OS.HasEnvironment("TERRACE_QA_TRACE_ART"))

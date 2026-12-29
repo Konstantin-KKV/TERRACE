@@ -57,6 +57,14 @@ func read_group(title: String, reload: bool) -> bool:
             var plate := int(face.get_meta("portrait_cell",0))
             if ba and not check(plate==364+4*(floori(subject/100.0)-401)+subject%100,"Mismatched local print"):return false
             if es and not check(plate==420+4*(floori(subject/100.0)-501)+subject%100,"Mismatched Ibai print"):return false
+            if subject==10300 and not check(plate==7 and "Teodor Jović" in face.accessibility_name,"Niš founder reassigned"):return false
+            if OS.get_cmdline_user_args().has("--print-tone"):
+                var print_image:=face.texture.get_image()
+                if not check(print_image.get_size()==Vector2i(256,256),"Incorrect print dimensions"):return false
+                for y in range(0,256,11):
+                    for x in range(0,256,11):
+                        var sample:=print_image.get_pixel(x,y)
+                        if not check(sample.r8==sample.g8 and sample.g8==sample.b8,"Color print "+str(plate)):return false
             var code := "P-%03d"%plate
             if not check(face.get_meta("portrait_sheet")==17 and plate in (range(420,484) if es else range(364,420) if ba else range(313,361) if by_region else range(1,265)) and
                 credit.text==choose("Illustration · ","Иллюстрация · ")+code and face.accessibility_name.contains(code) and
@@ -73,7 +81,7 @@ func read_group(title: String, reload: bool) -> bool:
                 textures[digest]=id
                 pictures+=1
             original[id]=digest
-            if subject in [10100,10101,20100,20101,30100,30102,30901,30902,40100,40101,40202,40301,40502,41403,50100,50101,50202,50700,50701,50803,51302,51603]:
+            if subject in [10300,10100,10101,20100,20101,30100,30102,30901,30902,40100,40101,40202,40301,40502,41403,50100,50101,50202,50700,50701,50803,51302,51603]:
                 if not await capture_folio("file-%d.png"%subject,node("group-register-sheet")):return false
                 var visible := Rect2(Vector2.ZERO,root.get_visible_rect().size)
                 if not check(visible.encloses(face.get_global_rect()) and visible.encloses(credit.get_global_rect()),"Clipped credit"):return false
@@ -122,15 +130,18 @@ func run() -> void:
     var picker := node("campaign-group") as OptionButton
     if not check(picker!=null and picker.item_count>=(16 if es else 14 if ba else 12 if by_region else 67),"Missing groups"):return
     var full := es or ba or by_region or OS.get_cmdline_user_args().has("--all-circuit")
+    var focus_nis := OS.get_cmdline_user_args().has("--nis")
     var clubs := []
     for i in picker.item_count:
         var title := picker.get_item_text(i)
-        if es or by_region or ba:
+        if focus_nis:
+            if str(picker.get_item_metadata(i))=="20000000-0000-0005-0000-000000000067":clubs.append(title)
+        elif es or by_region or ba:
             var id:=str(picker.get_item_metadata(i))
             var scope:=range(501,517) if es else range(401,415) if ba else range(301,313)
             if id.begins_with("20000000-0000-0005-") and id.right(12).hex_to_int() in scope:clubs.append(title)
         elif "   /   " in title and (full or title.get_slice("   /   ",0) in ["Die Spanschachtel","Peta skela"]):clubs.append(title)
-    if not check(clubs.size()==(16 if es else 14 if ba else 12 if by_region else 67 if full else 2), "Unexpected group count "+str(clubs)):return
+    if not check(clubs.size()==(1 if focus_nis else 16 if es else 14 if ba else 12 if by_region else 67 if full else 2), "Unexpected group count "+str(clubs)):return
     for title in clubs:
         if not await read_group(title,false):return
     if not await click("campaign-save-command",true) or not await click("campaign-load-command",true):return
@@ -141,6 +152,7 @@ func run() -> void:
     if (es or by_region or ba) and not check(node("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
     for title in clubs:
         if not await read_group(title,true):return
+    if focus_nis and not check(original.size()==3 and original.has("30000000-0000-0005-0000-00000000283c"),"Incomplete Niš roster"):return
     if full and not check(original.size()==(64 if es else 56 if ba else 48 if by_region else 264),"Incomplete registry"):return
     if es:
         print("GODOT IBAI ART PASS ",choose("EN","RU")," ",root.size," groups=16 people=64 reload=1 art=",pictures)

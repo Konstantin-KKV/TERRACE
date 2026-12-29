@@ -17,3 +17,7 @@ Full restore, build, both native Dresden starts and the simulation suite have pa
 ## Gate A at bd8314fd
 
 Control A02 completed. 3,216 passed with zero failures and skips. The isolated Intel Mac baseline and mapped open work meet the intake gate. A04–07 continue independently. The 36 profile checks measured the control only. Keep the clip-specific checks on new builds.
+
+## Regional print controls following 4af94b37
+
+[Print ledger](../qa/PHASE_9_PRINTS.md) and seven native runs. Next localize the candidacy, recommendation and waiver receipts at the point that renders visible history. Recheck original English records, dates and admission authority on the charter vote.

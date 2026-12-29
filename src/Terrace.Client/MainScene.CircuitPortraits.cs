@@ -77,7 +77,7 @@ internal static class CircuitPortraits
         if (Prints.TryGetValue(number, out var cached)) return cached;
         var path = PathFor(number);
         return Prints[number] = File.Exists(path)
-            ? TerraceKitArt.VerifiedPng($"register/{SupporterRegister.CircuitIllustrations}/{number}", path, sha256) : null;
+            ? TerraceKitArt.VerifiedPng($"register/{SupporterRegister.CircuitIllustrations}/{number}", path, sha256, registerPrint: true) : null;
     }
 
     internal static CircuitPortraitChoices.Alternative[] Available(CharacterId id) =>

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-241 Planned · 1 Implemented-Unverified · 5 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+238 Planned · 3 Implemented-Unverified · 5 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -57,9 +57,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
 | P9-C02.05 | Private traces | C01 | Planned | evidence/P9-C02.05/ |
 | P9-C02.06 | Blind test brief | C01 | Planned | evidence/P9-C02.06/ |
-| P9-C03.01 | Register and rights | A03 | Planned | evidence/P9-C03.01/ |
-| P9-C03.02 | Selection and fallback | A03 | Planned | evidence/P9-C03.02/ |
-| P9-C03.03 | Style and repeats | A03 | Planned | evidence/P9-C03.03/ |
+| P9-C03.01 | Register and rights | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · 494 single prints checked. Legacy sheets and missing source metadata remain |
+| P9-C03.02 | Selection and fallback | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · P-007 mapping confirmed. Safe explicitly labelled fallback remains when developer art is disabled. |
+| P9-C03.03 | Style and repeats | A03 | Visual-Review-Pending | [Proof](../qa/PHASE_9_PRINTS.md) · Monochrome runtime proof in Niš, linked and Berezina. Framing and human review outstanding |
 | P9-C03.04 | Persistent identity | A03 | Planned | evidence/P9-C03.04/ |
 | P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
