@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `ba3710c140bcfff3f4b183a979a309e95e58f881`
+Through `565104cb483643733a4a4aa6627f8bdfbfc861e2`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 67 commits and 353 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 69 commits and 362 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -75,3 +75,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `bf1664d5cc00a60947aff3d88095dbd5b4c98515` | Tie private fanzine encounters to signed stock and new attendance |
 | `2b89d3ceea302e79448afc6182f2e23d250cf71d` | Protect the last affordable group departure after a personal sign-up |
 | `ba3710c140bcfff3f4b183a979a309e95e58f881` | Respect actual travel days when booking family visits and local work |
+| `6d34a6a90fa352e5e1e2442fc08037c2b5874eb4` | Respect a host's refusal and reopen the city meeting after a shared match |
+| `565104cb483643733a4a4aa6627f8bdfbfc861e2` | Compare household schedules, returning coworkers and former pupils over ten seasons |

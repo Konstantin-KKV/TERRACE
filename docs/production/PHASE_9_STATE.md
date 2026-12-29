@@ -277,3 +277,7 @@ The restored source passed 3,346 tests in 764.80 seconds without skips. The [cit
 ## Three careers after 6d34a6a9
 
 [NEIGHBOURS](../qa/PHASE_9_NEIGHBOURS.md) adds eight ten-year comparisons on each of two seeds. The 48 interval saves restore identically. All 51 Phase 9 Python checks passed. The two seeds yield identical headline counts. Investigate actual agency around meeting a former pupil and preserve the original source through diary and reload. D05 and S16 remain open.
+
+## Former pupils and contact history after 565104cb
+
+[Former pupils](../qa/PHASE_9_FORMER_PUPILS.md) gives a mentor an earned choice on the existing city rota. Workred134 and studio134 identified two missed work credits and a broken route out of contact history. Recovered and verified on eight former-pupil and four neutral/unknown native routes. Continue with city timetable differences and accurate cost attribution for a visit with extra work.

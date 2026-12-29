@@ -216,7 +216,8 @@ public sealed partial class CampaignSimulator
         if (preferred is { } known)
         {
             var here=Return(null);
-            if (!RegularsAt(career,here).Any(r => r.Person == known) && WorkmateInCrew(here)?.Visit.Host!=known)
+            if (!RegularsAt(career,here).Any(r => r.Person == known) && WorkmateInCrew(here)?.Visit.Host!=known &&
+                LessonOnRota(career,here,known)==null)
                 return Return(CityBlock.NoHost);
             crew.Remove(known);
             crew.Insert(0,known);

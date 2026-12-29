@@ -253,6 +253,8 @@ public partial class MainScene
         file.AddChild(tabs);
         var correspondent=BoldLabel(file,"",19,Burgundy);
         correspondent.Name="contact-heading";
+        var evidence = new VBoxContainer { Name = "contact-evidence", Visible = false };
+        file.AddChild(evidence);
         var list = new ItemList
         {
             Name = "career-path-events",
@@ -278,29 +280,31 @@ public partial class MainScene
         timing.Mark("direction");
         var biography=new VBoxContainer {Name="biography-moment",Visible=false};
         file.AddChild(biography);
-        Rule(file, Ink, 2);
+        var practicePage = new VBoxContainer { Name = "career-practice" };
+        file.AddChild(practicePage);
+        Rule(practicePage, Ink, 2);
         var practice = _simulator.CareerPractice();
-        var summary = Columns(file, 8);
+        var summary = Columns(practicePage, 8);
         BoldLabel(summary, BiographyText("EXPERIENCE TODAY", "ОПЫТ НА СЕГОДНЯ"), 19, Burgundy)
             .SizeFlagsHorizontal = SizeFlags.ExpandFill;
         BoldLabel(summary, MatchDate(_world.CurrentDate), 17, MutedInk).AutowrapMode = TextServer.AutowrapMode.Off;
-        PrintLine(file, BiographyText("Logistics sessions", "Занятий по логистике"),
+        PrintLine(practicePage, BiographyText("Logistics sessions", "Занятий по логистике"),
             $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
-        PrintLine(file, BiographyText("Away trips completed", "Состоявшиеся выезды"),
+        PrintLine(practicePage, BiographyText("Away trips completed", "Состоявшиеся выезды"),
             PracticeTotal(practice.CompletedAwayTrips,PersonalPractice.AwayTripTarget));
-        PrintLine(file, BiographyText("Workshop weeks", "Недель практики"),
+        PrintLine(practicePage, BiographyText("Workshop weeks", "Недель практики"),
             PracticeTotal(practice.WorkshopWeeks,PersonalPractice.WorkshopWeekTarget));
-        Rule(file, RuleInk, 1);
+        Rule(practicePage, RuleInk, 1);
         if (supporter.Skills.Count > 0)
-            FieldLine(file, BiographyText("Skills", "Навыки"), string.Join(", ", supporter.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
+            FieldLine(practicePage, BiographyText("Skills", "Навыки"), string.Join(", ", supporter.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
         var travelSkill = supporter.Skills.Contains(CharacterSkill.Logistics) || practice.KnowsAwayRoutine;
         var printSkill = supporter.Skills.Contains(CharacterSkill.CulturalWork) || practice.HasWorkshopRoutine;
         var ready = BiographyText("Experienced", "Опыт есть");
-        PrintLine(file, BiographyText("Organising trips", "Организация выездов"), travelSkill
+        PrintLine(practicePage, BiographyText("Organising trips", "Организация выездов"), travelSkill
             ? ready : BiographyText("Study or travel", "Учёба или выезды"));
-        PrintLine(file, BiographyText("Editing a fanzine", "Подготовка фанзина"), printSkill
+        PrintLine(practicePage, BiographyText("Editing a fanzine", "Подготовка фанзина"), printSkill
             ? ready : BiographyText("Workshop practice", "Практика в мастерской"));
-        BuildPracticeRegister(file,career);
+        BuildPracticeRegister(practicePage,career);
         var detail = ColumnBody(spread, 1.16f);
         detail.Name = "career-path-detail";
         detail.AddThemeConstantOverride("separation", 7);
@@ -315,6 +319,7 @@ public partial class MainScene
             var source = entry.Event == null ? BiographyText("Passport", "Паспорт") : BiographyProvenance(entry.Event.Provenance);
             count.Text = $"{index + 1}   /   {visible.Count}     ·     " + source;
             ClearChildren(detail);
+            ClearChildren(evidence);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
             var state=toggle.ButtonPressed ? moments.GetValueOrDefault(entry.Id) : null;
             SetCover(state);
@@ -330,18 +335,20 @@ public partial class MainScene
                     contactBook=conversation.HasValue?_simulator.ReadContactBook(career.CharacterId,person):null;
                     Filter(StoryKind.All);
                     list.GrabFocus();
+                    _campaignScroll.ScrollVertical = 0;
                 }).Name="contact-timeline";
                 if(conversation.HasValue && contactBook!=null)
-                    BuildContactBook(detail,contactBook,entry.Id);
+                    BuildContactBook(evidence,contactBook,entry.Id);
             }
             if (entry.Commitment is { Kind: CareerCommitmentKind.Contribute, Subject: { } originId }
                 && entries.FirstOrDefault(e => e.Id.Value == originId) is { } original)
             {
                 var open = RoomLink(detail,BiographyText("Open the original record", "Открыть исходную запись"),() =>
                 {
-                    _storySelection = original.Id;
-                    Filter(original.Kind);
-                    list.GrabFocus();
+                    // The original duty can predate the introduction and be
+                    // outside both the peer filter and the selected year.
+                    OpenLifeSource(original.Id, original.Kind);
+                    FocusCareer("career-path-events");
                 });
                 open.Name = "contribution-source";
             }
@@ -378,6 +385,11 @@ public partial class MainScene
         void Filter(StoryKind filter)
         {
             _storyFilter = filter;
+            cover.Visible = !conversation.HasValue;
+            evidence.Visible = conversation.HasValue && contactBook != null;
+            practicePage.Visible = !conversation.HasValue;
+            direction.Visible = !conversation.HasValue && !toggle.ButtonPressed;
+            biography.Visible = !conversation.HasValue && toggle.ButtonPressed;
             tabs.Visible=!conversation.HasValue;
             correspondent.Visible=conversation.HasValue;
             if(conversation is { } reader)
@@ -401,6 +413,7 @@ public partial class MainScene
             if (visible.Count == 0)
             {
                 first = 0;
+                ClearChildren(evidence);
                 list.Clear();
                 ClearChildren(detail);
                 SetCover(null);
@@ -502,6 +515,8 @@ public partial class MainScene
                 "Прежняя группа получила подтверждение вашей смены в мастерской."),
             ContactSource.PrivateCall=>BiographyText("You stayed in touch privately after leaving the group.",
                 "После выхода из группы вы созвонились лично."),
+            ContactSource.CityWork=>BiographyText("You stayed for a shared activity. One day in contact, one project together.",
+                "В этот день вы остались после встречи. Совместное занятие вошло в историю один раз."),
             ContactSource.FirstShift=>BiographyText("You shared your first workshop shift after meeting earlier.",
                 "После знакомства вы вместе отработали первую смену в мастерской."),
             ContactSource.ReturnShift=>BiographyText("Your former pupil shared the work when you returned.",
@@ -591,6 +606,8 @@ public partial class MainScene
             OverviewLabel(note,BiographyText("Also there   ·   ","Также на встрече   ·   ") + string.Join(", ",others),18,Ink)
                 .Name = "city-others";
         }
+        if (visit != null && _simulator.LessonWithHost(visit.Meeting) is { } lessonWithHost)
+            CityLessonLink(links, lessonWithHost);
         if (visit != null && _simulator.PreviousWorkWithHost(visit.Meeting) is { } priorWork)
             SharedWorkLink(links,priorWork);
         if (visit != null && _simulator.CityReply(visit) is { } reply)

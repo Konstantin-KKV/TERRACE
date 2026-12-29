@@ -16,18 +16,42 @@ public sealed record ContactBook(CharacterId Owner,CharacterId Peer,int? Friends
     public int Disagreements=>Sources.Count(f=>f.Differed);
 }
 
-public enum ContactSource { Ordinary, Editor, WorkshopThanks, PrivateCall, Meeting, SharedSignature, Endorsement, Lesson, FirstShift, ReturnShift }
+public enum ContactSource { Ordinary, Editor, WorkshopThanks, PrivateCall, Meeting, SharedSignature, Endorsement, Lesson, FirstShift, ReturnShift, CityWork }
 
 public sealed record ContactFact(EventId Source,DateOnly On,bool Met=false,bool Worked=false,
     bool CreditedPeer=false,bool CreditedOwner=false,bool Differed=false,ContactSource Reason=ContactSource.Ordinary);
 
 public sealed partial class CampaignSimulator
 {
+    private HashSet<EventId> SharedCityWork(PersonalCareer career, CharacterId peer)
+    {
+        if (career.CityVisits is not { Count: > 0 } visits) return [];
+        var meetings = visits.Where(v => v.Host == peer).ToDictionary(v => v.Receipt.Value);
+        if (meetings.Count == 0) return [];
+
+        // The meeting stays the single timeline entry. A verified follow-up
+        // changes what happened that day without adding a second contact.
+        var tasks = career.Activities.Select(a => (a.On, a.RecordId.Value))
+            .Concat(career.Commitments.Where(c => c.Kind == CareerCommitmentKind.HelpGroup)
+                .Select(c => (c.On, c.RecordId.Value))).ToHashSet();
+        var worked = new HashSet<EventId>();
+        foreach (var reply in _world.History)
+        {
+            if (reply.Type != CityVisit.FollowUp || reply.RestrictedTo is not { Count: 0 } ||
+                reply.RelatedEntityIds.Count != 4 ||
+                reply.RelatedEntityIds.First() != career.CharacterId.Value || reply.RelatedEntityIds.ElementAt(1) != peer.Value ||
+                !meetings.TryGetValue(reply.RelatedEntityIds.ElementAt(2), out var visit) || visit.On != reply.Date) continue;
+            if (tasks.Contains((visit.On, reply.RelatedEntityIds.Last()))) worked.Add(visit.Meeting);
+        }
+        return worked;
+    }
+
     public ContactBook? ReadContactBook(CharacterId holder,CharacterId peer)
     {
         if(_world.Career is not {IsPersonalMode:true} career || holder!=career.CharacterId ||
            peer==holder || !_world.Characters.ContainsKey(peer)) return null;
         var visible=PersonalHistory(holder);
+        var cityWork = SharedCityWork(career, peer);
         var interactions=career.Commitments.Where(c=>c.Counterpart==peer || c.Partner?.Pupil==peer ||
             c.OpeningPair?.Peer==peer).ToDictionary(c=>c.RecordId);
         var exchanges=(career.SectionFriends??[]).Where(x=>x.Contact==peer).ToDictionary(x=>x.Receipt);
@@ -48,14 +72,15 @@ public sealed partial class CampaignSimulator
                         ? ContactSource.ReturnShift : ContactSource.FirstShift));
                     continue;
                 }
-                bool worked=role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
+                bool worked = cityWork.Contains(e.Id) || role.Kind is CareerCommitmentKind.Mentor
+                    or CareerCommitmentKind.Contribute or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
                 notes.Add(new(e.Id,e.Date,Met:worked || role.Kind==CareerCommitmentKind.MeetSupporter,
                     Worked:worked,CreditedPeer:role.Kind==CareerCommitmentKind.VouchForTrainee,
                     Reason:role.Kind switch
                     {
                         CareerCommitmentKind.VouchForTrainee=>ContactSource.Endorsement,
-                        CareerCommitmentKind.MeetSupporter=>ContactSource.Meeting,
-                        CareerCommitmentKind.Mentor=>ContactSource.Lesson,
+                        CareerCommitmentKind.MeetSupporter=>worked ? ContactSource.CityWork : ContactSource.Meeting,
+                        CareerCommitmentKind.Mentor or CareerCommitmentKind.Contribute=>ContactSource.Lesson,
                         _=>ContactSource.Ordinary
                     }));
             }
