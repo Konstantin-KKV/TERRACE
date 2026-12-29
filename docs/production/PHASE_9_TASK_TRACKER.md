@@ -136,7 +136,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
-| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two domestic stops and a cross-border service, costs, usable hours, attendance versus booking, expiry and reload. Group capacity changes, cancellation and disruption still open. |
+| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Paid trip with nobody eligible now pauses on the last refund day. Registration, cancellation, deliberate expiry and 9 party sizes in both languages. Continue disruption and access coverage. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Planned | evidence/P9-E21.01/ |
 | P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
@@ -219,7 +219,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
-| P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Separate personal ledger verified through Augsburg–Berlin and Northport. Group capacity, refunds and interruption cases remain. |
+| P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Personal and group timelines, rail, minibus, fleet, combinations, access changes, actual attendance and three refund amounts checked. More incidents and moved matches pending. |
 | P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |

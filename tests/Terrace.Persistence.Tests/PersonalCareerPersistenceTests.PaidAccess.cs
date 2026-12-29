@@ -7,6 +7,69 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void PaidAccess_empty_away_list_exposes_the_last_recoverable_day()
+    {
+        for(int seed=0;seed<256;seed++)
+        {
+            var w=CampaignFactory.CreateNewCampaign(seed);
+            var sim=CampaignSimulator.ForLivePilot(w);
+            var group=w.SelectedOrganizationId!.Value;
+            var policy=sim.FollowClubTransition(group,AccessClimate.Volatile);
+            var day=policy.AccessReviews!.Single().DecisionOn;
+            var club=w.Organizations[group].ClubId;
+            var game=sim.UpcomingMatchdays(group).First(f=>f.AwayClubId==club && f.Date>day.AddDays(14));
+            var paid=sim.ConfirmMatchdayPlan(group,game.Id,MatchdayPlanCatalog.AwayRail);
+            sim.AdvanceTo(day);
+            if(policy.AccessReviews!.Single().Decision!.After!=AccessScope.DomesticLeague) continue;
+
+            var last=game.Date.AddDays(-MatchdayPlanCancellation.RefundNoticeDays);
+            sim.AdvanceTo(last.AddDays(-1));
+            var warning=Assert.Single(sim.PaidAccessChanges(group));
+            Assert.Equal(0,warning.Ready);
+            Assert.Equal(45m,warning.Return!.Refund);
+            Assert.Null(sim.DecisionStop());
+            SavePriorities(w,"empty");
+            var snapshot=(w.IdentifierSequence,w.History.Count,w.Transactions.Count);
+            var review=Assert.Single(sim.DecisionJournal().Where(e=>e.Fixture==game.Id && e.On==last));
+            Assert.Equal(DecisionTopic.EmptyTravel,review.Topic);
+            Assert.Equal(45m,review.Recoverable);
+            Assert.Equal(snapshot,(w.IdentifierSequence,w.History.Count,w.Transactions.Count));
+            Assert.Equal((DecisionPriority.Deadline,game.Date,group),(review.Priority,review.Due,review.Group));
+            Assert.Equal(1,sim.AdvanceToDecision().DaysAdvanced);
+            Assert.Equal(review,sim.DecisionStop());
+            Assert.Equal(0,sim.AdvanceToDecision().DaysAdvanced);
+            var original=CoastsLoad(w);
+            var again=CampaignSimulator.ForLivePilot(original);
+            Assert.Equal(review,again.DecisionStop());
+            var cash=original.Organizations[group].Cash;
+            Assert.Equal(45m,again.CancelAwayTravel(group,game.Id).Cancellation!.Refund);
+            Assert.Null(again.DecisionStop());
+            Assert.Equal(cash+45m,CoastsLoad(original).Organizations[group].Cash);
+            Assert.Throws<InvalidOperationException>(()=>again.CancelAwayTravel(group,game.Id));
+
+            var rescued=CoastsLoad(w);
+            var cover=CampaignSimulator.ForLivePilot(rescued);
+            Assert.Equal(2,cover.RequestSupporterCredentials(group));
+            Assert.Null(cover.DecisionStop());
+            Assert.DoesNotContain(cover.DecisionJournal(),e=>e.Topic==DecisionTopic.EmptyTravel);
+            cover.AdvanceTo(game.Date);
+            Assert.Equal(2,CoastsLoad(rescued).MatchdayPlans.Single(p=>p.Id==paid.Id).Outcome!.Attendees.Count);
+
+            sim.AdvanceTo(last.AddDays(1));
+            Assert.Null(sim.DecisionStop());
+            Assert.DoesNotContain(sim.DecisionJournal(),e=>e.Topic==DecisionTopic.EmptyTravel);
+            Assert.Equal(cash,w.Organizations[group].Cash);
+            Assert.Equal(0m,sim.PreviewAwayTravelCancellation(group,game.Id).Refund);
+            sim.AdvanceTo(game.Date);
+            var missed=CoastsLoad(w).MatchdayPlans.Single(p=>p.Id==paid.Id);
+            Assert.Empty(missed.Outcome!.Attendees);
+            Assert.Null(missed.Cancellation);
+            return;
+        }
+        Assert.Fail("No scoped adoption exercised.");
+    }
+
+    [Fact]
     public void PaidAccess_trial_respects_receipt_order_on_the_same_day_and_delivery()
     {
         foreach(var prior in new[]{true,false})

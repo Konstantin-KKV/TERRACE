@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -19,6 +19,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public PersonalTripOffer? Crossing { get; init; }
     public FixtureId? Connection { get; init; }
     public decimal ThroughFare { get; init; }
+    public decimal Recoverable { get; init; }
     public CourtSession? Court { get; init; }
     public bool BelowCondition { get; init; }
 }
@@ -236,6 +237,16 @@ public sealed partial class CampaignSimulator
                     game.Date, Fixture: game.Id, Group: id);
             if (game.Date <= today || game.Result != null) continue;
             var days = game.Date.DayNumber - end.DayNumber;
+            // A paid trip can lose its entire travelling party after booking.
+            // Requote on the last recoverable day. No pause for a full or
+            // partly filled trip, a locked rehearsal or a zero return.
+            if (plan is { Venue: MatchdayVenue.Away, Cancellation: null, Outcome: null } &&
+                days <= MatchdayPlanCancellation.RefundNoticeDays &&
+                PreviewAwayTravelCancellation(id,game.Id) is
+                    { CanCancel:true, Refund:>0, HalfRefundUntil:{ } last } terms &&
+                ProjectedMatchdayMembers(id,game.Id).Count == 0)
+                yield return new DecisionEntry(DecisionTopic.EmptyTravel,DecisionPriority.Deadline,
+                    last,game.Date,game.Id,id) { Recoverable=terms.Refund };
             if (plan == null && (days <= 1 || game.AwayClubId == group.ClubId))
                 foreach (var lead in PreviewMatchdayOptions(id, game.Id).Where(o => o.UnavailableReason == null)
                              .Select(o => o.BookingDays).Distinct())

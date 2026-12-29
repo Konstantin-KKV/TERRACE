@@ -262,6 +262,8 @@ public partial class MainScene
                 CareerUi($"travel-{offer.Travel}") + " · " + Money(offer.Cost) + " · " +
                 PassageName(rule) + " " + CareerUi("hours-short",rule.BookingHours),
             DecisionTopic.PersonalTicket => BiographyText("Personal ticket", "Личный билет"),
+            DecisionTopic.EmptyTravel => BiographyText("No travellers forecast · refund ", "По прогнозу никто не едет · возврат ") +
+                Money(entry.Recoverable),
             DecisionTopic.GroupBooking => BiographyText("Group booking", "Бронь группы"),
             DecisionTopic.StandOrder => BiographyText("Stand artwork", "Оформление трибуны"),
             DecisionTopic.Recommendation => BiographyText("Ask for a reference", "Попросить рекомендацию"),
@@ -306,7 +308,11 @@ public partial class MainScene
                 else if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
             }
         }
-        else if (entry.Fixture is { } game) OpenMatchday(game);
+        else if (entry.Fixture is { } game)
+        {
+            OpenMatchday(game);
+            if (entry.Topic == DecisionTopic.EmptyTravel) FocusTravelTerms(game);
+        }
         else if (entry.Topic is DecisionTopic.ArchiveLesson or DecisionTopic.StandPartners && entry.Event is { } custody)
         {
             var record = _world.History.LastOrDefault(h => h.Type is ArchiveCustody.Taught or ArchiveCustody.Lost or "EventResolved"

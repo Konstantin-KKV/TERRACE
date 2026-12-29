@@ -474,12 +474,15 @@ public partial class MainScene
             var preview = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault(item => item.Option.Id == booking.OptionId);
             return new GroundReading(GroundLocator.Phase.Planned, preview?.ProjectedAttendance ?? 0, preview?.EligibleRoster ?? 0,
                 preview is null ? BiographyText("Paid", "Оплачено")
+                    : preview.EligibleRoster==0 ? BiographyText("Nobody eligible today", "Сейчас некому участвовать")
                     : BiographyText($"{preview.ProjectedAttendance} of {preview.EligibleRoster} expected",
                         $"Ожидаются {preview.ProjectedAttendance} из {preview.EligibleRoster}"),
                 displayFixture ? BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}.")
                     : Ui("matchday-travel-paid", option, booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit")),
                 pending,
                 preview is null ? Ui(venue == MatchdayVenue.Home ? "matchday-holders-unknown" : "matchday-travel-unknown") :
+                    preview.EligibleRoster==0 ? BiographyText("Nobody is eligible today. Attendance is recorded on matchday.",
+                        "Сейчас участвовать некому. Явку отметят в день матча.") :
                     Ui(venue == MatchdayVenue.Home ? "matchday-home-projected" : "matchday-travel-projected",
                         preview.ProjectedAttendance, preview.EligibleRoster),
                 new TerracePlanView.Sketch(Array.Empty<string>(), preview?.EligibleRoster ?? 0, preview?.ProjectedAttendance ?? 0,
@@ -1608,12 +1611,7 @@ public partial class MainScene
             var cancellationQuote = _simulator.PreviewAwayTravelCancellation(organization.Id, fixture.Id);
             if (cancellationQuote.CanCancel)
             {
-                var deadline = MatchDate(fixture.Date.AddDays(-MatchdayPlanCancellation.RefundNoticeDays));
-                var refundNow = Money(cancellationQuote.Refund);
-                var terms = OverviewLabel(ticket, BiographyText(
-                    $"Half refund through {deadline} · Refund today {refundNow}",
-                    $"Половина суммы до {deadline} включительно · Возврат сегодня {refundNow}"), 18, TerraceDesign.Text);
-                terms.Name = "matchday-refund-today";
+                ShowTravelTerms(ticket,organization,fixture,booking,cancellationQuote);
             }
             var cancel = RoomLink(ticket, BiographyText("Cancel away travel", "Отменить выезд"),
                 () => ConfirmAwayTravelCancellation(organization.Id, fixture.Id));
@@ -1789,6 +1787,70 @@ public partial class MainScene
     }
 
     /// <summary>Opens the Matchday plan on a fixture; with <paramref name="legacy"/> it moves on to the booking controls below.</summary>
+    private void ShowTravelTerms(VBoxContainer ticket, Organization group, Fixture game, MatchdayPlan paid,
+        AwayTravelCancellationPreview quote)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var refund=Money(quote.Refund);
+        var empty=_simulator.ProjectedMatchdayMembers(group.Id,game.Id).Count==0;
+        var date=quote.HalfRefundUntil is { } end ? MatchDate(end) : "";
+        var text=T($"Half refund through {date} · Refund today {refund}",
+            $"Половина суммы до {date} включительно · Возврат сегодня {refund}");
+        if (empty)
+        {
+            var cost=Money(paid.Cost);
+            text=T($"No travellers forecast. Paid {cost}. ",$"По прогнозу никто не едет. Оплачено {cost}. ")+
+                (quote.Refund==0 ? T("No refund left.","Срок возврата истёк.") :
+                    T($"Cancel by {date} for {refund}. After that, no refund.",
+                      $"При отмене по {date} включительно вернётся {refund}. Позже возврата нет."))+
+                T(" No rebooking."," Повторной брони нет.");
+        }
+        var terms=OverviewLabel(ticket,text,18,empty ? Burgundy : TerraceDesign.Text);
+        terms.Name="matchday-refund-today";
+        if (!empty) return;
+        terms.FocusMode=Control.FocusModeEnum.All;
+        if (_simulator.PaidAccessChanges(group.Id).Any(c=>c.Match.Id==game.Id && c.Missing>0))
+        {
+            var label=T("Review Fan ID rules","Условия допуска по Fan ID");
+            if (_simulator.RequestCredentialsUnavailableReason(group.Id)==null)
+            {
+                var total=Money(_simulator.PendingCredentials(group.Id).Count*ClubTransition.CredentialPrice);
+                label+=T($" · registration {total}",$" · оформление {total}");
+            }
+            var rules=RoomLink(ticket,label,()=>
+            {
+                ShowWorkspace(Workspace.World);
+                OpenWorldPage(2);
+            });
+            rules.Name="matchday-review-access";
+            rules.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            rules.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        }
+    }
+
+    private async void FocusTravelTerms(FixtureId game)
+    {
+        // Wait for the match sheet's opening focus and the wrapped ticket layout.
+        for(int i=0;i<3;i++)
+        {
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(this) || !IsInsideTree() || _planFixtureId!=game) return;
+        }
+        if (_matchdayGround.FindChild("matchday-refund-today",true,false) is Control line &&
+            line.IsVisibleInTree() && line.FocusMode==Control.FocusModeEnum.All)
+        {
+            line.GrabFocus();
+            // Two successive EnsureControlVisible calls can enqueue two scrolls
+            // against the same old offset. Move once for the whole decision.
+            var bounds=_campaignScroll.GetGlobalRect();
+            var block=line.GetGlobalRect();
+            if (_matchdayGround.FindChild("matchday-cancel-travel",true,false) is Control last && last.IsVisibleInTree())
+                block=block.Merge(last.GetGlobalRect());
+            var inset=Math.Min(bounds.Size.Y*0.52f,Math.Max(0,bounds.Size.Y-block.Size.Y-16f));
+            _campaignScroll.ScrollVertical+=(int)Math.Floor(block.Position.Y-bounds.Position.Y-inset);
+        }
+    }
+
     private void OpenMatchday(FixtureId? fixtureId, bool legacy = false)
     {
         _planFixtureId = fixtureId;

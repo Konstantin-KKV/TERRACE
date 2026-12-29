@@ -165,3 +165,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Eleven founding chairs after f139f518
 
 [Regional register](../qa/PHASE_9_FOUNDERS.md) reconciles all 16 starts and both installation variants. Twelve native passes. The first 11 new illustrations are optional internal content. Preserve the remaining gaps in the request list. Continue with the group travel decision window and its consequences.
+
+## Paid travel after 96f91479
+
+[Last recoverable day](../qa/PHASE_9_EMPTY_TRAVEL.md) covers the protected calendar, choice of registration, cancellation or explicit skip, exact party and receipts, nine party sizes and 125% control visibility. No new save fields. Follow the actual international contacts into the exhibition correspondence.
