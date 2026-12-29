@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-64 Planned · 130 Implemented-Unverified · 50 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+60 Planned · 133 Implemented-Unverified · 51 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -126,10 +126,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E11.02 | Reaction cause | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHORUS.md) · Recorded performer placement, play and interval, call-and-response and partial rehearsal. Existing goal, final, weather and stakes controls retained. Broader rivalry and timing work open. |
 | P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
 | P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGISTER.md) · Attendance and roles from the result or diary without a second activation cost. Match stops, memories and visit receipts retained. Wider recap and media coverage still open. |
-| P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
-| P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
-| P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
-| P9-E12.04 | Listening kit | A03 | Planned | evidence/P9-E12.04/ |
+| P9-E12.01 | Source review | A03 | Verified-Scenario | [Proof](../qa/PHASE_9_VEHICLES.md) · Three supplied internal-only WAVs matched the register, receipts, hashes and native playback. No additional recordings released. 51 legacy items unavailable. Generated fallback runs without any supplied audio. Rights remain pending. |
+| P9-E12.02 | Buses and settings | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · Native Travel, keyboard 80 to mute to 100, source stopped, surviving sliders and config verified. Independent music and match reaction routing still needed. |
+| P9-E12.03 | Contextual layers | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · 12 restored RU and EN launches. Paid rail and road differ, no vehicle on expired, cancelled or unpaid trips or a map link. Generated stereo road loop and cross-scene mix measured. Broader venues and weather remain open. |
+| P9-E12.04 | Listening kit | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · Two procedural loops, four private transport mix recordings, measured signal. Compile a source-identified kit across gameplay scenarios. No listening verdict. |
 | P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
 | P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTACLE.md) · Earlier 44,795 intervals in ONE_SECTOR retained. New 6,413 before and 6,775 after night intervals plus 2,127 repeat. All new p95 under 16.67, tail misses persist. Cross-platform, resize and overhead coverage incomplete. |
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Paired replay p95 up to 15.788 ms. Single-sector p95 up to 14.723 ms. Outliers, perceptual review and additional targets remain open. |

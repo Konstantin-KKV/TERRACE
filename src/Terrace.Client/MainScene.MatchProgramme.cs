@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -8,7 +9,7 @@ public partial class MainScene
 {
     private VBoxContainer _journeyPrint;
     private Button _journeySwitch;
-    private bool _journeyRail;
+    private PresentationAudio.Context? _journeySound;
 
     private void BindProgramme(Container header, Organization group, Fixture game, GroundReading reading)
     {
@@ -22,7 +23,7 @@ public partial class MainScene
         var page = _journeyPrint = ColumnBody(_matchdayGround);
         page.Name = "match-journey";
         page.Hide();
-        _journeyRail = false;
+        _journeySound = null;
         var hadDetails = false;
         tab.Toggled += visible =>
         {
@@ -50,8 +51,14 @@ public partial class MainScene
         var played = game.Result != null;
         var passport = played ? _simulator.OrganizationPassport(group.Id) : null;
         var mark = passport?.Entries.FirstOrDefault(e => e.FixtureId == game.Id);
-        var rail = plan?.OptionId is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail;
-        _journeyRail = rail && plan.Cancellation == null && !played;
+        var cover = JourneyProgramme.Cover(plan?.OptionId);
+        var rail = cover == ProgrammeVehicle.Rail;
+        _journeySound = JourneyProgramme.Sound(plan, played) switch
+        {
+            ProgrammeVehicle.Rail => PresentationAudio.Context.Travel,
+            ProgrammeVehicle.Coach => PresentationAudio.Context.Road,
+            _ => null
+        };
         var shortPage = GetWindow().Size.Y < 650 * GetWindow().ContentScaleFactor;
         var issue = DocumentSurface(page, "fanzine", Sheet, 1, 21, shortPage ? 10 : 14);
         issue.Name = "programme-issue";
@@ -69,8 +76,7 @@ public partial class MainScene
         var key = journey && !bus && plan?.Cancellation == null && (rail || plan == null)
             ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
         Texture2D print = journey && plan?.Cancellation == null &&
-            (bus || plan?.OptionId is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
-                or CombinedTravel.Domestic or CombinedTravel.International)
+            (bus || cover == ProgrammeVehicle.Coach)
             ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {

@@ -463,3 +463,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## End of a show after dbab3e59
 
 Reproduced glow restarting at rest, including after reload. Separated cue lifetime from pose. Full and cloth-only routes, quiet modes and review playback passed in two languages, no second payment or change to a recorded match. The [night performance comparison](../qa/PHASE_9_SPECTACLE.md) retains the 720p outlier and its repeat. Next verify vehicle audio against actual orders and distinguish trip offers from booked travel.
+
+## Vehicles after 23f0771e
+
+Both audio mismatches reproduced and corrected. [Vehicle tests and staged source inventory](../qa/PHASE_9_VEHICLES.md) cover twelve native runs at 720p and 1080p, isolated reload, muted and full travel settings plus generated fallback. No change to a purchased trip or player save. Next separate reactions from display and percussion without changing the registered recordings or their rights, then assemble listening material.

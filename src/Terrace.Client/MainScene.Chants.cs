@@ -19,12 +19,12 @@ public partial class MainScene
         if (_workspaces[Workspace.Culture].Visible) return (PresentationAudio.Context.Workshop, 0.35f);
         if (_workspaces[Workspace.Museum].Visible || _workspaces[Workspace.Records].Visible)
             return (PresentationAudio.Context.Archive, 0.25f);
-        if (_journeyRail && _journeyPrint?.IsVisibleInTree() == true)
-            return (PresentationAudio.Context.Travel, 0.35f);
+        if (_journeySound is { } transport && _journeyPrint?.IsVisibleInTree() == true)
+            return (transport, 0.35f);
         if (_workspaces[Workspace.Matchday].Visible && _fixtureSound is { } fixture)
             return (PresentationAudio.Context.Stadium, fixture.Intensity);
-        if (_workspaces[Workspace.World].Visible && _atlasAwayFixture.HasValue)
-            return (PresentationAudio.Context.Travel, 0.35f);
+        // A city can offer several links, none of which is a ticket.
+        if (_workspaces[Workspace.World].Visible) return (PresentationAudio.Context.Archive, 0.25f);
         return (PresentationAudio.Context.Silence, 0);
     }
 

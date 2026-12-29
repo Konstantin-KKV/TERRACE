@@ -26,7 +26,7 @@ public partial class PresentationAudio : Node
 {
     internal enum Channel { Interface, Environment, Stadium, Travel, Chants, Percussion, Atmosphere }
 
-    internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive, Council, Publications }
+    internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive, Council, Publications, Road }
 
     internal enum Cue { Press, Toggle, Unavailable, Confirm, Cancel, Page, Cloth, Stamp, Till, Print }
 
@@ -88,7 +88,7 @@ public partial class PresentationAudio : Node
     internal static Channel ChannelOf(Context context) => context switch
     {
         Context.Stadium => Channel.Stadium,
-        Context.Travel => Channel.Travel,
+        Context.Travel or Context.Road => Channel.Travel,
         _ => Channel.Environment
     };
 
@@ -423,7 +423,7 @@ public partial class PresentationAudio : Node
         {
             Context.Headquarters => 0.20f,
             Context.Stadium => 0.10f + 0.20f * _intensity,
-            Context.Travel => 0.24f,
+            Context.Travel or Context.Road => 0.24f,
             Context.Workshop => 0.14f,
             Context.Archive => 0.085f,
             Context.Council => 0.135f,
@@ -608,6 +608,8 @@ public partial class PresentationAudio : Node
     {
         var frames = MixRate * LoopSeconds;
         var fade = MixRate;
+        if (context == Context.Road)
+            return Encode(RoadBed(frames, fade), 2, MixRate, "procedural", maxGain: 64.0);
         float[] bed = context switch
         {
             Context.Stadium => StadiumBed(frames, fade),
@@ -757,6 +759,35 @@ public partial class PresentationAudio : Node
 
         // Claps are on the separately adjustable percussion layer.
         return output;
+    }
+
+    // The rolling underbody is shared between the two seats. Side windows
+    // filter independent tyre noise. The single passing vehicle moves across
+    // the cabin, without the regular rail-joint pulse of the train loop.
+    private static float[] RoadBed(int frames, int fade)
+    {
+        var random = new Noise(0x5EED_0004);
+        var body = Biquad.BandPass(84, 1.4);
+        var floor = Biquad.BandPass(168, .95);
+        var left = Biquad.BandPass(580, .62);
+        var right = Biquad.BandPass(640, .66);
+        var air = Biquad.BandPass(960, .86);
+        var stereo = new float[(frames + fade) * 2];
+        for (int i = -MixRate; i < frames + fade; i++)
+        {
+            float t = (float)i / MixRate;
+            float load = .89f + .11f * MathF.Sin(1.47f*t + .4f*MathF.Sin(.65f*t));
+            float input = random.Next();
+            float chassis = load*body.Process(input) + .36f*floor.Process(input);
+            float near = left.Process(random.Next()), far = right.Process(random.Next());
+            float x = (t - 7.65f) * 1.5f;
+            float passing = air.Process(random.Next()) * (.24f / (1 + x*x));
+            float pan = Math.Clamp(.5f + .35f*x, 0, 1);
+            if (i < 0) continue;
+            stereo[2*i] = chassis + .14f*near + (1-pan)*passing;
+            stereo[2*i+1] = chassis + .14f*far + pan*passing;
+        }
+        return CrossfadeLoop(stereo, 2, frames, fade);
     }
 
     // Travel: carriage rumble with the two-beat knock of wheels over rail joints, eight times per loop.
