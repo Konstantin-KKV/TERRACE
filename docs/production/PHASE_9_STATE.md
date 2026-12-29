@@ -487,3 +487,7 @@ Three independent 22-case runs (start362–364) agreed on all twelve templates. 
 ## Internal Mac kit after e302f2f3
 
 Verified the local review archive through 26 isolated native save/load runs and four expected refusals. The standalone app and its 468734f8 handover passed. No external delivery. Keep profiles and human responses out of Git. 105 utility checks passed. The controller still requires actual independent returns and explicit clearance before external distribution.
+
+## Source inventory after 0274a62b
+
+Two identical private registers for e302f2f3 tied 4,590 records to the archive and source evidence. Found six WOFF files beyond the existing 688-item inventory. Verify both compiled copies of 98 campaign payloads in addition to the direct asset map. The distribution dry check refused the expected 24 items. Acquisition requests and scope limits are in RIGHTS. No public release.

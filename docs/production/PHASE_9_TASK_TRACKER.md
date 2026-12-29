@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-57 Planned · 132 Implemented-Unverified · 55 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+55 Planned · 132 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -193,8 +193,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
 | P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac e302f2f3 restored, six launches and handover from 468734f8. 26 review launches. Awaiting independent hardware, Windows, Apple Silicon and listening. |
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_WRITERS.md) · I/O retry, conflict, weekly suspension and resume, privacy and bilingual warning contrast verified. Direct volume-full and protected-directory conditions and crash diagnostics pending. |
-| P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
-| P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · 867c9a6c checks 387 restored app files, 269 pack entries, 14 source mappings plus internal library. External platforms and rights remain. |
+| P9-H02.01 | Rights register | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_RIGHTS.md) · Internal trace of 4,590 scoped rows from five pinned archives, development media, runtime and embedded sources. Unverified evidence marked unknown. Commercial review still required. |
+| P9-H02.02 | Package hashes | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_RIGHTS.md) · e302f2f3 Intel archive and restored app 387 files, 269 pack entries, 14 resource mappings and 98 data files per architecture. No signoff for distribution. |
 | P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
 | P9-H03.01 | Test protocol | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_REVIEW_RUN.md) · Local Intel kit restored. Empty and twelve pinned starts in both languages with routed save, load and four rejection trials. Tester paths prepared only. |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
@@ -254,7 +254,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-R028 | P8-028 Provide localized city and person names, alternative spellings and transliteration with safe fallback. | F03 | Planned | Regression required · V021 · f2bef78 |
 | P9-R307 | P8-307 Avoid generic nested cards and repetitive labels. prioritize content, action and decision clarity. | B04 | Planned | Incomplete · V301 · 6f4565e, 69c3a5e0 |
 | P9-R348 | P8-348 Make cities culturally distinct through original architecture, identity, population characteristics and football traditions. | D03 | Planned | Incomplete · V338 · 94d2482, 56466c8, ba10b80 |
-| P9-R417 | P8-417 Prioritize original, legally cleared visual and audio material. | H02 | Planned | Incomplete · V405 · ab31dc20 |
+| P9-R417 | P8-417 Prioritize original, legally cleared visual and audio material. | H02 | Implemented-Unverified | [Proof](../qa/PHASE_9_RIGHTS.md) · Linked provenance, documented fallbacks, dry-run refusal of 24 release items. Clearance and further original art remain pending. |
 | P9-R420 | P8-420 Verify every supported matchday lifestyle remains enjoyable independently of organizational leadership through actual playtesting. | H03 | Blocked | External blocker · V405 · e207e86 |
 | P9-R572 | P8-572 Implement Russia with varied attitudes toward governance, supporter identification requirements, boycotts, institutional authority and politics. | F02 | Planned | Regression required · V563 · e207e86 |
 | P9-R576 | P8-576 Research analogous distinctions in France, Belgium, Switzerland, Greece, the Balkans, Caucasus, Central Asia, South America and other supported regions. | F01 | Planned | Incomplete · V563 · 4117235, abf1ae5, e4c3910 |
