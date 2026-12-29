@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-146 Planned · 67 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+142 Planned · 71 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -170,14 +170,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F10.05 | Forecast and settlement | D10 E02 E20 | Planned | evidence/P9-F10.05/ |
 | P9-F11.01 | Run matrix | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · 20 pilot runs covering 1/5/10/25/50 years with reloads. Additional regional careers required. |
 | P9-F11.02 | Action droughts | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily gaps and ticket reasons for actual calendar days in two travel paths. Need other profiles and cause attribution. |
-| P9-F11.03 | Unique social history | A05 D05 F02 F10 | Planned | evidence/P9-F11.03/ |
-| P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Planned | evidence/P9-F11.04/ |
-| P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Planned | evidence/P9-F11.05/ |
+| P9-F11.03 | Unique social history | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Intervals, dated teaching, repeat learners, public history types and cumulative admissions counted. Broader event repetition and invitation mix remain. |
+| P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Pilot visits, away stamps, unique grounds, teaching and nonleadership trajectories. Regional costs and qualitative success remain. |
+| P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Paired volunteering and leadership histories with group balances and attendance. Regional variations, assets and debt remain. |
 | P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Corrected the 2030 assembly settlement blocking 2031 legacy load. Exact votes and nomination survive decisions across reloads. Other rule changes remain. |
 | P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Eight matched pilot pairs. 283 of 300 played scorelines differ while 9,131 daily records match in each. Regional comparisons remain. |
 | P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Verified-Scenario | [Proof](../qa/PHASE_9_CADENCE.md) · Travel and crew at two seeds and four cadences plus regular and council. Daily availability and policy skips separated. 87 checked intervals. |
 | P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Active season and explanation review rule defined. Regional evaluation and player comprehension open. |
-| P9-F11.10 | Life arcs | A05 D05 F02 F10 | Planned | evidence/P9-F11.10/ |
+| P9-F11.10 | Life arcs | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Two controlled returns and late handovers to a prior founder at age 75. Younger chair, dissolution and broader careers remain. |
 | P9-F11.11 | Large archives | A05 D05 F02 F10 | Planned | evidence/P9-F11.11/ |
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
 | P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
@@ -226,7 +226,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S14 | Sports path | D04 | Verified-Scenario | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · RU/EN cup and hall paths, new terms require consent, fee timing, withdrawal, result, recovery date, saved hours and history. |
 | P9-S15 | Heritage | G01 | Verified-Scenario | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Member grant, restricted host display, early return linked to exact accession and independent photographer day 30/31, save and reload in two locales. |
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
-| P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Measured pilot choices and persistence. Retirement, succession, interpretation and regional histories still to test. |
+| P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Cadence controls plus ten 50-year runs and two native veteran restarts. Multiple regions and generational agency remain. |
 | P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |
 | P9-S19 | Performance | E13 | Verified-Scenario | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Crowded and sparse sectors, presets, two-sector archive, 40 resize checks and 96 warm opens on one Intel Mac. p95 passed the reference criterion. p99 reached 31.436 ms in fallback. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Historical charter, cash, exact files, cancel, current record and two weekly banks on Intel Mac |

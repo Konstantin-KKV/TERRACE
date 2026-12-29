@@ -68,7 +68,7 @@ internal static class CareerHorizon
             "historian" => CareerAim.Archive,
             "press" => CareerAim.Press,
             "regular" => CareerAim.Grounds,
-            "comeback" => CareerAim.Return,
+            "comeback" or "return-sponsor" => CareerAim.Return,
             "household" or "recovery" => CareerAim.Home,
             _ => CareerAim.None
         };
@@ -242,6 +242,11 @@ internal static class CareerHorizon
         bool plansAway = path is "crew" or "household";
         bool passive = path == "passive";
         bool handover = path is "handover" or "defer";
+        // Paired control: keep the same aim, action budget, employment, sampling
+        // and priorities. Only a supporter who has actually returned may vouch.
+        bool afterReturn = path == "return-sponsor" && career.Commitments.Any(c =>
+            c.Kind == CareerCommitmentKind.ReturnToActivity);
+        if (path == "return-sponsor") path = "comeback";
         decimal cash = world.PersonalBalance(Actor);
         var job = cash < 100 || !travel && cash < 400 ? PersonalEmployment.FullTime : PersonalEmployment.PartTime;
         // The stress case lives without shifts for twelve weeks and then
@@ -357,6 +362,7 @@ internal static class CareerHorizon
             "household" or "recovery" => priority.Where(k => k is not ("StandForOffice" or "Promote")).ToArray(),
             _ => priority
         };
+        if (afterReturn) priority = ["VouchForTrainee", .. priority];
         // Hold employment, lease and family priorities fixed. In an accepting
         // fork just the primary activity competes with the optional lesson.
         if (trace is "observe" or "accept")

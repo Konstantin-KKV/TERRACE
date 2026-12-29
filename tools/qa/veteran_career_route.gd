@@ -74,16 +74,22 @@ func run() -> void:
     if OS.get_cmdline_user_args().has("--chronology"):
         if not await click("biography-toggle",true):return
         var rows:=node("career-path-events") as ItemList
-        if not check(rows!=null and rows.item_count>=50 and (node("biography-year") as OptionButton).item_count>25,
+        var years:=node("biography-year") as OptionButton
+        if not check(rows!=null and rows.item_count>0 and years!=null and years.item_count>25,
             "Incomplete longitudinal diary"):return
         rows.grab_focus()
         await step(KEY_HOME)
+        if not check(rows.item_count>=50 and rows.is_selected(0) and current_record()==str(rows.get_item_metadata(0)),
+            "Home did not select the opening record on the first page"):return
         var opening:=(node("biography-date") as Label).text
         var opening_record:=current_record()
         if not check("2026" in opening and opening.ends_with("25") and (node("biography-holder") as Label).text=="Elena Sokolova",
             "Wrong opening year, age or person: "+opening):return
         if not await capture_folio("04a-first.png",node("career-path")):return
         await step(KEY_END)
+        var tail:=rows.item_count-1
+        if not check(tail>=0 and rows.is_selected(tail) and current_record()==str(rows.get_item_metadata(tail)) and
+            (node("career-path-next") as Button).disabled, "End did not open the final visible record"):return
         var latest:=(node("biography-date") as Label).text
         var named:=OS.get_cmdline_user_args().has("--identity")
         var holder:="Nora Рыбина" if named else "Elena Sokolova"
@@ -93,7 +99,7 @@ func run() -> void:
             (node("biography-alias") as Label).text.ends_with("Jetty") and
             (node("biography-birth") as Label).text.ends_with("Recife"),"Lost personal records in retirement"):return
         if not await capture_folio("04b-recent.png",node("career-path")):return
-        print("GODOT LONG BIOGRAPHY PASS ",opening," -> ",latest," records=",rows.item_count)
+        print("GODOT LONG BIOGRAPHY PASS ",opening," -> ",latest," years including All=",years.item_count," rows on last page=",rows.item_count)
     if not await click("campaign-advance-week", true) or not await click("campaign-save-command", true): return
     if not await reload_career(): return
     if not await click("read-membership", true) or not live_leader() or not await capture("05-reopened.png"): return
