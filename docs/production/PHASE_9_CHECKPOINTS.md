@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `b7789001b9163427bcfc4d3ea22fafa3c66e7e85`
+Through `2a55e8a1fba9384d242530607b6ea65426823918`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 138 commits and 763 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 139 commits and 767 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -146,3 +146,4 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `08c771959a7565f6c8b80ccecf93f8fdf263c4d3` | Verify and compare native captures in a private offline contact sheet |
 | `8147869251f930936c0cd5e418856c6a7875f97a` | Record restored source, verified Intel build and private review handoff |
 | `b7789001b9163427bcfc4d3ea22fafa3c66e7e85` | Exercise a full native July route and verify continuous presentation time |
+| `2a55e8a1fba9384d242530607b6ea65426823918` | Keep the final reaction on resume and separate replay time from the result |

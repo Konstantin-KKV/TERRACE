@@ -564,3 +564,7 @@ The 35th complete restore passed 501 + 3,092 tests in 827.82 s with zero skips. 
 ## Last scene and review checkpoint after b7789001
 
 [LAST_BEAT](../qa/PHASE_9_LAST_BEAT.md) reproduces and fixes the last scene restart. The independent final condition preserves the seek and the reduced-motion profile has an exact mask check. [Russian handoff](../qa/PHASE_9_PROGRESS_RU.md) ties the scoped counts to native evidence. First launch and first save still need unrecorded stage timings. Continue the first-hour and accessibility matrix. Update full suite and the internal build before any final approval. Keep the 46008248 source baseline and the d7abcdf5 review packages separate from later client code.
+
+## First unrecorded opening after 2a55e8a1
+
+[OPENING_COST](../qa/PHASE_9_OPENING_COST.md) confirms the first write latency across three processes and nine identical saved campaigns. The same client passed all four last-scene variants in fit442. Next separate snapshot and serializer overhead from time to durable write. Keep cold and warm runs independent, protect the atomic save and check the same digest. The timing probe uses an isolated private campaign only.

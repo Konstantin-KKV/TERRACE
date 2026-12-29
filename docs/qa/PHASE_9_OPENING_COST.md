@@ -1,0 +1,9 @@
+# Cold first use · 2a55e8a1
+
+The long opening and first write in the [July film](PHASE_9_MONTH.md) both recur without recording. This is a timing baseline, not a speedup. Run phase9_opening_cost.gd in place of phase9_month.gd in that command, without --shortfall, --qa-draw or an encoder. The client and test directory are isolated. Three fresh Intel Mac processes, Godot 4.7.2 GL Compatibility with the local library, RU 1280×720 and Dummy. The script runs in the same process as the client. A cold process may have a warm filesystem cache.
+
+Local logs are open443-1 through open443-3. [Raw microseconds](PHASE_9_OPENING_COST.csv) start at Space down and end at a post-draw with the resulting interface after release. The second interval starts when our pressed listener runs after the button's own registered callback. It may include a scene transition. Neither interval can attribute time to a specific serializer or physical disk. The three save/load pairs in each process target the same unchanged default start on July 1. All nine durable saves have the same digest caaeb8a3da548da844b69318f96b4072448bd96df840a2adfd91a78daf91fc62.
+
+Median new campaign time was 3,486 ms. First save took 1,340 ms versus 45 ms across the six subsequent writes. The first load took 625 ms versus 219 ms on the next six. Further profiling should split preparation, managed serialization, durable writes, UI binding and the first rendered frame. Avoid moving shared state or touching the save slot from a speculative warm-up.
+
+The same client also completed all four [last scene](PHASE_9_LAST_BEAT.md) cases again in fit442, including both reduced profiles. The 78 PNG captures stay private. The 2a55e8a1 bundle was restored and checked against the branch and git fsck. Its SHA-256 is 663a52814a3b097b4c752e57a644f9299a08a26a468cd3dd1d1257c8d4f18382. This source recovery did not run another full suite.
