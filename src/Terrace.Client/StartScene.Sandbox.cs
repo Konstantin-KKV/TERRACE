@@ -101,7 +101,7 @@ public partial class StartScene
         var project=_draft??SandboxFactory.Example();
         var index=_countryRow;
         var rowIndex=_homeRow;
-        string pendingImport=null;
+        LocalWorldFile pendingImport=null;
         var head=Row();
         Line(head,L("WORLD EDITOR   /   LOCAL LEAGUES","РЕДАКТОР МИРА   /   МЕСТНЫЕ ЛИГИ"),29,true);
         void Close()
@@ -118,8 +118,8 @@ public partial class StartScene
             _sandboxOpen.GrabFocus();
         }
         Command(head,"back",L("Back","Назад"),Close);
-        Line(body,L("Fictional sandbox. Choose the group to start as. The pilot continues alongside both local leagues.",
-            "Песочница. Выберите группу для старта. Пилотная лига продолжит играть рядом с вашими лигами."));
+        Line(body,L("Local fiction only. Choose a starting group. The pilot plays alongside your leagues.",
+            "Вымышленный мир для личной игры. Выберите группу для старта. Пилотная лига продолжит играть."));
         var settings=Row();
         var gatherings=Picker(settings,"interval",L("NPC season gatherings","Встречи других групп"));
         gatherings.AddItem(L("Every season","Каждый сезон"));
@@ -193,6 +193,7 @@ public partial class StartScene
                     $"Обмен дома · обычные {a.Public}, галерея {a.Gallery}, без ступеней {a.Level}. Гостям {a.Visitors}. Личная бронь на одно место снимается за {a.ReleaseDays} дн. до игры.");
         }
         var files=Picker(rules,"file",L("Local files  /  user://worlds","Пакеты  /  user://worlds"));
+        files.ItemSelected+=_=>pendingImport=null;
         var note=Line(body,"",17,true);
         note.Name="sandbox-note";
         note.AutowrapMode=TextServer.AutowrapMode.WordSmart;
@@ -203,11 +204,10 @@ public partial class StartScene
         void ListFiles(string select=null)
         {
             files.Clear();
-            if (!IO.Directory.Exists(dir)) return;
-            foreach (var path in IO.Directory.EnumerateFiles(dir,"*.json").OrderByDescending(IO.File.GetLastWriteTimeUtc).Take(100))
+            foreach (var name in SandboxFiles.Names(dir))
             {
-                files.AddItem(IO.Path.GetFileName(path));
-                if (path==select) files.Select(files.ItemCount-1);
+                files.AddItem(name);
+                if (name==select) files.Select(files.ItemCount-1);
             }
         }
         void ShowRow()
@@ -310,8 +310,15 @@ public partial class StartScene
             try {work();}
             catch (Exception ex) when (ex is IO.IOException or IO.InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
             {
+                pendingImport=null;
                 region.Select(index); end.Select(rowIndex);
                 note.Text=ex.Message switch {
+                    "Checksum"=>L("Missing or different SHA-256. Restore both files from one export. The draft is unchanged.",
+                        "Нет суммы SHA-256 или она не совпала. Возьмите оба файла из одной копии. Черновик сохранён в редакторе."),
+                    "Local path"=>L("Choose a regular JSON file directly in the worlds folder. Links cannot be opened.",
+                        "Выберите обычный файл JSON в папке worlds. Ссылки не открываются."),
+                    "Local change"=>L("The file changed while being read. Check the copy before opening it again.",
+                        "Файл изменился при чтении. Проверьте копию перед повторным открытием."),
                     "Allocation"=>L("Check the league ticket allocation in this pack.",
                         "Проверьте квоты лиги в пакете."),
                     "Charter" => L("Enter a founding date through 2026-07-01 and both purposes, or leave all three fields blank.",
@@ -382,53 +389,52 @@ public partial class StartScene
             Launch(seed,false,CampaignFormat.Classic,sandbox:world);
         }
         Command(commands,"check",L("Preview","Проверить"),()=>Attempt(()=>Preview(false)));
-        SupporterSandbox ReadWorld(string filename)
-        {
-            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,filename));
-            if (stream.Length>SupporterSandbox.Limit) throw new IO.InvalidDataException("Size");
-            var bytes=new byte[stream.Length];
-            stream.ReadExactly(bytes);
-            return SupporterSandbox.Read(bytes);
-        }
+        string CheckText(LocalWorldFile file) => (file.Checked
+            ? L("checksum matches", "сумма совпадает") : L("no checksum", "без контрольной суммы")) +
+            "  ·  " + file.Sha256[..10];
         void CopyWorld(bool one)
         {
             Capture();
             var next = project.Upgrade();
             var payload = one ? next.SingleLeague(next.StartCountry,next.StartEnd) : next;
             SandboxFactory.Create(payload,Seed());
-            var bytes = payload.Export();
-            IO.Directory.CreateDirectory(dir);
-            var stem = one ? $"league-{payload.StartCountry}-" : "local-";
-            var path = IO.Path.Combine(dir,stem+Guid.NewGuid().ToString("N")[..12]+".json");
-            using (var stream=new IO.FileStream(path,IO.FileMode.CreateNew,IO.FileAccess.Write)) stream.Write(bytes);
-            ListFiles(path);
+            var copy = SandboxFiles.Write(dir,payload,one);
+            ListFiles(copy.Name);
             project=next;
             if (!one || next.Countries.Count == 1) _draftChanged=false;
             pendingImport=null;
-            note.Text=L("Saved a new v2 copy   /   ","Копия v2 сохранена   /   ")+IO.Path.GetFileName(path);
+            note.Text=L("Local v2 copy   /   ","Локальная копия v2   /   ")+copy.Name+
+                L("   ·   Keep the .sha256 file alongside it.", "   ·   Оставьте рядом файл .sha256.");
         }
         Command(commands,"export",L("Save a copy","Сохранить копию"),()=>Attempt(()=>CopyWorld(false)));
         Command(commands,"league-copy",L("Copy league","Копия лиги"),()=>Attempt(()=>CopyWorld(true)));
         Command(commands,"import",L("Open file","Открыть пакет"),()=>Attempt(()=>
         {
             if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
-            var file=files.GetItemText(files.Selected);
-            if (_draftChanged && pendingImport!=file)
+            var prior=pendingImport;
+            pendingImport=null;
+            var incoming=SandboxFiles.Read(dir,files.GetItemText(files.Selected));
+            var candidate=incoming.Project;
+            SandboxFactory.Create(candidate,Seed());
+            if (_draftChanged && prior!=incoming.File)
             {
-                pendingImport=file;
-                note.Text=L("Unsaved changes. Press Open file again to replace this draft, or save a copy.",
-                    "Есть изменения. Чтобы заменить черновик, снова нажмите «Открыть пакет». Можно сохранить копию.");
+                pendingImport=incoming.File;
+                var leagueTitle=candidate.Countries.Single(c=>c.Number==candidate.StartCountry).League;
+                var caution=prior?.Name==incoming.File.Name
+                    ? L("The file changed. Review it again.", "Файл изменился. Проверьте копию ещё раз.")
+                    : L("Unsaved changes.", "Есть изменения.");
+                note.Text=caution+"   /   "+leagueTitle+"  ·  "+CheckText(incoming.File)+"\n"+
+                    L("Press Open file again to replace this draft, or save a copy.",
+                        "Чтобы заменить черновик, снова нажмите «Открыть пакет». Можно сохранить копию.");
                 return;
             }
-            pendingImport=null;
-            var candidate=ReadWorld(file);
-            SandboxFactory.Create(candidate,Seed());
             project=candidate;
             _draftChanged=false;
             index=project.Countries.ToList().FindIndex(c=>c.Number==project.StartCountry);
             rowIndex=project.Countries[index].Ends.ToList().FindIndex(t=>t.Number==project.StartEnd);
             ShowRow();
             Preview(false);
+            note.Text+="   /   "+CheckText(incoming.File);
             if (candidate.Version==1)
                 note.Text+=L("   ·   v1. Save a copy to upgrade.","   ·   v1. Для обновления сохраните копию.");
         }));
@@ -436,15 +442,15 @@ public partial class StartScene
         {
             pendingImport=null;
             if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
-            var source=ReadWorld(files.GetItemText(files.Selected));
+            var source=SandboxFiles.Read(dir,files.GetItemText(files.Selected));
             Capture();
-            var candidate=project.WithLeague(source);
+            var candidate=project.WithLeague(source.Project);
             SandboxFactory.Create(candidate,Seed());
             project=candidate;
             _draftChanged=true;
             ShowRow();
             var added=project.Countries.Last();
-            note.Text=L("League added to draft","Лига добавлена в черновик")+"   /   "+added.Name+"   ·   "+added.League;
+            note.Text=L("League added to draft","Лига добавлена в черновик")+"   /   "+added.Name+"   ·   "+added.League+"   /   "+CheckText(source.File);
         }));
         Command(commands,"play",L($"Start in slot {_slot}",$"Начать в слоте {_slot}"),()=>Attempt(()=>Preview(true)));
         for(int i=0;i<focus.Count;i++)

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-50 Planned · 137 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+49 Planned · 137 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -185,7 +185,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_LININGS.md) · See HANGINGS and PRINT_FILING for labels, origin, wear and loans. A real exhibition visit can cut a lining, lowering the next repair for one displayed cloth. Broader search and audience outcomes pending. |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
 | P9-G01.05 | Passport | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · See also STAMP_LEDGER for the personal branch. Group layer restored 23 to 57 actual fixtures, historical place and own payment. Incomplete histories, illustration provenance and coverage outside the plotted pilot remain. |
-| P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |
+| P9-G02 | Local data | A07 F01 | Verified-Scenario | [Proof](../qa/PHASE_9_LOCAL_FILES.md) · v1/v2 editor with 64 KiB validation, exact-file confirmation, checked copies and explicit plain imports. Two synthetic leagues, merge and occupied slot, damaged copy, path and link cases. Mac only. |
 | P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
 | P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores through 3899f94a, 3,242 tests passed there. Repeat at later checkpoints, extend platform coverage. |
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |

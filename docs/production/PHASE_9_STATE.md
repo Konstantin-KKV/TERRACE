@@ -511,3 +511,7 @@ Two country prints for a single declared country reproduced in studio383. A cons
 ## Year of a difficult vote after ecda7398
 
 Two perspectives on the same recorded decision. Members can trace the reply to its consequence. The group index and July-to-June statement cite the actual minute once. The opening declaration awards nothing. Twelve native RU/EN comparisons passed, 24 captures, 501 simulation and 81 selected persistence tests. See [the annual hearing](../qa/PHASE_9_ANNUAL_HEARING.md). Next focus on local world file integrity and retaining a draft if a selection changes.
+
+## Local files after 6aee2427
+
+A changed world file with the same name could discard someone’s unsaved draft. Reproduced the 457 to 300 change and addressed it in opening and merging. New local copies carry a checked companion, old plain worlds and authored JSON remain usable. Six native routes, 28 captures and 501 + 24 tests passed. See [local files](../qa/PHASE_9_LOCAL_FILES.md). The restored 89b4daf8 tree passed 3,540 tests with no skips. Next, check signed editorial issues against the author's dated public name.
