@@ -125,3 +125,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Personal opening after 972065ad
 
 [First visit](../qa/PHASE_9_FIRST_VISIT.md) resolved chronological navigation below variable-height goals, with 3 new career runs and 3 regression launches. Refreshed the file index through the preceding commit. The recovered d35621a8 test suite completed, 3,266 passed without skips. Next work covers the group journey, two paid sectors and guided goal changes.
+
+## Group opening after 48bc9a1e
+
+[Council through restart](../qa/PHASE_9_FIRST_GROUP.md) ties the 66 payment to the same decision and two actual holders in RU and EN. All saved fields compared with only the test-authored title and new layer keys aliased. The next performance trial measures the embedded paid pair, isolated from the earlier single-sector projection.
