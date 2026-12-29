@@ -1370,15 +1370,20 @@ public partial class MainScene : Control
 
     // The foldout has no final height when its link first takes focus. Keep
     // keyboard focus in the list while bringing the actual decision into view.
+    private int _agendaReveal;
     private async void RevealAgendaChoices()
     {
-        for (int i=0;i<3;i++)
+        // Focus entry and the selected question can change in one frame.
+        // Only the last request may move the campaign scroll.
+        var request=++_agendaReveal;
+        for (int i=0;i<4;i++)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            if (!IsInstanceValid(this) || !IsInsideTree() || !_pendingEventList.HasFocus() ||
+            if (request!=_agendaReveal || !IsInstanceValid(this) || !IsInsideTree() || !_pendingEventList.HasFocus() ||
                 !_choiceButtons.IsVisibleInTree() || !_campaignScroll.IsAncestorOf(_choiceButtons)) return;
         }
         var bounds=_campaignScroll.GetGlobalRect();
+        _pendingEventList.EnsureCurrentIsVisible();
         var block=_pendingEventList.GetGlobalRect().Merge(_choiceButtons.GetGlobalRect());
         if (block.Size.Y>bounds.Size.Y-16)
             _campaignScroll.EnsureControlVisible(_pendingEventList);

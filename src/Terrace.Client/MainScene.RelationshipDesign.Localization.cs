@@ -73,6 +73,7 @@ public partial class MainScene
             ["basis.Cup register"] = ("Cup register","Реестр кубка"),
             ["entry.cup-hold"] = ("Two bookings. New cup entries suspended for {0}.","Две заявки на одну дату. Приём заявок на кубок от «{0}» приостановлен."),
             ["entry.cup-expiry"] = ("{0} can enter the cup again after 28 days.","Срок в 28 дней истёк. «{0}» снова может участвовать в кубке."),
+            ["entry.exhibition-declined"] = ("{0} declined the invitation to a shared evening.","Группа «{0}» отказалась от совместного вечера."),
             ["entry.cup-reviewed"] = ("{0} can enter again after a volunteer shift and a joint review.","Смена и встреча подтверждены. «{0}» снова может участвовать в кубке."),
             ["basis.Letters"] = ("Letters between stands","Письма между трибунами"),
             ["entry.letters-vote-lost"] = ("Motion on future letters lost · {0} · {1}","Предложение о переписке отклонено · {0} · {1}"),
@@ -132,6 +133,8 @@ public partial class MainScene
 
     private string IcebergEvidenceWording(IcebergEntry entry)
     {
+        if (entry.WordingKey=="exhibition-mail" && entry.WordingValues is [ExhibitionMail mail])
+            return ExhibitionMailText(mail);
         if (entry.WordingKey=="byline" && entry.WordingValues is [StandReply reply,int people,bool local])
             return (local && reply==StandReply.Accept ? BiographyText("Compare eyewitness letters","Сверка писем очевидцев") :
                 DebateTitle(reply))+(people>0 ? " · "+people : "");

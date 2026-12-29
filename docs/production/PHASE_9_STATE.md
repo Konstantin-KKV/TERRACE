@@ -173,3 +173,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Exhibition exchange after 0bd1dfd9
 
 [An invitation to a shared evening](../qa/PHASE_9_EVENING.md) fixes cross-council refusal, exposure of a partner's budget, missing quotes, translation, clipped decisions and a misleading museum date. Six final native routes passed with the real accession or its absence. The clean restore of 96f91479 passed 3,290 tests. Next follow the same pair across years and back into the relationship evidence.
+
+## Three-season return after 3246f633
+
+[Renewal](../qa/PHASE_9_RENEWAL.md) follows the initial refusal through a later shared visit, new letter, direct council action, programme and two-sided chronology. S11 verified on this pair. Four native runs passed. Follow up the empty group calendar clipping found at 125%.

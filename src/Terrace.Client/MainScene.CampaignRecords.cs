@@ -1380,6 +1380,11 @@ public partial class MainScene
         FanzineCatalog.DistributionHistory => FanzineCopy("Fanzine circulation", "Раздача фанзина"),
         PilotPyramid.DecisionHistoryType or SerrandiaPyramid.DecisionHistoryType or LeagueCalendar.MoveRecord
             => Ui("archive-division-decision"),
+        CampaignSimulator.MuseumExhibitionContactHistoryType => BiographyText("Exhibition letter","Письмо с выставки"),
+        CampaignSimulator.MuseumCollaborationInvitedHistoryType => BiographyText("Invitation","Приглашение"),
+        CampaignSimulator.MuseumCollaborationAgreedHistoryType => BiographyText("Evening agreed","Вечер согласован"),
+        CampaignSimulator.MuseumCollaborationHeldHistoryType => BiographyText("Joint reading","Совместное чтение"),
+        CampaignSimulator.MuseumCollaborationMissedHistoryType => BiographyText("Missed reading","Несостоявшееся чтение"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
         CampaignSimulator.OperatingCostHistoryType => Ui("ledger-operations"),

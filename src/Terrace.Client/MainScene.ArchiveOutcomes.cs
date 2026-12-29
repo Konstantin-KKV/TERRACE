@@ -37,6 +37,12 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         switch (entry.Type)
         {
+            case CampaignSimulator.MuseumExhibitionContactHistoryType:
+            case CampaignSimulator.MuseumCollaborationInvitedHistoryType:
+            case CampaignSimulator.MuseumCollaborationAgreedHistoryType:
+            case CampaignSimulator.MuseumCollaborationHeldHistoryType:
+            case CampaignSimulator.MuseumCollaborationMissedHistoryType:
+                return _simulator.ExhibitionMailFor(group,entry.Id) is {} note ? ExhibitionMailText(note) : null;
             case var key when SeasonOffice.IsOrder(key) || SeasonOffice.IsReview(key) || SeasonOffice.IsOutcome(key):
                 var rotaEntry = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
                 if (rotaEntry != null) return OfficeText(rotaEntry);

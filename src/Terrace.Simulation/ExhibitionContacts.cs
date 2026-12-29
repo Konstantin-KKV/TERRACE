@@ -486,11 +486,14 @@ public sealed partial class CampaignSimulator
         var entries = new List<IcebergEntry>();
         foreach (var letter in letters)
         {
-            entries.Add(new IcebergEntry(letter.Record.Description, MuseumCorrespondenceBasis, letter.Record.Date));
-            if (!letter.Is(MuseumCollaborationInvitedHistoryType)) continue;
-            if (MuseumInvitationDecision(letter) is { ResolvedOn: { } answeredOn, SelectedChoiceId: MuseumCollaborationPolicy.Decline })
+            var entry=new IcebergEntry(letter.Record.Description,MuseumCorrespondenceBasis,letter.Record.Date)
+                {Record=letter.Record.Id};
+            entries.Add(IndexLetter(letter,letters) is {} mail
+                ? entry with {WordingKey="exhibition-mail",WordingValues=[mail]} : entry);
+            if (DeclineRecord(letter) is {} answer)
                 entries.Add(new IcebergEntry($"{OrganizationNameOf(letter.Owner)} declined the invitation with thanks.",
-                    MuseumCorrespondenceBasis, answeredOn));
+                    MuseumCorrespondenceBasis,answer.Date)
+                    {Record=answer.Id,WordingKey="exhibition-declined",WordingValues=[OrganizationNameOf(letter.Owner)]});
         }
         return (entries, letters.Count(letter => letter.Is(MuseumExhibitionContactHistoryType)));
     }

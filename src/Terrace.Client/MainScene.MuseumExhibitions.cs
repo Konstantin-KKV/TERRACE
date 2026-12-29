@@ -15,6 +15,8 @@ public partial class MainScene
     private Label _exhibitionObjects = null!;
     private Label _exhibitionContact = null!;
     private Button _exhibitionProgramme = null!;
+    private Button _exhibitionQuestion = null!;
+    private TriggeredEventId? _letterQuestion;
     private CollectibleId? _replyProgramme;
     private Button _exhibitionPick = null!;
     private Button _exhibitionOpen = null!;
@@ -33,6 +35,17 @@ public partial class MainScene
         _exhibitionObjects.Name = "museum-exhibition-objects";
         _exhibitionContact = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
         _exhibitionContact.Name = "museum-exhibition-contact";
+        _exhibitionQuestion=RoomLink(caseFile,BiographyText("Review the invitation in council","Обсудить приглашение в совете"),()=>
+        {
+            if (_letterQuestion is not {} id || _simulator.PendingPlayerEvents().FirstOrDefault(e=>e.Id==id &&
+                e.DefinitionId==MuseumCollaborationPolicy.Invitation) is not {} question) return;
+            OpenDecision(new(DecisionTopic.Council,DecisionPriority.Opportunity,_world.CurrentDate,
+                Group:question.OrganizationId,Event:id));
+
+        });
+        _exhibitionQuestion.Name="museum-letter-council";
+        _exhibitionQuestion.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        _exhibitionQuestion.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         _exhibitionProgramme=RoomLink(caseFile,BiographyText("Open the shared evening programme","Открыть программку вечера"),()=>
         {
             if (_replyProgramme is not {} id) return;
@@ -78,10 +91,18 @@ public partial class MainScene
         _exhibitionContact.Visible=contact!=null;
         _exhibitionProgramme.Visible=false;
         _replyProgramme=null;
+        _exhibitionQuestion.Visible=false;
+        _letterQuestion=null;
         if (contact==null) return;
         string T(string en,string ru)=>BiographyText(en,ru);
         var other=contact.OwnerId==owner ? contact.PartnerId : contact.OwnerId;
         var reply=contact.InvitationId is {} id ? _world.TriggeredEvents.FirstOrDefault(e=>e.Id==id) : null;
+        if (contact.OwnerId==owner && contact.Status==MuseumContactStatus.Invited &&
+            reply is {ResolvedOn:null} && _simulator.IsPlayerControlled(owner))
+        {
+            _letterQuestion=reply.Id;
+            _exhibitionQuestion.Visible=true;
+        }
         var meeting=contact.CommunityEventId is {} date ?
             _world.CommunityEvents.FirstOrDefault(e=>e.Id==date && e.OrganizationId==contact.OwnerId) : null;
         var on=contact.Status switch

@@ -334,7 +334,8 @@ public partial class MainScene
                 OpenAssemblyAdministration();
                 Control target = entry.Event != null ? _pendingEventList : _termsLeaderSelector;
                 target.GrabFocus();
-                _campaignScroll.EnsureControlVisible(target);
+                if (entry.Event!=null) RevealAgendaChoices();
+                else _campaignScroll.EnsureControlVisible(target);
             }
         }
         _statusLabel.Text = DecisionLine(entry);
