@@ -5,3 +5,7 @@ Read the [plan](PHASE_9_MASTER_PLAN.md) and [register](PHASE_9_TASK_TRACKER.md).
 ## Intake
 
 Full restore, build, both native Dresden starts and the simulation suite have passed on the control. Persistence and 36 presentation profiles in progress at intake. Next record the exact control, index its evidence, link P8 scopes and address the clipped header observed in career-1280x720-125-ru/02-proof.png. Run python3 -B tools/qa/phase8_ledger.py and python3 -B tools/qa/phase9_ledger.py. No commercial release, independent user results, listening signoff or extra hardware claims.
+
+## Control after e2172e62
+
+[Source and evidence](../qa/PHASE_9_CONTROL.md) cover A01, A03 and A08. Finish A02 results, then recheck personal fixture text and actual expansion at 720p. Pilot, independent, rights and device limits remain.

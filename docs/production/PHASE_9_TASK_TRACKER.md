@@ -3,18 +3,18 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-247 Planned · 0 Implemented-Unverified · 0 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+244 Planned · 0 Implemented-Unverified · 3 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
-| P9-A01 | Source, platform, recovery and art | - | Planned | evidence/P9-A01/ |
+| P9-A01 | Source, platform, recovery and art | - | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Restored source and checked internal library on Intel macOS |
 | P9-A02 | Clean runtime | A01 | Planned | evidence/P9-A02/ |
-| P9-A03 | P8 crosswalk | A01 | Planned | evidence/P9-A03/ |
+| P9-A03 | P8 crosswalk | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · 790 historical rows, 29 linked open cases, current route sampling tracked in A04 |
 | P9-A04 | Route census | A02 | Planned | evidence/P9-A04/ |
 | P9-A05 | Measurement | A02 | Planned | evidence/P9-A05/ |
 | P9-A06 | Reproducibility | A02 | Planned | evidence/P9-A06/ |
 | P9-A07 | Recovery | A02 | Planned | evidence/P9-A07/ |
-| P9-A08 | Evidence manifest | A01 | Planned | evidence/P9-A08/ |
+| P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
 | P9-AG | Baseline gate | A01 A02 A03 A08 | Planned | evidence/P9-AG/ |
 | P9-B01.01 | Reference crosscheck | AG | Planned | evidence/P9-B01.01/ |
 | P9-B01.02 | Editorial character | AG | Planned | evidence/P9-B01.02/ |
