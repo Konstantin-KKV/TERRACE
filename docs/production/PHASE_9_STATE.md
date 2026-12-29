@@ -109,3 +109,7 @@ B02.01 / B02.06. [Group clock](../qa/PHASE_9_GROUP_CLOCK.md). Four native group 
 ## Through tickets after 7ea996bd
 
 D01.02 / E20.02 / S10. [Connection](../qa/PHASE_9_CONNECTION.md). Five new tests, 35 focused persistence cases and 436 simulation cases passing. Four native paid and declined routes. Next make the existing optional goals, local sessions, time and decisions work together within the playable week.
+
+## One-sector grid after eee59d80
+
+E13.01–02 and S19. [Live intervals](../qa/PHASE_9_ONE_SECTOR.md) from clean 1994d4fb. 19 complete launch logs passed the strict validator. One initial no-cue control failed draw accounting and remains outside the grid. No acceptance claim for two sectors or repeated navigation.
