@@ -21,3 +21,7 @@ Control A02 completed. 3,216 passed with zero failures and skips. The isolated I
 ## Regional print controls following 4af94b37
 
 [Print ledger](../qa/PHASE_9_PRINTS.md) and seven native runs. Next localize the candidacy, recommendation and waiver receipts at the point that renders visible history. Recheck original English records, dates and admission authority on the charter vote.
+
+## Admission archive after ecc4fad5
+
+[Admission archive](../qa/PHASE_9_ADMISSIONS.md) closes the observed English recommendation and admission leaks. Next protect source bytes on first manual save across an actual format transition. Preserve weekly rotation and explicit recovery choice, then test bad and future saves.

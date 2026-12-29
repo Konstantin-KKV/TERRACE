@@ -1246,6 +1246,9 @@ public partial class MainScene
         CharterMotion.Applied => BiographyText("Charter in force","Устав вступил в силу"),
         "MembersConsulted" => BiographyText("Members consulted","Опрос участников"),
         "RecommendationRecorded" => BiographyText("Recommendation recorded","Поручительство"),
+        "RecommendationDeclined" => BiographyText("Recommendation declined","Отказ от поручительства"),
+        "CandidateDeclined" => BiographyText("Application declined","Заявка отклонена"),
+        "AdmissionRuleWaived" => BiographyText("Admission exception","Исключение из правил приёма"),
         "LeadershipDecisionConcluded" => BiographyText("Leadership decision","Решение о руководстве"),
         "LeadershipRetained" => BiographyText("Leadership retained","Полномочия продлены"),
         "RelationshipChanged" => BiographyText("Relationship changed","Перемена в отношениях"),
@@ -1418,6 +1421,21 @@ public partial class MainScene
         return null;
     }
 
+    private static string AdmissionArchive(AdmissionReceipt receipt, string original) =>
+        receipt.Kind switch
+        {
+            AdmissionNote.Vouched => $"{receipt.Member} поручается за {receipt.Candidate} при вступлении в «{receipt.Group}».",
+            AdmissionNote.Unwilling => $"{receipt.Candidate} не удалось получить поручительство. К кому обращались — {receipt.Member}.",
+            AdmissionNote.Waived => $"Руководитель {receipt.Member} делает исключение для {receipt.Candidate} под свою ответственность. " +
+                $"«{receipt.Group}» · доверие к руководству {receipt.Previous} → {receipt.Current}.",
+            AdmissionNote.Sponsored => $"{receipt.Candidate} теперь в составе «{receipt.Group}» по рекомендации {receipt.Member}.",
+            AdmissionNote.Trial => $"{receipt.Candidate} теперь в составе «{receipt.Group}». Вместе на трибуне на матче «{receipt.Fixture}».",
+            AdmissionNote.Exception => $"{receipt.Candidate} теперь в составе «{receipt.Group}». Руководитель сделал исключение.",
+            AdmissionNote.Refused => $"«{receipt.Group}» отклоняет заявку {receipt.Candidate}." +
+                (receipt.Member is null ? "" : $" Поручитель — {receipt.Member}."),
+            _ => original
+        };
+
     private string ArchiveText(VisibleHistoryEntry entry)
     {
         if (entry.Type is CharterMotion.Adopted or CharterMotion.Declined or CharterMotion.Lapsed or CharterMotion.Applied &&
@@ -1452,6 +1470,8 @@ public partial class MainScene
         if(entry.Type is CrewJob.Assigned or CrewJob.Closed) return CrewRecord(entry) ?? entry.Text;
         if (entry.Type == "MembershipChanged" && RosterTransition.ReadBody(entry.Text) is { } movement)
             return $"{movement.Person}   ·   {movement.Group}\n{MembershipStatusLabel(movement.Change.From)}  →  {MembershipStatusLabel(movement.Change.To)}";
+        if (_russian && AdmissionReceipt.Read(entry.Type, entry.Text) is { } membershipNote)
+            return AdmissionArchive(membershipNote, entry.Text);
         if (_russian && entry.Type is "MemberRecruited" or "CandidateNominated")
         {
             var join = entry.Type == "MemberRecruited";

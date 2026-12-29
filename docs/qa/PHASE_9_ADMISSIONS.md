@@ -1,0 +1,9 @@
+# Governance archive · recruitment records
+
+In the v16 July 2 charter fixture the July 1 candidacies still carried English sentences under Russian headings. The baseline probe failed on Sofia Volkov's admission. The Russian index, search and selected document now use the same rendering of the authorized historical body. The English original remains available via the existing disclosure. No extra world lookup, contemporary role or private trust value is read. Unknown or ambiguous records keep the source verbatim.
+
+Read seven paths including recommendation and refusal, admission on sponsorship, trial or exception, leadership waiver and declined applications with or without a sponsor. Waiving a rule does not imply a subsequent acceptance. The core reader is independent of locale. Date, ID, English source and rules are unchanged.
+
+Run phase9_admissions.gd with --capacity on the P8 charter prior-applied.json input, via TERRACE_QA_CAREER_SLOT. The route copies the fixture to a fresh profile. Source in the local P8 charter1235 set. Test control in Local-TERRACE/p9/archivebefore. Results in archive4b/ru and archive4b/en. Compare 04-ballot.png, 05-search.png and 06-receipt.png. Both RU 1280×720 and EN 1920×1080 with keyboard activation passed. The vote carries the same ID through the effective July 9 decision, the four records remain visible, the localized phrase finds both admissions, the original is intact and the campaign is unchanged after reading. The initial QA traversal moved to the adjacent recommendation. The final test uses the localized search and verifies the selected event ID and role names.
+
+Step4 solution build passed cleanly after resolving a local name collision. 172 persistence checks passed under the Admission, Candidacy, Recommendation and Charter name filters including 12 new cases. Refusal and waiver currently have codec tests. Their native coverage, other event families and independent proofreading remain open.

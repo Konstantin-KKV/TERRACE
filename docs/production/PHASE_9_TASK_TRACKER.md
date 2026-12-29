@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-238 Planned · 3 Implemented-Unverified · 5 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+237 Planned · 4 Implemented-Unverified · 5 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F02.09 | Seed frequencies | F01 D10 | Planned | evidence/P9-F02.09/ |
 | P9-F03.01 | Regional sheets | F01 B01 | Planned | evidence/P9-F03.01/ |
 | P9-F03.02 | Scene registry | F01 B01 | Planned | evidence/P9-F03.02/ |
-| P9-F03.03 | Language coverage | F01 B01 | Planned | evidence/P9-F03.03/ |
+| P9-F03.03 | Language coverage | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ADMISSIONS.md) · Native bilingual charter records and localized search passed, wider event coverage remains |
 | P9-F03.04 | Paired starts | F01 B01 | Planned | evidence/P9-F03.04/ |
 | P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
 | P9-F10.02 | Price drivers | D10 E02 E20 | Planned | evidence/P9-F10.02/ |
