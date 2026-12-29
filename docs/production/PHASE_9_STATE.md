@@ -427,3 +427,7 @@ Format 317 only after an actual cut. One invitation connects a personal shift, t
 ## Internal package preflight after e6cad52d
 
 The registered mixer hash blocked export. Restored the exact mixer with the same visual clock exposed by its existing partial class, retaining all original asset checks. See PHASE_9_CHORUS for four repeat native runs and the 688-file check. Rebuild and verify an extracted copy on the available Mac before replacing the older evidence.
+
+## First export import after cdbf9cc1
+
+Godot generated the missing resource UID for MainScene.ClubMaterials.cs during the editor import. The clean source check stopped before acceptance. The generated ID is unique among client UID files and all client scripts have an adjacent UID. Retain the generated metadata and repeat from a clean commit. No acceptance is based on the interrupted export.
