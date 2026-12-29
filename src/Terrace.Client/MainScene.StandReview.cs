@@ -332,7 +332,12 @@ public partial class MainScene
             if (cue != null) PersonalBeat(cue,personal,beats[index]);
             play.Text = playing ? BiographyText("Pause","Пауза") : index == beats.Count - 1 ?
                 BiographyText("Replay","Сначала") : BiographyText("Play","Смотреть");
-            stage.PrintCaption = beats[index].Moment == StandMoment.Display ? ticketCaption : place;
+            stage.PrintCaption = beats[index].Moment switch
+            {
+                StandMoment.Display => ticketCaption,
+                StandMoment.Play when stage.ChantCaption != null => stage.ChantCaption,
+                _ => place
+            };
             stage.ApplyLight(weather.Selected, sequence.Conditions, beats[index].Moment);
             window.SetMeta("moment",beats[index].Moment.ToString());
             window.SetMeta("playing",playing);

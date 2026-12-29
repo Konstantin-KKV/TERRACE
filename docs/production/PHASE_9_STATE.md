@@ -327,3 +327,7 @@ Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence
 ## E10 · E11 · Attendance after 10d5b788
 
 [The fixture register](../qa/PHASE_9_REGISTER.md) separates known entrants, eligible people, performers, modeled seats and camera figures. Neutral finals preserve both groups' travel. Corrected stale samples and keyboard dismissal. Private proof for 10d5b788 verified in fit179, 101 files. Next audit which recorded voices actually drive the full-screen response, including people also assigned to held work.
+
+## E10 · E11 · Recorded voices after 037a2958
+
+[Chorus](../qa/PHASE_9_CHORUS.md) connects actual voice order to the full match and protects held positions. The 10d5b788 recovery passed 3392 tests after a fresh restore. Both evidence manifests for 037a2958 were reverified. Next reproduce the misplaced group rail when an order is present or a larger party bypasses the small front bay.

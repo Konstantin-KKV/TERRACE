@@ -448,25 +448,33 @@ public partial class StandSectionProof : Control
     private double[] _chantPulses;
     private double _beatTime;
     private float _voiceLevel;
-    private int _voices;
+    private StandChorus _line;
+    private int _voices => _line?.Count ?? 0;
+    internal string ChantCaption { get; private set; }
+    private int _lastParts = -1;
 
-    internal void RecordChant(double[] pattern, int intensity, int voices)
+    internal void RecordChant(double[] pattern, StandChorus line, string caption)
     {
+        _line = line;
+        ChantCaption = caption;
         _chantPulses = pattern;
-        _voiceLevel = Math.Clamp(intensity / 100f, 0, 1);
+        _voiceLevel = Math.Clamp(line.Intensity / 100f, 0, 1);
         _beatTime = .44 - .16 * _voiceLevel;
-        _voices = voices;
-        SetMeta("recorded_voices", voices);
+        SetMeta("recorded_voices", line.Count);
+        SetMeta("review_chant", caption);
     }
 
-    private float Response(int rank, float grain)
+    private float Response(int rank, float grain, ref int parts)
     {
-        if (_chantPulses == null || _replayTime < 0 || rank >= _voices) return 0;
-        var beat = Math.Max(0, _replayTime - .06 * grain) / _beatTime;
-        var index = (int)beat;
-        if (index >= _chantPulses.Length) return 0;
-        var phase = (float)(beat - index);
-        return (float)_chantPulses[index] * _voiceLevel * MathF.Sin(MathF.PI * MathF.Sqrt(phase));
+        if (_line == null || _airQuality == 0) return 0;
+        double beat;
+        if (_replayTime >= 0) beat = _replayTime / _beatTime;
+        else if (_inReview && _mood == Mood.Cheering && _cueProgress >= 0)
+            beat = _cueProgress * Terrace.Simulation.MatchdaySequence.PlaySeconds / PresentationAudio.StandBeatSeconds;
+        else return 0;
+        var lift = _line.Lift(rank,beat,grain,_chantPulses);
+        if (lift > 0) parts |= 1 << (_line.VoiceAt(rank) & 1);
+        return lift;
     }
 
     private const float UnfurlSeconds = 2.8f;
@@ -912,7 +920,7 @@ public partial class StandSectionProof : Control
         // An issued flag replaces the generic overlay. The rail and the paid
         // deployment have their own independent drawing passes.
         var flag = showFlag && occupied && _handFlags.Length == 0 ? _flagInk : null;
-        int handPainted = 0;
+        int handPainted = 0, parts = 0;
         int poses = occupied ? _poseCount : 0, size = occupied ? _wardrobeCount : 0;
         if (_poses != poses) SetMeta("poses", _poses = poses);
         if (_atlasSize != size) SetMeta("wardrobe", _atlasSize = size);
@@ -1057,7 +1065,7 @@ public partial class StandSectionProof : Control
                         // Assign a pose once for the whole replay. Chant pulses move
                         // the original supporter rather than cycling identities.
                         bool vocal = _people < 0 ? _gestureStudy == 1 :
-                            rank < _voices || (_outcome > 0 && (style & 3) == 1);
+                            _line?.VoiceAt(rank) >= 0 || (_outcome > 0 && (style & 3) == 1);
                         if (vocal && rank % 3 != 0) facing = expanded ? ChooseFigure(Support,style,adjacent) : 2;
                         else if (!vocal && batch && expanded && !aisle && (style >> 8 & 7) == 0
                             && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe" or "compact-english")
@@ -1078,7 +1086,7 @@ public partial class StandSectionProof : Control
                     if (batch) _bankSeats[index] = new(feet,height,grain,delay,style,facing,carries,pocket);
                 }
                 StudyTicket(feet,rank);
-                float response = _replayTime >= 0 ? Response(rank, delay) : 0;
+                float response = animate && _line != null && rank >= alongHem ? Response(rank, delay, ref parts) : 0;
                 float reaction = CueReaction(delay);
                 if (_stationCount > 0 && rank >= alongHem)
                     NoteStation(mapped ? BankSlot(c,0,depth) : DeckSlot(c), depth, feet, height, grain);
@@ -1178,7 +1186,12 @@ public partial class StandSectionProof : Control
                 ref readonly var grip = ref _grips[i];
                 bool waving = _rotation?.FlagAt(i,_coverage>0) >= 0 && !grip.Engaged;
                 int pose = waving ? (expanded ? 32+i%2 : 5) : SupportPose(grip);
-                _rowFigures[i] = (grip.Feet,grip.Height,pose,.07f,waving ? grip.Feet.X>viewport.X*.5f : grip.Mirror);
+                // A former holder can join once the sheet is down. Feet and
+                // contact anchors stay fixed as long as any fabric is raised.
+                var feet = grip.Feet;
+                if (animate && !grip.Engaged && _coverage <= 0 && _line != null)
+                    feet.Y -= grip.Height * .16f * Response(i,(i*37%101)/100f,ref parts);
+                _rowFigures[i] = (feet,grip.Height,pose,.07f,waving ? grip.Feet.X>viewport.X*.5f : grip.Mirror);
                 if (_stationCount > 0 && count == alongHem)
                     NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f,holder:true);
             }
@@ -1194,6 +1207,7 @@ public partial class StandSectionProof : Control
                         wind+i*.72f,CueReaction(i*.07f))) handPainted++;
                 }
         }
+        if (_line != null && parts != _lastParts) SetMeta("active_voice_parts",_lastParts=parts);
         if (_handPainted != handPainted) SetMeta("hand_flag_painted",_handPainted = handPainted);
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);

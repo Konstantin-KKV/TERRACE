@@ -818,13 +818,14 @@ public partial class MainScene
             ? cloth.Bookings.Any(b => b.FixtureId == fixture.Id && b.HandFlag)
             : cloth.Appearances.Any(a => a.FixtureId == fixture.Id && a.HandFlag);
         var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
+        CharacterId[] bearers = [];
         if (raisedCloths.Count>0 && people>0)
         {
             var flags=raisedCloths.Where(Handheld).ToArray();
             var rails=raisedCloths.Where(b=>!Handheld(b)).ToArray();
             if (flags.Length>0)
             {
-                var bearers = flags.Select(flag => fixture.Result == null
+                bearers = flags.Select(flag => fixture.Result == null
                     ? lifts.Single(l=>l.Cloth.Id==flag.Id).Assigned.Single()
                     : flag.Appearances.Single(a=>a.FixtureId==fixture.Id).Assigned.Single()).ToArray();
                 var rotation = new Terrace.Application.FlagRotation(ordered,people,bearers);
@@ -858,8 +859,14 @@ public partial class MainScene
         stage.Stage(people, coverage, holders: ordered?.Cancellation == null ? reading.People : 0);
         var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
             c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
-        if (chant?.Outcome is { } sung)
-            stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), sung.CrowdIntensity, sung.Voices.Count);
+        if (chant != null)
+        {
+            var line = new Terrace.Application.StandChorus(ordered,bearers,chant);
+            var rhythm = ChantName(chant.MotifId,chant.MotifName);
+            var voices = line.Together ? BiographyText("Together","Слаженно") : BiographyText("In fragments","Вразнобой");
+            stage.RecordChant(ChantAccents(line.Echo),line,
+                rhythm + "   /   " + voices + BiographyText($"   ·   Voices {line.Count}",$"   ·   Голосов {line.Count}"));
+        }
         if (personal != null)
         {
             // The journal borrows the same recorded stage, without creating any organization controls.

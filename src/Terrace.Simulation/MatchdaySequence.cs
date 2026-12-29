@@ -30,6 +30,7 @@ public readonly record struct StandGate(int? Group,int Independent,int Unused,in
 public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int OurGoals, int TheirGoals,
     StandTradition Tradition, float PublicStudy, IReadOnlyList<StandBeat> Beats)
 {
+    public const float PlaySeconds = 3.2f;
     public bool? WonShootout { get; init; }
     public StandGate? Gate { get; init; }
     public StandRegister? Register { get; init; }
@@ -254,7 +255,7 @@ public sealed partial class CampaignSimulator
             Beat(StandMoment.Display, layers.HasFlag(StandLayers.Scarves) ? 4 : layers.HasFlag(StandLayers.Flags) ? 5 : 3, 1.36f, 6, layers);
         if (scored != null)
         {
-            Beat(StandMoment.Play, chant?.Voices.Count > 0 ? 2 : 0, 1, 3.2f, cloth & StandLayers.Flags);
+            Beat(StandMoment.Play, chant?.Voices.Count > 0 ? 2 : 0, 1, MatchdaySequence.PlaySeconds, cloth & StandLayers.Flags);
             Beat(StandMoment.Interval, 7, .33f, 2.3f);
             Beat(StandMoment.Tension, 1, Math.Abs(our - their) < 2 ? 1.22f : .82f, 3);
             // The archive stores totals only. Group the two ends' reactions by side.

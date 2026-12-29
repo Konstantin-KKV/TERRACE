@@ -46,10 +46,8 @@ public sealed class FlagRotation
     private readonly int _holders;
     public int Shared { get; }
 
-    public FlagRotation(Choreography? display, int forecast, IReadOnlyList<CharacterId> bearers)
+    internal static Dictionary<CharacterId,int> HolderRanks(Choreography? display)
     {
-        // Match the projected primary holder line first, then any additional paid sector.
-        // Before the fixture the projection has only a count, not a confirmed roster.
         var ranks = new Dictionary<CharacterId,int>();
         if (display is { Cancellation: null, Outcome: { } result })
         {
@@ -58,6 +56,14 @@ public sealed class FlagRotation
             if (display.SecondSector?.Deployment is { } side)
                 foreach (var member in side.Holders) ranks.TryAdd(member, ranks.Count);
         }
+        return ranks;
+    }
+
+    public FlagRotation(Choreography? display, int forecast, IReadOnlyList<CharacterId> bearers)
+    {
+        // Match the projected primary holder line first, then any additional paid sector.
+        // Before the fixture the projection has only a count, not a confirmed roster.
+        var ranks = HolderRanks(display);
         bool preview = display is { Cancellation: null, Outcome: null };
         _holders = preview ? Math.Max(0,forecast) : ranks.Count;
         _flags = new int[_holders + bearers.Count];
@@ -73,4 +79,50 @@ public sealed class FlagRotation
 
     public int FlagAt(int rank, bool deployed) =>
         rank < 0 || rank >= _flags.Length || deployed && rank < _holders ? -1 : _flags[rank];
+}
+
+/// <summary>Assign a real voice to its foreground place once. The opposing
+/// half answers only when someone is actually available to answer.</summary>
+public sealed class StandChorus
+{
+    private readonly int[] _voice;
+    public int Count { get; }
+    public bool Echo { get; }
+    public bool Together { get; }
+    public int Intensity { get; }
+
+    public StandChorus(Choreography? display, IEnumerable<CharacterId> bearers, ChantPlan plan)
+    {
+        if (plan.Outcome is not { } result || result.Voices.Count == 0 ||
+            result.Performance == ChantPerformance.NotPerformed || result.CrowdIntensity <= 0 ||
+            display != null && display.FixtureId != plan.FixtureId)
+            throw new ArgumentException("Expected a performed chant for this fixture.", nameof(plan));
+        var places = FlagRotation.HolderRanks(display);
+        foreach (var member in bearers) places.TryAdd(member,places.Count);
+        foreach (var member in result.Voices) places.TryAdd(member,places.Count);
+        _voice = new int[places.Count];
+        Array.Fill(_voice,-1);
+        for (int i = 0; i < result.Voices.Count; i++)
+            _voice[places[result.Voices[i]]] = i;
+        Count = result.Voices.Count;
+        Echo = plan.MotifId == ChantTerms.Echo;
+        Together = result.Performance == ChantPerformance.Coordinated;
+        Intensity = result.CrowdIntensity;
+    }
+
+    public int VoiceAt(int rank) => (uint)rank < (uint)_voice.Length ? _voice[rank] : -1;
+
+    // Pattern and rests belong to the existing commissioned motif. The
+    // phase below is a visual reconstruction, independent of the audio clock.
+    public float Lift(int rank, double beat, double grain, ReadOnlySpan<double> accents)
+    {
+        int voice = VoiceAt(rank);
+        if (voice < 0 || beat < 0 || beat >= accents.Length) return 0;
+        var index = (int)beat;
+        if (accents[index] <= 0 || Echo && (voice & 1) != (index < accents.Length / 2 ? 0 : 1)) return 0;
+        var offset = (Together ? .10 : .38) * Math.Clamp(grain,0,1);
+        var phase = (beat - index - offset) / (1 - offset);
+        if (phase <= 0) return 0;
+        return (float)(accents[index] * Intensity / 100 * Math.Sin(Math.PI * Math.Sqrt(phase)));
+    }
 }
