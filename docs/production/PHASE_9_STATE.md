@@ -81,3 +81,7 @@ Corrected the source revision and date used when proposing a second sector. [Fiv
 ## E01 / E03 / S07 · Imports and practice after ab4f1cee
 
 Fixed file selection on refresh and extended private-path protection. [Import, supplied templates and lesson through older purchase](../qa/PHASE_9_IMPORT.md). GitHub confirmed ab4f1cee. Continue stand profiling and display evidence.
+
+## E10 / E13 · Night projection after 5114b2da
+
+GitHub confirmed 5114b2da and the restored 47a6f295 passed all 3,243 tests. [Roof measurements](../qa/PHASE_9_ROOF.md) record the rejected counter series, before and after runs and retained external gates. Next address free upper ties on sewn runs and refresh the full one-sector matrix.

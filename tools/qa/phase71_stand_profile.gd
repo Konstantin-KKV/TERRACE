@@ -5,11 +5,17 @@ extends "terrace_display_chain_route.gd"
 func percentile(samples: Array, fraction: float) -> float:
     return float(samples[maxi(0, ceili(samples.size() * fraction) - 1)]) if samples else 0.0
 
+func profile_size() -> Vector2i:
+    return Vector2i(1920,1080)
+
+func profile_night() -> bool:
+    return false
+
 func profile_stand(stage: Control, people: int, extent: float, label: String) -> bool:
     if not need(OS.get_environment("TERRACE_TRACE_BENCH") == "1" and stage.has_meta("bench_bank_us")
             and stage.has_meta("bench_material_us"), "Build the instrumented client and set TERRACE_TRACE_BENCH=1"): return false
-    if not need(root.size == Vector2i(1920,1080) and DisplayServer.get_name() != "headless"
-            and not OS.get_cmdline_user_args().has("--qa-draw"), "Require a visible 1920x1080 viewport"): return false
+    if not need(root.size == profile_size() and DisplayServer.get_name() != "headless"
+            and not OS.get_cmdline_user_args().has("--qa-draw"), "Require a visible viewport of size "+str(profile_size())): return false
     var previous_limit := Engine.max_fps
     if not OS.get_cmdline_user_args().has("--keep-cap"): Engine.max_fps = 0
     var viewport := root.get_viewport_rid()
@@ -24,7 +30,7 @@ func profile_stand(stage: Control, people: int, extent: float, label: String) ->
 
 func measure(stage: Control, people: int, extent: float, label: String, viewport: RID) -> bool:
     var start := Time.get_ticks_usec()
-    stage.call("Stage", people, extent, false, mini(7, people))
+    stage.call("Stage", people, extent, profile_night(), mini(7, people))
     await process_frame
     await RenderingServer.frame_post_draw
     var init_us := Time.get_ticks_usec() - start

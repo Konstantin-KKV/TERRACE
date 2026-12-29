@@ -973,6 +973,10 @@ func display_summary(order: Dictionary, result: Dictionary) -> String:
     return "revision %s · need %s · actual %s · quality %s · order %s · match report %s" % [order.Design.Revision,order.MinimumParticipants,
         result.OrganizerParticipantIds.size()+result.PartnerParticipantIds.size(),result.Quality,order.ConfirmationHistoryId,result.HistoryId]
 
+# Bench subclasses can seed presentation settings only in the isolated user directory.
+func seed_stand_display() -> bool:
+    return true
+
 func run() -> void:
     ru = OS.get_cmdline_user_args().has("--language=ru")
     folder = OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -984,6 +988,9 @@ func run() -> void:
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     if not need(ProjectSettings.globalize_path("user://").trim_suffix("/").get_file() == isolated, "Unsafe save directory"):
+        quit(1)
+        return
+    if not seed_stand_display():
         quit(1)
         return
     var enlarged := OS.get_cmdline_user_args().has("--workshop-zoom")

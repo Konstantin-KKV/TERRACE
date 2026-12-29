@@ -1107,32 +1107,82 @@ public partial class StandSectionProof : Control
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
         if (_night && !PresentationSettingsDialog.ReducedLighting)
         {
-            // Light banks are anchored at the roof. Attenuate towards the back
-            // rows and disperse at the edges instead of drawing solid cones.
-            float pitch = Size.X/7;
-            for (int i=1;i<=6;i++)
+            if (_roofBeams == null || !_roofBeams.Fits(Size, _wide))
+                _roofBeams = new RoofBeams(Size, _wide);
+            _roofBeams.Paint(this);
+        }
+    }
+
+    // Each floodlight spreads into twelve overlapping translucent trapezoids.
+    // Their shape only changes on a camera change or resize. Keep the same
+    // colour ramp and back-to-front order, submitting the whole roof once.
+    private sealed class RoofBeams
+    {
+        private const int Bands = 12;
+        private readonly Vector2[] _points;
+        private readonly Color[] _light;
+        private readonly int[] _index;
+        private readonly Vector2[] _sockets;
+        private readonly Vector2 _size;
+        private readonly bool _wide;
+
+        public bool Fits(Vector2 size, bool wide) => size == _size && wide == _wide;
+
+        public RoofBeams(Vector2 size, bool wide)
+        {
+            _size = size;
+            _wide = wide;
+            _sockets = new Vector2[wide ? 6 : 4];
+            int quads = _sockets.Length * Bands;
+            _points = new Vector2[quads * 4];
+            _light = new Color[quads * 4];
+            _index = new int[quads * 6];
+            float pitch = size.X / 7;
+            float spread = Math.Min(pitch * .86f, size.Y * .48f);
+            int v = 0, t = 0;
+            for (int i = 0; i < _sockets.Length; i++)
             {
-                var socket = new Vector2(i*pitch,Size.Y*.054f);
-                if (!_wide && i is 1 or 6) continue;
-                float spread = Math.Min(pitch*.86f,Size.Y*.48f);
-                var target = new Vector2(Mathf.Lerp(socket.X,Size.X*.5f,.055f),Size.Y);
-                for (int band=0;band<12;band++)
+                var socket = _sockets[i] = new Vector2((i + (wide ? 1 : 2)) * pitch, size.Y * .054f);
+                var target = new Vector2(Mathf.Lerp(socket.X, size.X * .5f, .055f), size.Y);
+                for (int band = 0; band < Bands; band++)
                 {
-                    float inner = (band+.25f)/12;
-                    var shoulder = Vector2.Right*(spread*inner*.16f+6);
-                    var foot = Vector2.Right*spread*inner;
-                    var beam = new Color(.84f,.92f,1,.022f*(1-inner*inner));
-                    var haze = beam with { A = beam.A*.14f };
-                    DrawPolygon(new[]{socket-shoulder, socket+shoulder,target+foot,target-foot},
-                        new[]{beam,beam,haze,haze});
+                    float inner = (band + .25f) / Bands;
+                    var shoulder = Vector2.Right * (spread * inner * .16f + 6);
+                    var foot = Vector2.Right * spread * inner;
+                    var beam = new Color(.84f, .92f, 1, .022f * (1 - inner * inner));
+                    _points[v] = socket - shoulder;
+                    _points[v + 1] = socket + shoulder;
+                    _points[v + 2] = target + foot;
+                    _points[v + 3] = target - foot;
+                    _light[v] = _light[v + 1] = beam;
+                    _light[v + 2] = _light[v + 3] = beam with { A = beam.A * .14f };
+                    _index[t++] = v + 3;
+                    _index[t++] = v;
+                    _index[t++] = v + 1;
+                    _index[t++] = v + 1;
+                    _index[t++] = v + 2;
+                    _index[t++] = v + 3;
+                    v += 4;
                 }
-                for (int r=9; r>0; r--) DrawCircle(socket, r * Size.Y*.008f, new Color(.80f,.90f,1,.21f/r));
-                DrawRect(new Rect2(socket-new Vector2(20,5),new Vector2(40,10)),new Color("302e2b"));
-                for (int bulb=-2;bulb<=2;bulb++)
-                    DrawRect(new Rect2(socket+new Vector2(bulb*7-3,-3),new Vector2(6,6)),new Color("fff7db"));
+            }
+        }
+
+        public void Paint(StandSectionProof stage)
+        {
+            RenderingServer.CanvasItemAddTriangleArray(stage.GetCanvasItem(), _index, _points, _light,
+                ReadOnlySpan<Vector2>.Empty, ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, default, -1);
+            foreach (var socket in _sockets)
+            {
+                for (int r = 9; r > 0; r--)
+                    stage.DrawCircle(socket, r * _size.Y * .008f, new Color(.80f, .90f, 1, .21f / r));
+                stage.DrawRect(new Rect2(socket - new Vector2(20, 5), new Vector2(40, 10)), new Color("302e2b"));
+                for (int bulb = -2; bulb <= 2; bulb++)
+                    stage.DrawRect(new Rect2(socket + new Vector2(bulb * 7 - 3, -3), new Vector2(6, 6)), new Color("fff7db"));
             }
         }
     }
+
+    private RoofBeams _roofBeams;
 
     private void RaisedScarf(Vector2 feet, float height, int seat, int row, float grain)
     {

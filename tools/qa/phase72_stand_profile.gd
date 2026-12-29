@@ -15,7 +15,7 @@ func measure(stage: Control, people: int, extent: float, label: String, viewport
         RenderingServer.call_on_render_thread(func(): render_thread = OS.get_thread_caller_id())
     # Warm the exact size and occupancy before the first timed replay.
     if label == "first":
-        stage.call("Stage", people, extent, false, mini(7, people))
+        stage.call("Stage", people, extent, profile_night(), mini(7, people))
         await RenderingServer.frame_post_draw
         stage.call("ReplayDeployment")
         var until := Time.get_ticks_msec() + 12000

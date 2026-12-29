@@ -14,7 +14,7 @@ def check(ok, reason):
         raise ValueError(reason)
 
 
-def profile(folder, series):
+def profile(folder, series, size=(1920, 1080), texture_size=(1920, 1080)):
     # First independently recompute the established per-run timings and counters.
     list(verify(folder))
     run = (folder / "run.log").read_text().splitlines()
@@ -24,7 +24,7 @@ def profile(folder, series):
         post = json.loads((folder / ("profile-" + key)).read_text())
         extra = json.loads((folder / ("trace-" + key)).read_text())
         frames = extra["frames"]
-        check(extra["texture"] == "(1920.0, 1080.0)" and r["window"] == "(1920, 1080)"
+        check(extra["texture"] == str(tuple(map(float, texture_size))) and r["window"] == str(tuple(size))
               and r["limit"] == 0 and r["vsync"] == 1, f"unexpected display settings {folder}")
         check(extra["count"] == people and extra["holders"] == min(people, 7)
               and extra["poses"] == r["poses"] and extra["public"] == r["public"]

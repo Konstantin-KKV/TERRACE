@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-193 Planned · 37 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+189 Planned · 41 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -120,7 +120,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E10.05 | Reaction timing | A05 E01 | Planned | evidence/P9-E10.05/ |
 | P9-E10.06 | Fabric supports | A05 E01 | Planned | evidence/P9-E10.06/ |
 | P9-E10.07 | Bounded spectacle | A05 E01 | Planned | evidence/P9-E10.07/ |
-| P9-E10.08 | Light and weather | A05 E01 | Planned | evidence/P9-E10.08/ |
+| P9-E10.08 | Light and weather | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · Roof beam geometry retained across draws. Compared three actual output sizes and preserved the settings gate. Evening and adverse weather need renewed review. |
 | P9-E10.09 | Camera and replay | A05 E01 | Planned | evidence/P9-E10.09/ |
 | P9-E11.01 | Match state | E02 E10 | Planned | evidence/P9-E11.01/ |
 | P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
@@ -131,9 +131,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
 | P9-E12.04 | Listening kit | A03 | Planned | evidence/P9-E12.04/ |
 | P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
-| P9-E13.01 | Frame distributions | E10 E11 E12 | Planned | evidence/P9-E13.01/ |
-| P9-E13.02 | Target device | E10 E11 E12 | Planned | evidence/P9-E13.02/ |
-| P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Planned | evidence/P9-E13.03/ |
+| P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · Verified 9244 intervals in 16 display and population cases, retained one invalid reference. Full one-sector matrix and paired sectors remain. |
+| P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · Measured stated Intel Mac, optimized roof lighting, four profiles reached p95 goal. Isolated misses recorded. Need complete and repeated coverage. |
+| P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · No change to the original paid match through each projection and replay. Allocation comparison complete for two configurations. Repeated-open soak pending. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Planned | evidence/P9-E13.04/ |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
 | P9-E20.02 | Booking terms | D01 | Planned | evidence/P9-E20.02/ |
