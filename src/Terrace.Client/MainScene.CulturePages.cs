@@ -4,6 +4,12 @@ public partial class MainScene
 {
     private ReadingDesk _workshopBook;
 
+    private void FitProgramme()
+    {
+        FitRegisterRows(_communityArchive, 276);
+        FitRegisterRows(_collectibleArchive, 260);
+    }
+
     private void WorkshopPages(VBoxContainer room, Control programme, Control ranks)
     {
         var heading = _workshopHeading;
@@ -37,12 +43,25 @@ public partial class MainScene
         });
         PaperLink(desk, "programme", "Events and collection", "Афиша и коллекция", page =>
         {
-            var sheet = Columns(page);
-            PlacePaper(sheet, programme, 1.7f);
-            PlacePaper(sheet, _collectionSection);
-            ExtendList(_communityArchive, 276);
-            ExtendList(_collectibleArchive, 260);
+            PlacePaper(page, programme);
             PlacePaper(page, _cultureError);
+            var sheet = Columns(page);
+            PlacePaper(sheet, _programmeLedger, 1.75f);
+            PlacePaper(sheet, _collectionSection);
+            foreach (var section in new[] { _programmeLedger, _collectionSection })
+            {
+                var old = section.SizeFlagsVertical;
+                section.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+                _putBack.Push(() => section.SizeFlagsVertical = old);
+            }
+            var dates = _communityArchive.CustomMinimumSize;
+            var objects = _collectibleArchive.CustomMinimumSize;
+            _putBack.Push(() =>
+            {
+                _communityArchive.CustomMinimumSize = dates;
+                _collectibleArchive.CustomMinimumSize = objects;
+            });
+            FitProgramme();
         });
         PaperLink(desk, "ranking", "Tier board", "Доска рейтинга", page =>
         {

@@ -26,6 +26,9 @@ public partial class MainScene
     private Control _driveFields, _driveBookings;
     private Button _driveReturn;
     private EventId? _driveRecord;
+    private Control _programmeLedger;
+    private Button _showNextMeeting;
+    private int _nextMeetingRow;
     private ItemList _communityArchive = null!;
     private Button _communityArtifact = null!;
     private CommunityEventId? _communityEventSelection;
@@ -57,6 +60,8 @@ public partial class MainScene
         var programmeTitle = EditorialLabel(header, CommunityUi("calendar").ToUpper(UiCulture), 27, TerraceDesign.Text);
         programmeTitle.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         programmeTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _showNextMeeting = RoomLink(header, "", GoToProgramme);
+        _showNextMeeting.Name = "programme-next";
         _standingLine = BoldLabel(header, "", 18, TerraceDesign.Focus);
         _standingLine.AddThemeFontOverride("font", _figureFont);
         _standingLine.VerticalAlignment = VerticalAlignment.Center;
@@ -147,16 +152,20 @@ public partial class MainScene
         _communityFunding.Name = "community-programme-payment";
         _scheduleCommunity.Name = "community-reserve";
         PrimaryStyle(_scheduleCommunity);
+        var ledger = DocumentSurface(calendar, "panel_dark", TerraceDesign.Panel, 1, 12, 10);
+        _programmeLedger = SectionFrame(ledger);
+        _programmeLedger.Name = "programme-ledger";
         _communityArchive = NewList(100);
         StyleRegisterIndex(_communityArchive);
+        RegisterEndKeys(_communityArchive, first: 1);
         _communityArchive.Name = "community-event-archive";
         _communityArchive.ItemSelected += index => ShowCommunityArchiveEntry((int)index);
-        calendar.AddChild(_communityArchive);
-        _communityArtifact = RoomLink(calendar, CommunityUi("open-artifact"), OpenCommunityArtifact);
+        ledger.AddChild(_communityArchive);
+        _communityArtifact = RoomLink(ledger, CommunityUi("open-artifact"), OpenCommunityArtifact);
         _communityArtifact.Name = "community-event-artifact";
         // The entire page is rebuilt when the interface language changes.
         _eventCrew = new VBoxContainer { Name = "event-crew" };
-        calendar.AddChild(_eventCrew);
+        ledger.AddChild(_eventCrew);
 
         var registers = Columns(right, 9);
         var collection = DocumentSurface(registers, "archive_folder", Sheet, .83f, 15, 13);
@@ -165,11 +174,12 @@ public partial class MainScene
         _collectionSection = (Control)collection.GetParent();
         _collectibleArchive = NewList(78);
         StyleRegisterIndex(_collectibleArchive);
+        RegisterEndKeys(_collectibleArchive);
         _collectibleArchive.Name = "community-collectibles";
         _collectibleArchive.ItemSelected += index => ShowCollectible((int)index);
         collection.AddChild(_collectibleArchive);
         _collectibleDescription = CultureLabel(collection);
-        _collectibleDescription.Name = "community-collectible-source";
+        _collectibleDescription.Name = "community-artifact-note";
         _collectibleMuseum = RoomLink(collection, CommunityUi("open-museum"), OpenSelectedCollectibleInMuseum);
         _collectibleMuseum.Name = "community-museum-link";
         _planFirstEvent = RoomLink(collection, BiographyText("Choose an event", "Выбрать событие"),
@@ -586,11 +596,17 @@ public partial class MainScene
         int designs=held.Count(e=>e.Kind==CommunityEventKind.Culture &&
             e.Team?.Jobs.Any(j=>e.Outcome.Participants.Contains(j.Worker))==true);
         int shifts=held.Count(e=>e.Team!=null && e.Team.Jobs.All(j=>e.Outcome.Participants.Contains(j.Worker)));
-        _communityArchive.AddItem(_standingLine.Text+BiographyText(
-            $"    /    Cups · {cups}    /    Art and photo dates · {designs}    /    Full crews · {shifts}",
-            $"    /    Турниры · {cups}    /    Оформление и фото · {designs}    /    Все на смене · {shifts}"));
+        _communityArchive.AddItem(BiographyText(
+            $"Cups · {cups}    /    Art and photo dates · {designs}    /    Full crews · {shifts}",
+            $"Турниры · {cups}    /    Оформление и фото · {designs}    /    Все на смене · {shifts}"));
         _communityArchive.SetItemSelectable(0, false);
         var selected = 1;
+        var next = events.Values.Where(e => e.Outcome == null).MinBy(e => e.EventDate);
+        _nextMeetingRow = 0;
+        _showNextMeeting.Visible = events.Count != 0;
+        _showNextMeeting.Text = next == null
+            ? BiographyText("Past events", "Прошедшие события") + " · " + events.Count + "  ↓"
+            : BiographyText("Next event", "Ближайшее событие") + " · " + OverviewDate(next.EventDate) + "  ↓";
         foreach (var item in events.Values.OrderByDescending(item => item.EventDate))
         {
             var status = item.Outcome is { } outcome
@@ -599,11 +615,23 @@ public partial class MainScene
                     + (outcome.TraditionHistoryId is not null ? CommunityUi("tradition") : string.Empty)
                 : CommunityUi("booked", item.RequiredParticipants);
             var name = item.Name == CommunityEventCatalog.Find(item.Kind).Name ? CommunityEventName(item.Kind) : item.Name;
-            var row = _communityArchive.AddItem($"{FormatDate(item.EventDate)} | {name} | {status}");
+            var entry = $"{MatchDate(item.EventDate)}   /   {name}   ·   {status}";
+            // Keep the result ahead of custom titles that might exceed the register width.
+            var result = item.Outcome switch
+            {
+                null => BiographyText($"Need {item.RequiredParticipants}", $"Нужно {item.RequiredParticipants} чел."),
+                { Result: not CommunityEventResult.Completed } => CommunityUi("understaffed"),
+                { TournamentPlace: { } rank } => BiographyText($"Place {rank}/4", $"Место {rank} из 4"),
+                { TraditionHistoryId: not null } => BiographyText("New tradition", "Стало традицией"),
+                var done => CommunityImpact(item.Kind, done.Impact)
+            };
+            var row = _communityArchive.AddItem($"{MatchDate(item.EventDate)}   /   {result}   ·   {name}");
+            _communityArchive.SetItemTooltip(row, entry);
+            if (next?.Id == item.Id) _nextMeetingRow = row;
             _communityArchive.SetItemMetadata(row, item.Id.Value.ToString());
             if (item.Id == _communityEventSelection) selected = row;
         }
-        _communityArchive.Visible = _communityArchive.ItemCount > 1;
+        _programmeLedger.Visible = _communityArchive.Visible = _communityArchive.ItemCount > 1;
         if (_communityArchive.Visible) _communityArchive.Select(selected);
         ShowCommunityArchiveEntry(selected);
 
@@ -626,7 +654,31 @@ public partial class MainScene
             _collectibleArchive.Select(0);
             ShowCollectible(0);
         }
+        if (_reading == _workshopBook && _readingKey == "programme") FitProgramme();
         RefreshRankings();
+    }
+
+    private async void GoToProgramme()
+    {
+        if (!_communityArchive.IsVisibleInTree()) return;
+        if (_nextMeetingRow > 0)
+        {
+            _communityArchive.Select(_nextMeetingRow);
+            ShowCommunityArchiveEntry(_nextMeetingRow);
+        }
+        var events = _communityArchive;
+        events.EnsureCurrentIsVisible();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(events) || !events.IsVisibleInTree() || events != _communityArchive) return;
+        if (_nextMeetingRow > 0 && _eventCrew.FindChild("crew-role", true, false) is OptionButton role)
+            role.GrabFocus();
+        else
+        {
+            events.GrabFocus();
+            _campaignScroll.EnsureControlVisible(_programmeLedger.Size.Y <= _campaignScroll.Size.Y
+                ? _programmeLedger : events);
+        }
     }
 
     private string StoryContinuity(StoryLineage link)
@@ -700,7 +752,8 @@ public partial class MainScene
                 + (result.TournamentPlace is { } rank ? $" Tournament place {rank} of four." : string.Empty);
             if (note == generated)
             {
-                note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}.";
+                note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}"
+                    + (result.TournamentPlace is { } place ? CommunityUi("place", place) : string.Empty) + ".";
             }
         }
         if(source?.Outcome is { } turnout && _simulator.AnniversaryDisplay(source) is { } edition &&
@@ -731,7 +784,6 @@ public partial class MainScene
         var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
         var title = source != null && source.Name == CommunityEventCatalog.Find(source.Kind).Name
             ? CommunityEventName(source.Kind) : source?.Name;
-        _collectibleDescription.Name = "community-artifact-note";
         _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
             : CommunityUi("artifact-source", CollectibleNote(item,source,title), title, FiledPlace(source.Venue), MatchDate(source.EventDate));
         _collectibleMuseum.Visible = item is not null;

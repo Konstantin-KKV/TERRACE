@@ -387,3 +387,7 @@ The group's existing club motion now supports one voluntary reimbursement tied t
 ## Named work before a departure after 283f6c4a
 
 A named coordinator's volunteer hours now affect the live list. [Work, paired attendance and policy costs](../qa/PHASE_9_DELEGATION.md) includes two 50-year seeds, four policy comparisons, 78 paired shift decisions, a v314 private outcome and six bilingual native cases. All unaffected long campaigns reproduced. The native crew form still has a tall one-item index and an empty collection column when looking at a planned drive. Follow up with responsive programme layout and comparison of the existing event cases.
+
+## After 291ae954 · Workshop programme
+
+Restored 283f6c4a from the private bundle and ran 453 + 2,979 tests without skips or failures. Indexed changes through 291ae954. See [events and objects](../qa/PHASE_9_PROGRAMME.md) for active shift focus, 276 → 89 logical units on one booking, the 40-event End and Home path, tournament placings and bilingual exhibition replay. No campaign model change. Continue the split section budget decision.

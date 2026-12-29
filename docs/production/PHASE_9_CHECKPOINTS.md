@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `0518be6ab70217d1766229922eb3c81259c4671d`
+Through `291ae95483e99c0bf003680f441f6fdc008b55cf`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 94 commits and 505 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 96 commits and 529 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -102,3 +102,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `c409710da284133fe87225b570f662912ccf0845` | Apply and verify requested zoom for isolated career and council checks |
 | `c19bd0183ea28ee4482b657205c8b6643ed5ad41` | Reconcile daily cash and keep the typed amount exact through preview and payment |
 | `0518be6ab70217d1766229922eb3c81259c4671d` | Drive the native component lab through meeting, atlas, ticket, cash and safe exit |
+| `283f6c4af6894a632893c2f99466a166ae5be62b` | Let the council claim a single documented display under an adopted club agreement |
+| `291ae95483e99c0bf003680f441f6fdc008b55cf` | Share volunteer time between travel lists and scheduled shifts with visible handovers |

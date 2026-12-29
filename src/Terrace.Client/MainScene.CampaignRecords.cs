@@ -169,14 +169,14 @@ public partial class MainScene
 
     private Label _ledgerColumns;
 
-    private static void RegisterEndKeys(ItemList list)
+    private static void RegisterEndKeys(ItemList list, int first = 0)
     {
         list.GuiInput += input =>
         {
             if (input is not InputEventKey { Pressed: true, Echo: false } key || key.AltPressed || key.MetaPressed ||
                 key.CtrlPressed || key.Keycode is not (Key.Home or Key.End) || list.ItemCount == 0) return;
-            int row = key.Keycode == Key.Home ? 0 : list.ItemCount - 1;
-            if (!list.IsItemSelectable(row)) return;
+            int row = key.Keycode == Key.Home ? first : list.ItemCount - 1;
+            if (row >= list.ItemCount || !list.IsItemSelectable(row)) return;
             list.AcceptEvent();
             list.Select(row);
             list.EnsureCurrentIsVisible();

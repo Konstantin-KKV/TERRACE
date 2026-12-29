@@ -314,7 +314,7 @@ public partial class MainScene
         var heading=CultureLabel(_eventCrew);
         heading.Text=T("Volunteer shifts","Волонтёры")+"   /   "+MatchDate(meeting.EventDate)+
             T("   ·   Organiser ","   ·   Организатор ")+CharacterName(lead)+
-            (offers.Length==0 ? "" : T("   /   Supplies paid on assignment","   /   Материалы оплачиваются сразу"));
+            (offers.Length==0 ? "" : T("   /   Pay now for supplies","   /   Оплата сразу"));
         heading.AddThemeColorOverride("font_color",TerraceDesign.Text);
         foreach(var job in meeting.Team?.Jobs ?? [])
         {
@@ -352,12 +352,14 @@ public partial class MainScene
         }
         RecordingDecision(meeting);
         if(offers.Length==0) return;
-        var row=Columns(_eventCrew);
+        var assignment = new VBoxContainer { Name = "crew-assignment" };
+        _eventCrew.AddChild(assignment);
+        var row=Columns(assignment);
         var roles=offers.Select(o=>o.Job.Task).Distinct().ToArray();
         var people=offers.Select(o=>o.Job.Worker).Distinct().ToArray();
         var role=StudyOptions(row,"crew-role",T("Work","Задача"),roles.Select(CrewTitle).ToArray());
         var person=StudyOptions(row,"crew-worker",T("Member","Участник"),people.Select(p=>CharacterName(p)).ToArray());
-        var detail=CultureLabel(_eventCrew);
+        var detail=CultureLabel(assignment);
         detail.Name="crew-details";
         detail.AddThemeColorOverride("font_color",TerraceDesign.Text);
         CrewOffer Offer()=>offers.Single(o=>o.Job.Worker==people[person.Selected] && o.Job.Task==roles[role.Selected]);
@@ -371,6 +373,20 @@ public partial class MainScene
             });
         });
         take.Name="crew-book";
+        // A new task can add a wrapped travel warning after the first layout pass.
+        // Pan only for the active picker, never when the table refreshes in the background.
+        async void RevealTerms()
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (IsInstanceValid(assignment) && assignment.IsVisibleInTree() && GetViewport().GuiGetFocusOwner() is { } focus &&
+                assignment.IsAncestorOf(focus))
+                _campaignScroll.EnsureControlVisible(_programmeLedger.Size.Y <= _campaignScroll.Size.Y
+                    ? _programmeLedger : assignment);
+        }
+        assignment.Resized += RevealTerms;
+        role.FocusEntered += RevealTerms;
+        person.FocusEntered += RevealTerms;
+        take.FocusEntered += RevealTerms;
         void Refresh()
         {
             var option=Offer();
@@ -404,11 +420,12 @@ public partial class MainScene
                     $"по задаче {job.Experience} · пропусков {job.Missed}")+"   /   "+why;
             if (_simulator.TravelEffect(option) is {} effect)
             {
-                string change = effect.Before != effect.After
-                    ? T($"expected travellers {effect.Before} → {effect.After}", $"поедут по прогнозу {effect.Before} → {effect.After}")
-                    : T($"first {effect.Before} places still covered", $"мест по прогнозу по-прежнему {effect.Before}");
-                detail.Text += "\n" + T($"Away on {OverviewDate(effect.Departure.Date)} · {change}. List capacity {effect.PriorLimit} → {effect.NextLimit}.",
-                    $"Выезд {OverviewDate(effect.Departure.Date)} · {change}. Список успеют проверить на {effect.PriorLimit} → {effect.NextLimit} чел.");
+                string date = OverviewDate(effect.Departure.Date);
+                detail.Text += "\n" + (effect.Before > effect.After
+                    ? T($"Away on {date} · expected to travel {effect.Before} → {effect.After}. Pick another volunteer or change the coordinator in Council.",
+                        $"Выезд {date} · по прогнозу поедут {effect.Before} → {effect.After}. Выберите другого волонтёра или смените координатора в совете.")
+                    : T($"Away on {date} · expected to travel {effect.After}. Places the team can confirm {effect.PriorLimit} → {effect.NextLimit}.",
+                        $"Выезд {date} · по прогнозу поедут {effect.After}. Лимит подтверждений {effect.PriorLimit} → {effect.NextLimit}."));
             }
             take.AccessibilityDescription = detail.Text;
             take.Text=T("Assign −","Поручить −")+Money(terms.Materials);

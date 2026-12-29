@@ -63,20 +63,47 @@ func run() -> void:
         return
     var artifact: Dictionary = state["Collectibles"][0]
     var source_id: String = artifact["SourceEventId"]
+    var linked_event: Dictionary = {}
+    for event in state.get("CommunityEvents", []):
+        if event["Id"] == source_id:
+            linked_event = event
+            break
+    if linked_event.is_empty():
+        fail("The museum artifact has no matching event in the saved slot.")
+        return
+    var names := {
+        "Stand story programme": "Программа вечера историй",
+        "Food drive thank-you card": "Благодарность за сбор продуктов",
+        "Five-a-side tournament badge": "Значок турнира"
+    }
+    var events_ru := {
+        "Stand story evening": "Вечер историй трибуны",
+        "Rail depot food drive": "Сбор продуктов у депо",
+        "Supporters' five-a-side cup": "Кубок болельщиков по мини-футболу"
+    }
+    var title: String = names.get(artifact.Name, artifact.Name) if russian else artifact.Name
+    var origin: String = events_ru.get(linked_event.Name, linked_event.Name) if russian else linked_event.Name
     if not select_group(1) or not press("Terrace Workshop", "Мастерская"):
         return
     if not press("Events and collection", "Афиша и коллекция"):
         return
     var events := scene.find_child("community-event-archive", true, false) as ItemList
     var display := scene.find_child("community-collectibles", true, false) as ItemList
-    var source := scene.find_child("community-collectible-source", true, false) as Label
+    var source := scene.find_child("community-artifact-note", true, false) as Label
     if events == null or display == null or source == null:
         fail("The workshop did not expose its archive and collection.")
         return
     if not select_event(events, source_id) or not press("Open the event memento  →", "Открыть памятный предмет  →"):
         return
     var selected := display.get_selected_items()
-    if selected.size() != 1 or str(display.get_item_metadata(selected[0])) != artifact["Id"] or not source.text.contains(artifact["Description"]):
+    var matches:=source.text.contains(artifact.Description)
+    if russian and events_ru.has(linked_event.Name):
+        var impacts:=["Историй для архива", "Наборов продуктов", "Результат команды"]
+        var facts:String=impacts[int(linked_event.Kind)]+" · "+str(int(linked_event.Outcome.Impact))
+        matches=source.text.contains(origin) and source.text.contains(facts)
+        if linked_event.Outcome.get("TournamentPlace")!=null:
+            matches=matches and source.text.contains("Место %d из 4"%int(linked_event.Outcome.TournamentPlace))
+    if selected.size() != 1 or str(display.get_item_metadata(selected[0])) != artifact["Id"] or not matches:
         fail("The event did not open its own artifact with the recorded provenance.")
         return
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -106,26 +133,6 @@ func run() -> void:
     if selected.size() != 1 or not str(museum.get_item_metadata(selected[0])).contains(artifact["Id"]):
         fail("The museum did not open the specific artifact from the archive.")
         return
-    var linked_event: Dictionary = {}
-    for event in state.get("CommunityEvents", []):
-        if event["Id"] == source_id:
-            linked_event = event
-            break
-    if linked_event.is_empty():
-        fail("The museum artifact has no matching event in the saved slot.")
-        return
-    var names := {
-        "Stand story programme": "Программа вечера историй",
-        "Food drive thank-you card": "Благодарность за сбор продуктов",
-        "Five-a-side tournament badge": "Значок турнира"
-    }
-    var events_ru := {
-        "Stand story evening": "Вечер историй трибуны",
-        "Rail depot food drive": "Сбор продуктов у депо",
-        "Supporters' five-a-side cup": "Кубок болельщиков по мини-футболу"
-    }
-    var title: String = names.get(artifact.Name, artifact.Name) if russian else artifact.Name
-    var origin: String = events_ru.get(linked_event.Name, linked_event.Name) if russian else linked_event.Name
     var record := scene.find_child("museum-record", true, false) as Control
     if museum_title.text != title or not provenance.text.contains(origin) or not museum.get_item_text(selected[0]).contains(title):
         fail("The accession title, register or event label has the wrong language.")

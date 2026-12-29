@@ -36,7 +36,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Real month and day, statement, linked rent, ticket, expense receipts and long filtered book. Archive and official records have other probes. Broader material review pending. |
 | P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
-| P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Scene-led city volunteer work, actionable no-result state and measured billing controls. Sparse layouts elsewhere and more long histories still open. |
+| P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · City room plus 0/1/3/40 workshop events. Matching type and row height, dated focus, restored museum handoff. Other sparse and large workloads remain. |
 | P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
 | P9-B04.02 | Council | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_MATERIALS.md) · Dated assembly with seats and declared positions, previews of three motions, prior decision, payment record and reload in two languages. |
 | P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
@@ -46,7 +46,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Bounded finance scenario. Cash, next bill, match estimate, day breakdown, shortfall, receipts, typed expense, search over 69 items and reload in two languages. Other funds and visual signoff remain. |
 | P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
 | P9-B04.09 | Newspaper | B02 B03 | Planned | evidence/P9-B04.09/ |
-| P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Collected empty, populated, low cash and 69-item states before changing the cashbook. Other family samples remain. |
+| P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · Before/after on first visit, single booking, two cups and a decade of programmes, plus cashbook live states. Continue other families. |
 | P9-B05.01 | Native controls | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · The extended native lab spans both tabs and the named specimens, including real confirmation, tooltip and paged cash. Visual judgement separate. |
 | P9-B05.02 | Input and comparison matrix | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · 12 paired native configurations, 288 captures, real resizes, focus, empty/one/35 rows. Scroll assistance documented. Reviewer signoff pending separately. |
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
