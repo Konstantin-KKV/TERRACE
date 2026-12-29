@@ -61,8 +61,30 @@ public sealed partial class PersonalCareerPersistenceTests
                 Assert.NotNull(actual.Outcome);
                 Assert.Equal(actual.Outcome,decision.PersonalOutcome);
                 Assert.Equal(DecisionPriority.Result,decision.Priority);
-                var replay = CampaignSimulator.ForLivePilot(CoastsLoad(active));
+                var restored = CoastsLoad(active);
+                var replay = CampaignSimulator.ForLivePilot(restored);
                 Assert.Contains(decision,replay.DecisionJournal());
+                var receipt = actual.Outcome.Value;
+                Assert.Null(replay.ReadPartyStand(default,receipt));
+                Assert.Null(replay.ReadPartyStand(Mikhail,actual.Decision));
+                var review = replay.ReadPartyStand(Mikhail,receipt);
+                if (result != AwayDayResult.Travelled) Assert.Null(review);
+                else
+                {
+                    Assert.NotNull(review);
+                    Assert.Equal(group,review.Stand);
+                    Assert.True(review.Sequence.Away);
+                    Assert.Equal(paid.Id,review.Stamp.PlanId);
+                    Assert.Null(review.Stamp.PersonalTripId);
+                    Assert.Equal(receipt,review.Plan.Outcome);
+                    Assert.Null(replay.RememberedPartyBeat(Mikhail,receipt,StandMoment.Interval));
+                    Assert.Null(replay.RememberedPartyBeat(Mikhail,receipt,StandMoment.Arrival));
+                    replay.SetPersonalMode(false);
+                    Assert.Null(replay.ReadPartyStand(Mikhail,receipt));
+                    replay.SetPersonalMode(true);
+                    restored.Career!.AwayDays![0] = review.Plan with { Decision = receipt };
+                    Assert.Null(replay.ReadPartyStand(Mikhail,receipt));
+                }
             }
             var journey = resumed.MatchdayPlanFor(group, away.Id)!;
             Assert.Equal(paid.TransactionId, journey.TransactionId);

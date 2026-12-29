@@ -6,14 +6,16 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private void AddPersonalStandLink(Container links, PersonalCareer career, PersonalTrip ticket, Fixture game)
+    private void AddPersonalStandLink(Container links, PersonalCareer career, PersonalTrip ticket, Fixture game) =>
+        AddStandVisitLink(links,game,() => _simulator.ReadPersonalStand(career.CharacterId,ticket.Id));
+
+    private void AddStandVisitLink(Container links, Fixture game, Func<StandVisit> read)
     {
-        if (_simulator.ReadPersonalStand(career.CharacterId,ticket.Id) == null) return;
+        if (read() == null) return;
         Button open = null;
         open = RoomLink(links,BiographyText("Watch my match","Мой матч"),()=>
         {
-            if (open.HasNode("personal-replay") ||
-                _simulator.ReadPersonalStand(career.CharacterId,ticket.Id) is not { } review) return;
+            if (open.HasNode("personal-replay") || read() is not { } review) return;
             var stand = _world.Organizations[review.Stand];
             var host = new VBoxContainer { Name="personal-replay", MouseFilter=MouseFilterEnum.Ignore };
             open.AddChild(host);
@@ -22,16 +24,16 @@ public partial class MainScene
         open.Name="career-stand-review";
     }
 
-    private void PersonalBeat(Label cue, PersonalStand review, StandBeat beat)
+    private void PersonalBeat(Label cue, StandVisit review, StandBeat beat)
     {
         var phase = beat.Moment;
-        var ticket = review.Ticket;
+        var ticket = (review as PersonalStand)?.Ticket;
         string T(string en,string ru) => BiographyText(en,ru);
         string status = phase.ToString();
         string text;
         switch (phase)
         {
-            case StandMoment.Arrival when ticket.Welcome?.End is { } duty:
+            case StandMoment.Arrival when ticket?.Welcome?.End is { } duty:
                 status = duty.Result.ToString();
                 text = WelcomeText(duty.Result);
                 break;
@@ -39,16 +41,16 @@ public partial class MainScene
                 text = MatchDate(review.Stamp.Date)+"  /  "+review.Stamp.Ground+"  /  "+review.Stamp.City;
                 break;
             case StandMoment.Entrance:
-                status = ticket.Result.Value.ToString();
+                status = ticket?.Result?.ToString() ?? nameof(AwayDayResult.Travelled);
                 text = review.Stamp.OrganizationId is { } party
                     ? T("Entered with ","Вход с группой · ")+OrganizationName(party)
                     : T("Personal ticket · stamped","Личный билет · вход подтверждён");
                 break;
-            case StandMoment.Play when ticket.Scarf is { End.Result:ScarfResult.Worn } worn:
+            case StandMoment.Play when ticket?.Scarf is { End.Result:ScarfResult.Worn } worn:
                 status = "Worn";
                 text = ScarfReceipt(worn);
                 break;
-            case StandMoment.Interval when ticket.Interval?.End is { } meeting:
+            case StandMoment.Interval when ticket?.Interval?.End is { } meeting:
                 status = meeting.Result.ToString();
                 text = CharacterName(ticket.Interval.Peer)+"  /  "+IntervalText(meeting.Result);
                 break;
@@ -69,7 +71,7 @@ public partial class MainScene
 
     // Inspect the same projection. It retains the print, masks, personal banners and visitor allocation.
     private void OpenStandReview(MarginContainer aperture, StandSectionProof stage, Fixture game, MatchdaySequence sequence,
-        Choreography order, int participants, Button source, int lighting, Action restore, PersonalStand personal = null)
+        Choreography order, int participants, Button source, int lighting, Action restore, StandVisit personal = null)
     {
         if (aperture.HasNode("stand-review")) return;
         // A journal entry can belong to a different match and organization than the group planner.
@@ -130,7 +132,10 @@ public partial class MainScene
             cue = BoldLabel(body,"",18,TerraceDesign.Focus);
             cue.Name="review-personal";
             cue.HorizontalAlignment=HorizontalAlignment.Center;
-            window.SetMeta("personal_ticket",personal.Ticket.Id.Value.ToString("N"));
+            if (personal is PersonalStand paid)
+                window.SetMeta("personal_ticket",paid.Ticket.Id.Value.ToString("N"));
+            else if (personal is PartyStand ride)
+                window.SetMeta("personal_away",ride.Plan.Outcome.Value.Value.ToString("N"));
             window.SetMeta("personal_stamp",personal.Stamp.HistoryId.Value.ToString("N"));
         }
         var controls = Columns(body,9);
@@ -170,8 +175,12 @@ public partial class MainScene
             {
                 if (window.IsQueuedForDeletion() || _world.Career is not { IsPersonalMode: true } active ||
                     active.CharacterId != owner) return;
-                var source = page == null
-                    ? _simulator.RememberedBeat(owner, personal.Ticket.Id, beats[index].Moment) : null;
+                var source = page != null ? null : personal switch
+                {
+                    PersonalStand admission => _simulator.RememberedBeat(owner, admission.Ticket.Id, beats[index].Moment),
+                    PartyStand journey => _simulator.RememberedPartyBeat(owner, journey.Plan.Outcome.Value, beats[index].Moment),
+                    _ => null
+                };
                 Close();
                 // Let the embedded window release its keyboard grab first.
                 Callable.From(() =>

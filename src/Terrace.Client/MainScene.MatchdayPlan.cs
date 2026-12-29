@@ -711,7 +711,7 @@ public partial class MainScene
     }
 
     private void BuildEndStage(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading,
-        bool away, PersonalStand personal = null, Button sourceButton = null)
+        bool away, StandVisit personal = null, Button sourceButton = null)
     {
         var stage = new StandSectionProof
         {

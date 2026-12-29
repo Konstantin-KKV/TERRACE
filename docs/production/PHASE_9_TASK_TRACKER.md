@@ -125,7 +125,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E11.01 | Match state | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Real ticket, exact stamp, eight retrospective beats, return focus and unchanged money for an ordinary spectator. Test remaining participation routes. |
 | P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
 | P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
-| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATCH_STOP.md) · July 10 and 24 open exact personal results after stale group filters. Individual replay and notes verified. Group passenger replay still missing. |
+| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY.md) · Protected match stops open the settled activity. Group and individual visits lead to the actual stand and notebook. Broader post-match coverage pending. |
 | P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
 | P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
@@ -219,7 +219,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Human-Review-Pending | [Proof](../qa/PHASE_9_SPECTATOR.md) · Independent home ticket, read-only reconstruction, private page and linked episodes passed in both languages. Russian task prepared. Enjoyment requires independent players. |
-| P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Personal and group timelines, rail, minibus, fleet, combinations, access changes, actual attendance and three refund amounts checked. More incidents and moved matches pending. |
+| P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY.md) · Real group passenger can revisit the visiting end without a second ticket. Shift and ride verified after reload. Earlier fleets and refunds retained. More disruptions pending. |
 | P9-S11 | Cultural exchange | E21 | Verified-Scenario | [Proof](../qa/PHASE_9_RENEWAL.md) · Northern Circuit. Refusal in 2026, no new letter without another attended visit, 2029 renewal, both histories and actual programmes. Alternate payment and refusal in EVENING. |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic association. October hearing, November announcement and implementation, prior repeal and supersession with dates. All 54 pairs checked. |

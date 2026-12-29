@@ -213,3 +213,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Following fa60dec5 · match stops
 
 Fixed protected match navigation to the settled record. Tested the [shift and travel branches](../qa/PHASE_9_MATCH_STOP.md). Next close missing group-passenger replay without creating a sale, and recheck weather variants. The clean restore of a2dd48f1 passed 3,305 tests in 823.90 seconds.
+
+## Following 87c8f35e · an earned visiting place
+
+[Group passenger replay](../qa/PHASE_9_PARTY.md) available without creating a sale, change of role or extra stamp. Six native routes passed including independent admission and working instead. Review the visible centre stair in the 2–1 away reconstruction and the lighting study across three weather cases.

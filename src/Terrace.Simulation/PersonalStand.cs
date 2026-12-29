@@ -3,18 +3,27 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 /// <summary>A read-only personal view of an actual stand. It never grants control of the organization.</summary>
+public abstract record StandVisit(PassportStamp Stamp, OrganizationId Stand, MatchdaySequence Sequence);
 public sealed record PersonalStand(PersonalTrip Ticket, PassportStamp Stamp, OrganizationId Stand,
-    MatchdaySequence Sequence);
+    MatchdaySequence Sequence) : StandVisit(Stamp, Stand, Sequence);
+public sealed record PartyStand(PersonalAwayDay Plan, PassportStamp Stamp, OrganizationId Stand,
+    MatchdaySequence Sequence) : StandVisit(Stamp, Stand, Sequence);
 
 public sealed partial class CampaignSimulator
 {
     // A replay can point at an existing witness record. It cannot confer
     // attendance, turn an observer into a performer or create a new event.
-    public MatchMemorySource? RememberedBeat(CharacterId reader, PersonalTripId ticketId, StandMoment phase)
+    public MatchMemorySource? RememberedBeat(CharacterId reader, PersonalTripId ticketId, StandMoment phase) =>
+        VisitSource(reader, ReadPersonalStand(reader, ticketId), phase);
+
+    public MatchMemorySource? RememberedPartyBeat(CharacterId reader, EventId settlement, StandMoment phase) =>
+        VisitSource(reader, ReadPartyStand(reader, settlement), phase);
+
+    private MatchMemorySource? VisitSource(CharacterId reader, StandVisit? review, StandMoment phase)
     {
-        if (ReadPersonalStand(reader, ticketId) is not { } review ||
-            !review.Sequence.Beats.Any(b => b.Moment == phase)) return null;
-        var id = review.Ticket.FixtureId;
+        if (review == null || !review.Sequence.Beats.Any(b => b.Moment == phase)) return null;
+        if (review is PartyStand && phase is not (StandMoment.Display or StandMoment.Play)) return null;
+        var id = review.Stamp.FixtureId;
         MatchMemoryKind? kind = phase switch
         {
             StandMoment.Arrival => MatchMemoryKind.Welcome,
@@ -37,6 +46,35 @@ public sealed partial class CampaignSimulator
                 _ => true
             }).Take(2).ToArray();
         return candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    // A seat on the club trip is sufficient. Never issue an individual
+    // ticket from a group transaction or depend on today's membership.
+    public PartyStand? ReadPartyStand(CharacterId reader, EventId settlement)
+    {
+        if (_world.Career is not { IsPersonalMode: true, AwayDays: { } days } career ||
+            career.CharacterId != reader || days.Find(d => d.Outcome == settlement) is not
+                { Choice: AwayDayChoice.WithGroup, Result: AwayDayResult.Travelled, Group: { } group } day ||
+            !_world.Organizations.TryGetValue(group, out var party)) return null;
+        var game = _world.Fixtures.FirstOrDefault(f => f.Id == day.Fixture);
+        if (game is not { Kind: FootballFixtureKind.Club, Result: not null } || game.Date != day.Day ||
+            party.ClubId != game.AwayClubId || MatchdayVenueFor(group,game.Id) != MatchdayVenue.Away ||
+            MatchdayPlanFor(group,game.Id) is not { Venue: MatchdayVenue.Away, Cancellation: null, Outcome: { } visit } plan ||
+            visit.ResolvedOn != day.Day || !visit.Attendees.Contains(reader)) return null;
+        var stamp = _world.PassportStamps.FirstOrDefault(s => s.FixtureId == day.Fixture && s.CharacterId == reader);
+        if (stamp == null || stamp.PersonalTripId != null || stamp.PlanId != plan.Id || stamp.OrganizationId != group ||
+            stamp.HistoryId != visit.HistoryId || stamp.Date != day.Day || stamp.Venue != MatchdayVenue.Away ||
+            stamp.HostClubId != game.HomeClubId) return null;
+        var receipt = _world.History.FirstOrDefault(h => h.Id == settlement);
+        if (receipt?.RestrictedTo is not { Count: 0 } || receipt.Date != day.Day ||
+            receipt.Type != PersonalAwayDay.ResultType(AwayDayResult.Travelled) ||
+            !receipt.RelatedEntityIds.SequenceEqual([reader.Value, game.Id.Value, day.Decision.Value, visit.HistoryId.Value]))
+            return null;
+        var sequence = StandSequence(group, game.Id);
+        if (!sequence.Away || sequence.ResultRecord is not { } score ||
+            !_world.History.Any(h => h.Id == visit.HistoryId && h.Type == "MatchdayOutcome" && h.Date == day.Day &&
+                h.RelatedEntityIds.SequenceEqual([plan.Id.Value, group.Value, game.Id.Value, score.Value]))) return null;
+        return new(day, stamp, group, sequence);
     }
 
     public PersonalStand? ReadPersonalStand(CharacterId reader, PersonalTripId ticketId)

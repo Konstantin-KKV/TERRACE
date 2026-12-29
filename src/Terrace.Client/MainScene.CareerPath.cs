@@ -799,6 +799,8 @@ public partial class MainScene
                 OverviewLabel(note, BiographyText("Passport stamp", "Штамп в паспорте") + "   ·   " + company, 19, Ink);
                 Link("travel-book", "Find stamp", "Найти штамп", () => _showStoryStamp?.Invoke(stamp.FixtureId));
                 if (entry.Trip is { } paidTicket) AddPersonalStandLink(links,career,paidTicket,match);
+                else if (entry.AwayDay?.Outcome == entry.Id)
+                    AddStandVisitLink(links,match,() => _simulator.ReadPartyStand(career.CharacterId,entry.Id));
             }
             else
                 OverviewLabel(note, BiographyText("No attendance stamp.", "Отметки о посещении нет."), 18, MutedInk);
