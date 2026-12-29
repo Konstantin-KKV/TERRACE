@@ -92,14 +92,17 @@ func run()->void:
         var rows:=node("career-path-events") as ItemList
         var found:=-1
         for n in rows.item_count:
-            if choose("First shift back","Первая смена после перерыва") in rows.get_item_text(n):
+            if str(rows.get_item_metadata(n))==work.RecordId.Value:
                 found=n
                 break
         if not check(found>=0,"Joint shift missing from diary"):return
+        if not check(choose("Return shift","Смена после перерыва") in rows.get_item_text(found),"Wrong joint shift label"):return
         rows.select(found)
         rows.item_selected.emit(found)
         for frame in 5:await process_frame
         if not await capture_folio("07-shift.png",node("career-path-detail")):return
+        if not check(current_record()==work.RecordId.Value and node("shift-colleague")!=null,"Wrong shift proof"):return
+        if not await click("shift-source",true) or not check(current_record()==lesson.RecordId.Value,"Wrong source lesson"):return
         print("GODOT RETURN PASS ",field," health cost ",work.Partner.Cost)
     print("GODOT PRACTICE LESSON PASS ",choose("EN","RU")," ",root.size," work=",field," skill=",int(skill)," hours=2 returned=1")
     root.close_requested.emit()

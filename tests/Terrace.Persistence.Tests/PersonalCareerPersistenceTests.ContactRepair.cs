@@ -6,6 +6,68 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
+    [Fact]
+    public void Contact_repair_also_applies_to_a_veterans_practical_lesson_and_later_return()
+    {
+        var (world, sim, request) = AccountStart();
+        var group = world.SelectedOrganizationId!.Value;
+        var me = world.Career!.CharacterId;
+        var match = world.Career.Trips.First().FixtureId;
+        sim.ReplyToAccountRequest(request, true);
+        sim.FilePassportKeepsake(match, PassportKeepsakeKind.TicketCollection, "Private ticket 61");
+        sim.DoCareerChoice(CareerCommitmentKind.Retire, group);
+        for (int i = 0; i < PersonalCareer.EducationTarget; i++)
+        {
+            sim.DoPersonalActivity(PersonalActionKind.Study);
+            sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        }
+        var original = Assert.Single(sim.PortfolioLessons(group));
+        Assert.Equal(request.Reader, original.Pupil);
+        sim.AdvanceTo(request.Due.AddDays(2));
+
+        void CheckBoundary(ContactStance stance)
+        {
+            Assert.Equal(stance, sim.ContactAfterBreach(request.Reader)!.Stance);
+            var prior = world.History.Count;
+            var free = sim.PersonalFreeHours(world.CurrentDate);
+            var skills = world.Characters[request.Reader].Skills.ToArray();
+            Assert.Empty(sim.PortfolioLessons(group));
+            var choices = sim.PersonalProgressionChoices(group).Where(c => c.Counterpart == request.Reader &&
+                c.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.MeetSupporter).ToArray();
+            Assert.Equal(2, choices.Length);
+            Assert.All(choices, c => Assert.NotNull(c.UnavailableReason));
+            Assert.Throws<InvalidOperationException>(() => sim.TeachFromPortfolio(original with { Day = world.CurrentDate }));
+            Assert.Throws<InvalidOperationException>(() => sim.DoCareerChoice(CareerCommitmentKind.Mentor, group, request.Reader));
+            Assert.Equal(skills, world.Characters[request.Reader].Skills);
+            Assert.Equal(free, sim.PersonalFreeHours(world.CurrentDate));
+            Assert.Equal(prior, world.History.Count);
+        }
+
+        SavePriorities(world, "waiting");
+        CheckBoundary(ContactStance.WaitingForReply);
+        sim.SendPrivateAccount(world.Career.LettersHome!.Single(), "The promised report arrived late.");
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        CheckBoundary(ContactStance.WillTalk);
+        SavePriorities(world, "talk");
+        sim.DiscussBrokenPromise(sim.ContactAfterBreach(request.Reader)!.Conversation);
+        world = CoastsLoad(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        CheckBoundary(ContactStance.Rebuilding);
+        var game = sim.UpcomingPersonalFixtures().First();
+        sim.BookPersonalTrip(game.Id, PersonalTravel.HomeTicket);
+        sim.AdvanceTo(game.Date.AddDays(1));
+        Assert.Equal(ContactStance.Reconnected, sim.ContactAfterBreach(request.Reader)!.Stance);
+        SavePriorities(world, "reconnected");
+        var lesson = sim.TeachFromPortfolio(Assert.Single(sim.PortfolioLessons(group)));
+        Assert.Equal(original.Work.Source.Value, lesson.Subject);
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        sim.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, group);
+        sim.WorkWithPupil(Assert.IsType<ReturnOffer>(sim.SharedReturn(group)));
+        var final = CoastsLoad(world);
+        Assert.Equal(request.Reader, final.Career!.Commitments.Last().Partner!.Pupil);
+        Assert.NotEqual(me, final.Organizations[group].LeaderId);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

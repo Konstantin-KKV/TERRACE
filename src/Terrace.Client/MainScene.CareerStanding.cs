@@ -164,7 +164,7 @@ public partial class MainScene
                 _storySelection=note.Id;
                 _storyFilter=StoryKind.Life;
                 return RepairTitle(reader);
-            },context=="day"?"read-day":"read-career-path"));
+            },context=="day"?"read-day":context=="mentor"?"read-membership":"read-career-path"));
         link.Name="contact-talk-"+context;
         link.Disabled=!answer.HasTime;
         if(!answer.HasTime) OverviewLabel(page,BiographyText("You need two free hours.","Нужны два свободных часа."),17,Burgundy);
@@ -299,6 +299,26 @@ public partial class MainScene
         if(career.CurrentRetirement()?.OrganizationId!=organization.Id) return;
         var lessons=_simulator.PortfolioLessons(organization.Id);
         BoldLabel(column,BiographyText("Pass on a skill","Передать опыт"),20,Burgundy);
+        // Only a private personal sheet can explain a missed promise. Other
+        // learners remain available and no private words enter council minutes.
+        var waiting = career.LettersHome?.AsEnumerable().Reverse().Where(l => l.Missed != null)
+            .Select(l => l.Request.Reader).Distinct().Where(id => organization.Members.TryGetValue(id, out var role)
+                && role is MembershipStatus.RegularMember or MembershipStatus.NewMember)
+            .Select(id => _simulator.ContactAfterBreach(id))
+            .FirstOrDefault(reply => reply != null && reply.Stance != ContactStance.Reconnected);
+        if (waiting != null)
+        {
+            var reader = waiting.Conversation.Reader;
+            BuildRepairOffer(column, reader, "mentor");
+            if (waiting.Stance == ContactStance.WaitingForReply && career.CanAnswer(_world.CurrentDate)
+                && career.LettersHome.Last().Request.Reader == reader)
+                RoomLink(column, BiographyText("Open the promised account", "Открыть обещанный рассказ"), () =>
+                {
+                    ReadPaper(_journalDesk, "day");
+                    FocusCareer("account-copy");
+                }).Name = "mentor-letter";
+            if (lessons.Count == 0) return;
+        }
         if(lessons.Count==0)
         {
             var line=career.PracticeSamples().Any(s=>s.Field==PracticeField.TicketArchive) &&

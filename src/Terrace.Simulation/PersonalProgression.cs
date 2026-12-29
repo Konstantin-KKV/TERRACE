@@ -220,13 +220,16 @@ public sealed partial class CampaignSimulator
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } colleague &&
             career.Farewells?.Any(a=>a.Peer==colleague && a.Day==_world.CurrentDate)==true)
             return "This is already on today's record.";
-        if (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor &&
-            other is { } worker && WorkingExtra(worker,_world.CurrentDate))
+        // A private discussion still needs the other person's time and consent
+        // when it is initiated from a skill example or a match report.
+        bool conversation = kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor
+            or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
+        if (conversation && other is { } worker && WorkingExtra(worker,_world.CurrentDate))
             return "They're working an extra shift today.";
-        if (kind==CareerCommitmentKind.MeetSupporter && other is { } neighbour && AtCityOuting(neighbour,_world.CurrentDate))
+        if (conversation && other is { } neighbour && AtCityOuting(neighbour,_world.CurrentDate))
             return "They're at a neighbourhood gathering today.";
         var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);
-        if(career.IsPersonalMode && kind==CareerCommitmentKind.MeetSupporter && other is { } reader &&
+        if(career.IsPersonalMode && conversation && other is { } reader &&
             ContactAfterBreach(reader) is { } state && state.Stance!=ContactStance.Reconnected)
             return state.Stance==ContactStance.Rebuilding ? "They want to share a match before meeting again."
                 : "They need time after a missed promise. Check your private correspondence.";

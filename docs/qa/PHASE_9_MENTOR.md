@@ -1,0 +1,12 @@
+# Phase 9 · A promise to a pupil
+
+The private conversation in [the city](PHASE_9_RETURN.md) can have consequences beyond the address book. A missed account prevented a direct meeting, yet the same reader was still offered as a pupil. The prior application accepted the example and would grant a skill. The regression in PersonalCareerPersistenceTests.ContactRepair first failed with Aida still in PortfolioLessons (local red88.log).
+
+Meetings, mentoring, match debriefs and sharing a memory now check private contact status, extra work and a neighbourhood outing in the common choice guard. During a break the portfolio explains a reader's request and offers the actual private response while available. Other willing pupils remain eligible. The first call does not restore access by itself. A subsequent shared match can do so. No new save field.
+
+## Checks on the working build after 7f2595dc
+
+- Build step89, 436 simulation tests, 43 selected persistence tests. The new contact-repair test refuses a stale practical example with today's date as well as ordinary teaching, including after reload. It checks hours, skills and history before the reunion.
+- Use TERRACE_QA_PRIORITIES_OUT with Contact_repair_also_applies_to_a_veterans_practical_lesson_and_later_return to produce waiting.json. Pass it as TERRACE_QA_CAREER_SLOT to phase9_mentor.gd. In studio89a RU 720p and EN 1080p each took both routes. At 125% on 25 July 2026 Mikhail opened the promised story, sent it late, spoke with Aida, reloaded and still had to attend together. After 7 August the two-hour ticket lesson conferred Logistics. On 10 August he returned, worked three hours with Aida and paid the recorded shared health cost. The private text stayed out of public descriptions. With --leave at normal scale, waiting through 1 August forced neither a reply nor a commitment.
+- Two historical routes passed for replies after leaving office and an overdue account (fit89). The two older shared-work checks still expected a superseded list title. Both now require the exact persisted shift ID, the visible localized title and a working link back to its own lesson. RU ticket and EN volunteer examples passed in fit89b. An earlier QA skill check compared an integer with a JSON floating value. The final route checks the numeric value and the size of the change.
+- These cases do not establish all authority rules, alternate endings or wider social conflict resolution. Long-horizon balance remains separate.
