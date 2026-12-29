@@ -69,6 +69,72 @@ public partial class MainScene
         cue.AccessibilityName=text;
     }
 
+    // Inspect the recorded minimum without leaving a paused moment. Figures in
+    // the camera are read separately and never added to attendance or eligibility.
+    private void FillStandRegister(PanelContainer slip, StandSectionProof stage, MatchdaySequence sequence)
+    {
+        var roll = sequence.Register;
+        var gate = sequence.Gate.Value;
+        string T(string en, string ru) => BiographyText(en,ru);
+        string N(int? number) => number?.ToString("N0",UiCulture) ?? "—";
+        TerracePresentation.UseStyle(slip,"panel",TerraceDesign.FlatStyle(Sheet,Ink,17,12));
+        var body = ColumnBody(slip);
+        body.AddThemeConstantOverride("separation",6);
+        Label Line(string name,string text,Color ink,int size=18)
+        {
+            var line = BoldLabel(body,text,size,ink);
+            line.Name = "review-count-"+name;
+            line.HorizontalAlignment = HorizontalAlignment.Left;
+            return line;
+        }
+        var heading = Line("total",T($"RECORDED ATTENDANCE   /   {N(roll.Recorded)}",
+            $"ПО ЗАПИСЯМ   /   {N(roll.Recorded)} чел."),Burgundy,23);
+        heading.AddThemeFontOverride("font",_displayFont);
+        Rule(body,Burgundy,2);
+        Line("sides",roll.Neutral
+            ? T("Neutral venue   /   Both groups travelled","Нейтральное поле   /   Обе группы на выезде")
+            : T($"Home   {N(roll.Home)}     ·     Visitors   {N(roll.Away)}",
+                $"Хозяева   {N(roll.Home)}     ·     Гости   {N(roll.Away)}"),Ink,20);
+        var report = gate.Group == null ? T("No group return", "Нет отчёта группы")
+            : T($"Group   {N(gate.Group)} / {N(roll.Eligible)} eligible",
+            $"От группы   {N(gate.Group)} из {N(roll.Eligible)}");
+        if (gate.Independent > 0) report += T("     ·     Independently   1","     ·     Отдельно   1");
+        if (roll.Others > 0) report += T($"     ·     Others   {N(roll.Others)}",$"     ·     Прочие   {N(roll.Others)}");
+        Line("group",report,Ink);
+        if (roll.OwnHolders.HasValue)
+        {
+            var hands = T($"Display crew   {N(roll.OwnHolders)}",$"Участники показа   {N(roll.OwnHolders)}");
+            if (roll.PartnerHolders.HasValue)
+                hands += T($"     ·     Partners   {N(roll.PartnerHolders)}",$"     ·     Партнёры   {N(roll.PartnerHolders)}");
+            if (roll.SecondHolders.HasValue)
+                hands += T($"     ·     Second sector   {N(roll.SecondHolders)}",$"     ·     Второй сектор   {N(roll.SecondHolders)}");
+            Line("crew",hands,Burgundy);
+        }
+        Line("scope",T("Each person counted once. Total attendance unknown.",
+            "Каждый учтён один раз. Общая посещаемость неизвестна."),MutedInk,17);
+        Rule(body,RuleInk,1);
+        string capacity = T($"Model seats   /   Ground   {N(roll.GroundSeats)}",$"По схеме   /   Стадион   {N(roll.GroundSeats)}");
+        if (!roll.Neutral)
+            capacity += T($"     ·     {(roll.Visiting ? "Away end" : "Home end")}   {N(roll.EndSeats)}",
+                $"   ·   {(roll.Visiting ? "Гостевой" : "Домашний")} сектор  {N(roll.EndSeats)}");
+        Line("capacity",capacity,Ink);
+        var figures = Line("figures","",MutedInk,17);
+        int last = -2;
+        void Report()
+        {
+            if (!slip.Visible) return;
+            int crowd = stage.GetMeta("background_marks",-1).AsInt32();
+            if (last == crowd) return;
+            last = crowd;
+            var count = crowd < 0 ? "—" : N(crowd);
+            figures.Text = T($"Illustrative background figures in this view   {count}",
+                $"Условные фигуры на фоне в этом ракурсе   {count}");
+        }
+        slip.VisibilityChanged += Report;
+        stage.BackgroundChanged += Report;
+        slip.TreeExiting += () => { if (GodotObject.IsInstanceValid(stage)) stage.BackgroundChanged -= Report; };
+    }
+
     // Inspect the same projection. It retains the print, masks, personal banners and visitor allocation.
     private void OpenStandReview(MarginContainer aperture, StandSectionProof stage, Fixture game, MatchdaySequence sequence,
         Choreography order, int participants, Button source, int lighting, Action restore, StandVisit personal = null)
@@ -146,6 +212,9 @@ public partial class MainScene
         bool playing = !PresentationSettingsDialog.ReducedMotion;
         double elapsed = 0;
         var tree = GetTree();
+        PanelContainer slip = null;
+        Button roll = null, back = null;
+        Shortcut escape = null;
         Button play = null, previous = null, next = null;
         OptionButton select = null;
         play = AddButton(controls,"", Toggle);
@@ -197,11 +266,50 @@ public partial class MainScene
                     "Личная заметка о матче. На вклейку в паспорт уйдёт один час.")
                 : BiographyText("Read this match in my diary","Читать об этом матче в дневнике");
         }
-        var back = AddButton(controls, (personal == null ? BiographyText("Return", "К матчу")
+        back = AddButton(controls, (personal == null ? BiographyText("Return", "К матчу")
             : BiographyText("Back", "Назад")) + "   Esc", Close);
         back.Name = "review-close";
         // An embedded viewport can receive keyboard input directly through the GUI chain.
-        back.Shortcut = new Shortcut { Events = new Godot.Collections.Array { new InputEventKey { Keycode=Key.Escape } } };
+        escape = new Shortcut { Events = new Godot.Collections.Array { new InputEventKey { Keycode=Key.Escape } } };
+        back.Shortcut = escape;
+        if (sequence.Register != null)
+        {
+            slip = new PanelContainer
+            {
+                Name = "review-count-sheet", Visible = false, CustomMinimumSize = new Vector2(585,0),
+                SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkCenter
+            };
+            mask.AddChild(slip);
+            FillStandRegister(slip,stage,sequence);
+            roll = AddButton(status,BiographyText("Attendance", "Зрители"),() =>
+            {
+                if (Fold()) { roll.GrabFocus(); return; }
+                playing = false;
+                Refresh();
+                // An embedded window can deliver Escape to both the window
+                // and the back button. Give the open count sole priority.
+                back.Shortcut = null;
+                roll.Shortcut = escape;
+                slip.Show();
+                roll.SetPressedNoSignal(true);
+            });
+            roll.ToggleMode = true;
+            roll.Name = "review-count";
+            roll.TooltipText = BiographyText("Pause and check recorded attendance", "Пауза и сверка посещаемости");
+            roll.AccessibilityDescription = roll.TooltipText;
+        }
+        bool Fold()
+        {
+            if (slip?.Visible != true) return false;
+            roll.Shortcut = null;
+            slip.Hide();
+            Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(back) && GodotObject.IsInstanceValid(slip) && !slip.Visible) back.Shortcut = escape;
+            }).CallDeferred();
+            roll.SetPressedNoSignal(false);
+            return true;
+        }
         void Toggle()
         {
             if (!playing && index == beats.Count - 1) { index = 0; progress = 0; }
@@ -217,6 +325,7 @@ public partial class MainScene
         }
         void Refresh()
         {
+            Fold();
             previous.Disabled = index == 0;
             next.Disabled = index == beats.Count - 1;
             select.Select(index);
@@ -239,7 +348,7 @@ public partial class MainScene
                     beat.Moment == StandMoment.Play ? 1 - Mathf.SmoothStep(0,.42f,progress) : 0f;
             if (PresentationSettingsDialog.ReducedCrowdMotion)
                 amount = beat.Moment == StandMoment.Display ? 1 : 0;
-            stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, sequence.PublicStudy,
+            stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, stage.FullPublicShare,
                 beat.Moment == StandMoment.Display ? progress/.49f : -1);
             stage.PresentAtmosphere(beat.Layers,beat.Mood,progress,beat.Strength);
             if (playing) PlayStandBeat(sound,(int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
@@ -271,7 +380,7 @@ public partial class MainScene
             stage.Reparent(aperture,false);
             stage.CustomMinimumSize = old;
             stage.PrintCaption = ticketCaption;
-            stage.ReviewExtent(1,1,sequence.PublicStudy);
+            stage.ReviewExtent(1,1,stage.FullPublicShare);
             reset();
             restore();
             window.Hide();
@@ -283,7 +392,12 @@ public partial class MainScene
         window.WindowInput += e =>
         {
             if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
-            if (key.Keycode == Key.Escape) { window.SetInputAsHandled(); Close(); }
+            if (key.Keycode == Key.Escape)
+            {
+                window.SetInputAsHandled();
+                if (Fold()) roll.GrabFocus();
+                else Close();
+            }
         };
         window.PopupCenteredRatio(1);
         if (window.IsEmbedded())

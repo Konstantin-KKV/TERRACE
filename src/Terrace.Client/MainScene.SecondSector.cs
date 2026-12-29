@@ -355,7 +355,7 @@ public partial class MainScene
         var house = EndAtmosphere.ForFixture(fixture.Id, null, null, false);
         var bank = priority ? house : house with { Seed = (int)(house.Site(area.Rows, area.Columns) & int.MaxValue) };
         stage.MatchEnvironment(bank, sequence.Conditions.WardrobeMonth, BiographyText("Illustrative crowd", "Зрители показаны условно"));
-        stage.SetPublicOccupancy(sequence.PublicStudy, false);
+        stage.UseAttendance(sequence, pair: true);
         stage.SetMeta("pair_fixture", fixture.Id.Value.ToString("N"));
     }
 

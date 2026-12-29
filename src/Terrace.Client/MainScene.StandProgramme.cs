@@ -135,8 +135,7 @@ public partial class MainScene
         stage.SetMeta("programme", order?.Edition?.Programme.ToString() ?? "");
         stage.SetMeta("edition_result", order?.Edition?.Result?.ToString() ?? "");
         stage.SetMeta("art_revision", order?.Design?.Revision ?? 0);
-        stage.MatchGate(sequence.Gate);
-        stage.SetPublicOccupancy(sequence.PublicStudy, false);
+        stage.UseAttendance(sequence);
         var evidence=StandGateText(sequence.Gate);
         if(evidence.Length!=0)
         {

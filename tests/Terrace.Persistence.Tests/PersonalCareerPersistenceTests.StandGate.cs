@@ -28,6 +28,10 @@ public sealed partial class PersonalCareerPersistenceTests
             sim.AdvanceTo(f.Date.AddYears(5));
             var later=CampaignSimulator.ForLivePilot(CoastsLoad(w)).StandSequence(id,f.Id);
             Assert.Equal(day.Gate,later.Gate);
+            Assert.Equal(day.Register,later.Register);
+            Assert.NotNull(day.Register);
+            Assert.Equal(1 + (alone && !sick ? 1 : 0),day.Register.Home);
+            Assert.Equal(!alone || sick ? 1 : 0,day.Register.HeldEmpty);
             Assert.Equal(day.PublicStudy,later.PublicStudy);
             Assert.Equal(day.Beats,later.Beats);
             return day;
@@ -58,7 +62,14 @@ public sealed partial class PersonalCareerPersistenceTests
             sim.ConfirmMatchdayPlan(id,f.Id,MatchdayPlanCatalog.HomeBanner);
         }
         sim.AdvanceTo(f.Date);
-        var reading=CampaignSimulator.ForLivePilot(CoastsLoad(w)).StandSequence(id,f.Id).Gate!.Value;
+        var sequence=CampaignSimulator.ForLivePilot(CoastsLoad(w)).StandSequence(id,f.Id);
+        var reading=sequence.Gate!.Value;
+        var roll=sequence.Register!;
+        Assert.Equal(reading.Unused,roll.HeldEmpty);
+        Assert.Equal(w.PassportStamps.Count(s=>s.FixtureId==f.Id),roll.Recorded);
+        Assert.Equal(reading.Group ?? 0,roll.Home);
+        Assert.True(roll.EndSeats > 0);
+        Assert.Equal(reading.Unused==0, roll.Background(.5f,roll.Home)==.5f);
         Assert.Equal(0,reading.Independent);
         Assert.Equal(returned ? 1 : 0,reading.Returned);
         Assert.Equal(!returned && !withGroup ? 1 : 0,reading.Unused);

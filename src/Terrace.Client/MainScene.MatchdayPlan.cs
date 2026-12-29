@@ -863,8 +863,7 @@ public partial class MainScene
         if (personal != null)
         {
             // The journal borrows the same recorded stage, without creating any organization controls.
-            stage.MatchGate(sequence.Gate);
-            stage.SetPublicOccupancy(sequence.PublicStudy,false);
+            stage.UseAttendance(sequence);
             OpenStandReview(aperture,stage,fixture,sequence,ordered,people,sourceButton,
                 StandSectionProof.FixtureLight,ground.QueueFree,personal);
             return;

@@ -148,6 +148,17 @@ public sealed class SecondSectorTests
         var side = result.SecondSector!;
         Assert.Equal(issued, side.Issued);
         var games=CampaignSimulator.ForLivePilot(loaded);
+        var roll = games.StandSequence(owner,match.Id).Register!;
+        var neighbours = loaded.PassportStamps.Where(s => s.FixtureId == match.Id && s.Venue == MatchdayVenue.Home)
+            .Select(s => s.CharacterId).ToArray();
+        Assert.Equal(2, neighbours.Length);
+        Assert.Equal(4, neighbours.Union(result.Outcome!.OrganizerParticipants).Union(side.Deployment!.Holders).Count());
+        Assert.Equal(4, roll.Home);
+        Assert.Equal(2, roll.Others);
+        Assert.True(roll.Background(.5f, 2) > .5f);
+        Assert.Equal(issued,roll.SecondHolders);
+        Assert.Equal(2-issued,roll.OwnHolders);
+        Assert.Null(roll.PartnerHolders);
         var raised=games.ArtAppearances(cut.DesignId,cut.Revision);
         if(issued==0) Assert.Empty(raised);
         else

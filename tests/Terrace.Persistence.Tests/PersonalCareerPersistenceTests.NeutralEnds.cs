@@ -60,6 +60,13 @@ public sealed partial class PersonalCareerPersistenceTests
             var sim=CampaignSimulator.ForLivePilot(closed);
             var sequence=sim.StandSequence(group.Id,final.Id);
             Assert.True(sequence.Away);
+            var roll = Assert.IsType<StandRegister>(sequence.Register);
+            Assert.True(roll.Neutral);
+            Assert.Null(roll.EndSeats);
+            Assert.Equal(0, roll.Home);
+            Assert.Equal(closed.PassportStamps.Count(p => p.FixtureId == final.Id), roll.Recorded);
+            Assert.True(roll.Recorded > sequence.Gate!.Value.KnownEntries);
+            Assert.Equal(sequence.PublicStudy, roll.Background(sequence.PublicStudy, roll.Recorded));
             Assert.Equal(FixturePressure.Promotion,sequence.Pressure);
             bool first=group.ClubId==match.HomeClubId, won=winner==group.ClubId;
             Assert.Equal(first?(home,away):(away,home),(sequence.OurGoals,sequence.TheirGoals));

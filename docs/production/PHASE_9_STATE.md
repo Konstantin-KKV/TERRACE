@@ -323,3 +323,7 @@ Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence
 ## E10 · Organized rows after 34026494
 
 [Organized seats](../qa/PHASE_9_PARTY_ROWS.md) covers parties of 17–1008, two corrected ticket registers, an upper concourse obstruction at full occupancy, 9 ordinary native routes and 4555 live night intervals. Screened 24 full-window rehearsals through the selector and keyboard return. Next distinguish the ground, end capacity, independent tickets and actual people in a display from sampled background figures. Previous gangway evidence reverified in fit174.
+
+## E10 · E11 · Attendance after 10d5b788
+
+[The fixture register](../qa/PHASE_9_REGISTER.md) separates known entrants, eligible people, performers, modeled seats and camera figures. Neutral finals preserve both groups' travel. Corrected stale samples and keyboard dismissal. Private proof for 10d5b788 verified in fit179, 101 files. Next audit which recorded voices actually drive the full-screen response, including people also assigned to held work.

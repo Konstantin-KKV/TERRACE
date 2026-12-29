@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-103 Planned · 105 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+102 Planned · 106 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -115,7 +115,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E03.06 | Import limits | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · RU/EN private PNG, capacity and path checks, changed files, two supplied editable templates and 23 path denials in the packaging gate. No commercial clearance implied. |
 | P9-E10.01 | Renderer audit | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY_ROWS.md) · Six surveyed plates, ordinary and organized spectator tests. The full rehearsal no longer draws a second strip over the entrances. Occlusion, motion and full art review remain. |
 | P9-E10.02 | Ground geometry | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY_ROWS.md) · Prior rails, front and gangways retained. Party sizes 17 to 1008 across five camera settings passed two 24216-position registers. Separate mounted hands and edge cases remain. |
-| P9-E10.03 | Attendance sampling | A05 E01 | Planned | evidence/P9-E10.03/ |
+| P9-E10.03 | Attendance sampling | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGISTER.md) · Saved entries and distinct display crews, model seats, neutral travel, end-aware camera sampling, no-show and unknown gate. Fourteen pause and camera inspections. Whole-ground census is unavailable. |
 | P9-E10.04 | Depth and clothing | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY_ROWS.md) · Shared raked courses and curved side runs measured with 77095 and 77087 ordinary origins. Seasonal clothing evidence in PHASE_9_LIGHT.md. Silhouette and movement review open. |
 | P9-E10.05 | Reaction timing | A05 E01 | Planned | evidence/P9-E10.05/ |
 | P9-E10.06 | Fabric supports | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RAILS.md) · Local attachment spans actual cloths and gaps on confirmed banner days. Hand flags tracked across two grounds. Paid rig and failure evidence retained. Mixed-material review pending. |
@@ -125,7 +125,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E11.01 | Match state | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Real ticket, exact stamp, eight retrospective beats, return focus and unchanged money for an ordinary spectator. Test remaining participation routes. |
 | P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
 | P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
-| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY.md) · Protected match stops open the settled activity. Group and individual visits lead to the actual stand and notebook. Broader post-match coverage pending. |
+| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGISTER.md) · Attendance and roles from the result or diary without a second activation cost. Match stops, memories and visit receipts retained. Wider recap and media coverage still open. |
 | P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
 | P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |

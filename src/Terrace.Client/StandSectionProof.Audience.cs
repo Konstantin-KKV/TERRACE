@@ -486,14 +486,34 @@ public partial class StandSectionProof
         if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);
         if (_lastOrdinaryRow!=ordinaryRow) SetMeta("ordinary_row",_lastOrdinaryRow=ordinaryRow);
         if (_lastPaidSpot!=marked) SetMeta("ordinary_place",_lastPaidSpot=marked);
-        if (_backgroundCount != painted) SetMeta("background_marks",_backgroundCount=painted);
+        if (_backgroundCount != painted)
+        {
+            SetMeta("background_marks",_backgroundCount=painted);
+            BackgroundChanged?.Invoke();
+        }
     }
 
+    // Godot emits Draw before _Draw. Publish after the last visible row,
+    // otherwise a paused camera can retain the previous crop indefinitely.
+    internal event Action BackgroundChanged;
     private int _backgroundCount = -1;
     private int _paidSpot, _lastPaidSpot=-2;
     private HomeSection? _section;
     private float _lastOrdinaryRow=-2;
-    internal void MatchGate(Terrace.Simulation.StandGate? gate)
+    // Keep the demand rate and the illustrative sample separate. An exact
+    // foreground party is already drawn and cannot also fill the background.
+    internal float FullPublicShare { get; private set; }
+    internal void UseAttendance(Terrace.Simulation.MatchdaySequence sequence, bool pair = false)
+    {
+        if (!pair) MatchGate(sequence.Gate);
+        int exact = pair ? 0 : Math.Max(0, _people) + Math.Max(0, _paidSpot);
+        FullPublicShare = sequence.Register?.Background(sequence.PublicStudy, exact) ?? sequence.PublicStudy;
+        SetMeta("walk_up_demand", sequence.PublicStudy);
+        SetMeta("sample_share", FullPublicShare);
+        SetPublicOccupancy(FullPublicShare, false);
+    }
+
+    private void MatchGate(Terrace.Simulation.StandGate? gate)
     {
         // Only a used or retained ticket holds a place on this plate. A
         // returned ticket releases it. Group stamps already have a figure.

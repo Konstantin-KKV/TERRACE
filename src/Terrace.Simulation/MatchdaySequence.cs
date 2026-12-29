@@ -32,6 +32,7 @@ public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int O
 {
     public bool? WonShootout { get; init; }
     public StandGate? Gate { get; init; }
+    public StandRegister? Register { get; init; }
     public StandConditions Conditions { get; init; }
     public EventId? ResultRecord { get; init; }
     public static StandLayers LayersFor(StandProgramme programme) => programme switch
@@ -266,6 +267,8 @@ public sealed partial class CampaignSimulator
         }
         return new(pressure, away, our, their, style, fraction, beats)
         {
+            Register = gate.HasValue
+                ? StandRegister.Read(_world, fixture, id, away, turnout, display, gate.Value) : null,
             Gate = gate, Conditions = conditions, WonShootout = score?.WonShootout,
             ResultRecord = source != null && IsHistoryVisibleTo(source, id) ? source.Id : null
         };
