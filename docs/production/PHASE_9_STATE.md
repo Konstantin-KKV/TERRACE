@@ -367,3 +367,7 @@ Reconciled the 89b90b19 restore, 3,420 tests. The 301 road case now permits a la
 ## Serbia entry, 2032 to 2076
 
 Reproduced the home attendance gap. Kept all admission rules and the player's choice to stay out. Two identical careers up to the first relevant offer diverged on registration. Distinguish fee, fare and blocked entry. See PHASE_9_DATED_ENTRY. Fourteen native cases including the 2026 return paths, 449 simulation, 423 persistence and 80 Python checks passed. Additional verification is correcting actual UI scale logging for isolated saves.
+
+## Check the scale of isolated native saves
+
+The inherited launch route previously ignored --large-ui when a child did not set it directly. Corrected the evidence notes for SENIORS and LATER_VOLUNTEER and centralised application, measurement and a final assertion after playing. Repeated twelve paths at 125% in studio234 and studio234b including the two previously unscaled ones, transfer to a younger chair, calendar entry and refund. Default-scale and live resize coverage remain separate.

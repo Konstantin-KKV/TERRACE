@@ -3,11 +3,6 @@ extends "phase9_week.gd"
 const MATCH_ID := "8d000000-0002-0001-07f0-000000000008"
 
 func contribution(before:Dictionary)->bool:
-    if OS.get_cmdline_user_args().has("--large-ui"):
-        root.content_scale_factor=1.25
-        for frame in 10:await process_frame
-        if not check(is_equal_approx(root.content_scale_factor,1.25),"Scale was not applied"):return false
-    print("REVIEW SCALE ",root.content_scale_factor," · ",root.size)
     if not await open_book() or not await click("week-date-4",true):return false
     for frame in 8:await process_frame
     var item:=find_button("week-admission-"+MATCH_ID,true)

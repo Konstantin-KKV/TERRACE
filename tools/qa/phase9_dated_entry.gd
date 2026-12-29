@@ -15,11 +15,6 @@ func open_ticket()->bool:
     return check(notice and "03.10.2032" in notice.text and choose("Fan ID required","На входе нужен Fan ID") in notice.text,"Missing dated requirement")
 
 func contribution(before:Dictionary)->bool:
-    if OS.get_cmdline_user_args().has("--large-ui"):
-        root.content_scale_factor=1.25
-        for frame in 10:await process_frame
-        if not check(is_equal_approx(root.content_scale_factor,1.25),"Scale was not applied"):return false
-    print("REVIEW SCALE ",root.content_scale_factor," · ",root.size)
     if not check(before.CurrentDate=="2032-09-29","Wrong season") or not await open_ticket():return false
     var actor:String=before.PersonalCareer.CharacterId.Value
     var paid:=func(world):return world.Transactions.filter(func(t):return t.Source==actor and t.Category=="Personal: Fan ID registration")

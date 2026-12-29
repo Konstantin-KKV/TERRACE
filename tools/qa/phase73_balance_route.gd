@@ -23,10 +23,17 @@ func run() -> void:
     if not check(find_button(target,true) != null,"The selected campaign never loaded"): return
     for frame in 4: await process_frame
     var before := read_slot()
+    var large_type:=OS.get_cmdline_user_args().has("--large-ui")
+    if large_type:
+        root.content_scale_factor=1.25
+        for frame in 10:await process_frame
+        if not check(is_equal_approx(root.content_scale_factor,1.25),"Scale was not applied"):return
+    print("REVIEW SCALE ",root.content_scale_factor," · ",root.size)
     if OS.get_cmdline_user_args().has("--capacity"):
         if not await capacity(before): return
     else:
         if not await contribution(before): return
+    if large_type and not check(is_equal_approx(root.content_scale_factor,1.25),"Lost 125% scale"):return
     if not check(FileAccess.get_sha256(source) == checksum,"Source slot changed"): return
     print("GODOT BALANCE PASS ",choose("EN","RU"), " ",before.CurrentDate, " ",root.size)
     root.close_requested.emit()
