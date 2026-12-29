@@ -330,7 +330,15 @@ public partial class MainScene
             if (entry.Topic==DecisionTopic.Court && entry.Court is { } session)
                 ReviewCourtPlan(session);
             else if (entry.Priority == DecisionPriority.Result && entry.Topic == DecisionTopic.Match)
-                ReadPaper(_journalDesk, "career-path");
+            {
+                if (entry.PersonalOutcome is { } record)
+                {
+                    var away = _world.Career.AwayDays?.Find(d => d.Outcome == record);
+                    OpenLifeSource(record,away is { Group: null } ? StoryKind.Life : StoryKind.Matches);
+                    FocusCareer("career-path-events");
+                }
+                else ReadPaper(_journalDesk, "career-path");
+            }
             else
             {
                 if (entry.Group is { } team) _careerGroup = team;

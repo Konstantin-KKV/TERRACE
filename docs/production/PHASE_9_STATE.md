@@ -209,3 +209,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Following a2dd48f1 · ordinary matchday
 
 [Personal stand to a private page](../qa/PHASE_9_SPECTATOR.md). Independent admission, linked and missed episodes checked in both languages. [Observation brief](../qa/PHASE_9_SPECTATOR_RU.md) still open. Source index refreshed through a2dd48f1. Next test selection of the actual match record at a protected stop.
+
+## Following fa60dec5 · match stops
+
+Fixed protected match navigation to the settled record. Tested the [shift and travel branches](../qa/PHASE_9_MATCH_STOP.md). Next close missing group-passenger replay without creating a sale, and recheck weather variants. The clean restore of a2dd48f1 passed 3,305 tests in 823.90 seconds.

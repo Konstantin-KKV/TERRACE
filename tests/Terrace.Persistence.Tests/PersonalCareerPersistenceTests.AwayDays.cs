@@ -54,6 +54,16 @@ public sealed partial class PersonalCareerPersistenceTests
             var health = career.Health;
             var family = career.FamilySupport;
             resumed.AdvanceTo(away.Date);
+            if (choice.HasValue)
+            {
+                var actual = Assert.Single(career.AwayDays!);
+                var decision = Assert.Single(resumed.DecisionJournal(),d => d.Topic == DecisionTopic.Match && d.Fixture == away.Id);
+                Assert.NotNull(actual.Outcome);
+                Assert.Equal(actual.Outcome,decision.PersonalOutcome);
+                Assert.Equal(DecisionPriority.Result,decision.Priority);
+                var replay = CampaignSimulator.ForLivePilot(CoastsLoad(active));
+                Assert.Contains(decision,replay.DecisionJournal());
+            }
             var journey = resumed.MatchdayPlanFor(group, away.Id)!;
             Assert.Equal(paid.TransactionId, journey.TransactionId);
             Assert.Equal(result == AwayDayResult.Travelled, journey.Outcome!.Attendees.Contains(Mikhail));

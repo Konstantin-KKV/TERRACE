@@ -58,7 +58,16 @@ public sealed partial class PersonalCareerPersistenceTests
             }
             var result = restored.AdvanceToDecision();
             Assert.Equal(new DateOnly(2026, 7, 10), result.FinalDate);
-            Assert.Equal(DecisionTopic.Match, restored.DecisionStop(afterAdvance: true)!.Topic);
+            var receipt = restored.DecisionStop(afterAdvance: true)!;
+            Assert.Equal(DecisionTopic.Match, receipt.Topic);
+            if (personal)
+            {
+                var trip = Assert.Single(loaded.Career!.Trips);
+                Assert.NotNull(trip.OutcomeId);
+                Assert.Equal(trip.OutcomeId,receipt.PersonalOutcome);
+                Assert.Equal(trip.FixtureId,receipt.Fixture);
+            }
+            else Assert.Null(receipt.PersonalOutcome);
             Assert.Null(restored.DecisionStop());
             var normal = comparison.AdvanceTo(result.FinalDate);
             Assert.Equal(normal.FixturesResolved, result.FixturesResolved);
@@ -139,7 +148,10 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Null(sim.MatchdayPlanFor(group, away));
         sim.CommitPersonalAwayDay(away, AwayDayChoice.WithGroup, group);
         Assert.Equal(2, sim.AdvanceToDecision().DaysAdvanced);
-        Assert.Equal(AwayDayResult.Travelled, world.Career!.AwayDays!.Single().Result);
+        var journey = Assert.Single(world.Career!.AwayDays!);
+        Assert.Equal(AwayDayResult.Travelled, journey.Result);
+        Assert.NotNull(journey.Outcome);
+        Assert.Equal(journey.Outcome,sim.DecisionStop(true)!.PersonalOutcome);
         Assert.Contains(Nikita, sim.MatchdayPlanFor(group, away)!.Outcome!.Attendees);
         Assert.Equal(2, world.PassportStamps.Count(s => s.CharacterId == Nikita));
     }

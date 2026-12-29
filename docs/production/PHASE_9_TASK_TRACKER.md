@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-136 Planned · 76 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+135 Planned · 77 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B01.06 | Semantic inks | AG | Verified-Scenario | [Proof](../qa/PHASE_9_TYPE.md) · Eight semantic inks, four palettes and six field inks on the nominal runtime backgrounds. Image composites still need per-scene review. |
 | P9-B01.07 | Spatial tokens | AG | Planned | evidence/P9-B01.07/ |
 | P9-B02.01 | Identity and clock | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Group date disclosure, source routing, post-payment update, Escape and mode switch verified in four native runs. Additional states pending. |
-| P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
+| P9-B02.02 | Context return | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MATCH_STOP.md) · Two protected date changes now supersede stale group selection with the exact trip or shift. Other workspaces and back navigation pending. |
 | P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
 | P9-B02.04 | Scroll and action bar | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Dated entries and stamp together at 720p 125%, focus link to the goal editor. General scroll and layout coverage remains open. |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
@@ -125,7 +125,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E11.01 | Match state | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Real ticket, exact stamp, eight retrospective beats, return focus and unchanged money for an ordinary spectator. Test remaining participation routes. |
 | P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
 | P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
-| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Direct replay to an hour of filing or to an existing diary entry. Verify broader recap including automatic result navigation. |
+| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATCH_STOP.md) · July 10 and 24 open exact personal results after stale group filters. Individual replay and notes verified. Group passenger replay still missing. |
 | P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
 | P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
