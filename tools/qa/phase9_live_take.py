@@ -50,7 +50,12 @@ def verify_decode(folder):
     log = (folder / "vfr.log").read_text()
     if "non monotonic" in log or "error" in log.lower():
         raise ValueError("decode failure")
-    pts = [float(value) * 1e6 for value in re.findall(r"pts_time:\s*([0-9.e+-]+)", log)]
+    # showinfo rounds pts_time beyond 100 seconds. Read exact stream ticks.
+    clocks = re.findall(r"config in time_base:\s*(\d+)/(\d+)", log)
+    if len(clocks) != 1 or min(map(int, clocks[0])) <= 0:
+        raise ValueError("ambiguous decoder time base")
+    scale, frequency = map(int, clocks[0])
+    pts = [int(value) * scale * 1000000 / frequency for value in re.findall(r"\bpts:\s*(-?\d+)\b", log)]
     with (folder / "frames.csv").open() as source:
         ticks = [int(row["us"]) for row in csv.DictReader(source)]
     if not ticks or len(ticks) != len(pts) or any(b <= a for a, b in zip(pts, pts[1:])):

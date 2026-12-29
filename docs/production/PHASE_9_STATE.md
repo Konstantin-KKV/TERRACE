@@ -556,3 +556,7 @@ The editor generated a unique StartScene.Regions.cs.uid during export. The asset
 ## Internal Mac kit d7abcdf5 after 46008248
 
 The 35th complete restore passed 501 + 3,092 tests in 827.82 s with zero skips. See PHASE_9_RECOVERY_POINTS.md. [PRIVATE_REFRESH](../qa/PHASE_9_PRIVATE_REFRESH.md) records both private ZIPs, inventory, zero independent testers, the successful older-build handoff and 26 clean routed starts. The refreshed commit table covers through 08c77195. Complete the uninterrupted first-month route next and preserve the first attempts for QA. Keep the final build and report gates open.
+
+## Uncut July route on the d7abcdf5 client
+
+[MONTH](../qa/PHASE_9_MONTH.md) lists the real-time Russian walkthrough, raw clocks, private MP4 location, encoding and independent decode procedure. 42 confirmed commands, 4,064 samples and 194.305078 seconds. One individual decision changes the two-person trip. Independent review, listening and rights stay open. Next correct the observed last-scene restart, rerun native controls and track startup and save stalls separately from capture. The two abandoned takes and the isolated menu failures remain outside the verified sample.

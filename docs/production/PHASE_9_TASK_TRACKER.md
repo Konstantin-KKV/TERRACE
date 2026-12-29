@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-42 Planned · 143 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+40 Planned · 143 Implemented-Unverified · 60 Verified-Scenario · 1 Visual-Review-Pending · 9 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -187,11 +187,11 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-G01.05 | Passport | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · See also STAMP_LEDGER for the personal branch. Group layer restored 23 to 57 actual fixtures, historical place and own payment. Incomplete histories, illustration provenance and coverage outside the plotted pilot remain. |
 | P9-G02 | Local data | A07 F01 | Verified-Scenario | [Proof](../qa/PHASE_9_LOCAL_FILES.md) · v1/v2 editor with 64 KiB validation, exact-file confirmation, checked copies and explicit plain imports. Two synthetic leagues, merge and occupied slot, damaged copy, path and link cases. Mac only. |
 | P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
-| P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores through 3899f94a, 3,242 tests passed there. Repeat at later checkpoints, extend platform coverage. |
-| P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
+| P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · 35 staged full source restores through 46008248. Latest 501 + 3,092 pass with zero skips, zero build warnings and errors. Rerun after client or simulation changes. |
+| P9-H01.02 | Native campaigns | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MONTH.md) · Continuous early path across group and individual play plus earlier separate negative, register and filing cases. Recheck full set on final client. |
 | P9-H01.03 | Reproducibility | AG | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · Fresh day identical over 6 exported runs and browsing control. Prior charter and 50-year controls, dual-sector graphics and no-kit checks linked. Limited to demonstrated input paths. |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
-| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac e302f2f3 restored, six launches and handover from 468734f8. 26 review launches. Awaiting independent hardware, Windows, Apple Silicon and listening. |
+| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · Intel Mac d7abcdf5 restored, six launches and handover from 468734f8. 26 review launches. Awaiting independent hardware, Windows, Apple Silicon and listening. |
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_WRITERS.md) · I/O retry, conflict, weekly suspension and resume, privacy and bilingual warning contrast verified. Direct volume-full and protected-directory conditions and crash diagnostics pending. |
 | P9-H02.01 | Rights register | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_RIGHTS.md) · Internal trace of 4,590 scoped rows from five pinned archives, development media, runtime and embedded sources. Unverified evidence marked unknown. Commercial review still required. |
 | P9-H02.02 | Package hashes | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_RIGHTS.md) · e302f2f3 Intel archive and restored app 387 files, 269 pack entries, 14 resource mappings and 98 data files per architecture. No signoff for distribution. |
@@ -207,7 +207,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H04.01 | Campaign ledger | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.01/ |
 | P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.02/ |
 | P9-H04.03 | Art and coverage | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.03/ |
-| P9-H04.04 | Native media | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONTACT.md) · 48 original PNGs, 24 labelled pairs, offline contact sheets checked in WebKit. 44 prior indices, four earlier trial files. See LIVE_TAKE for the continuous stand replay. Wider continuous route still needed. |
+| P9-H04.04 | Native media | G03 H01 H02 F12 E13 | Verified-Scenario | [Proof](../qa/PHASE_9_MONTH.md) · RU single take from new profile to both modes, vote, paid workshop, partial display, personal study, travel, match, album, reload. All 4,064 timestamps verified. CONTACT has 24 pairs. Silent, Intel, one campaign, no independent signoff. |
 | P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · Internal d7abcdf5 Mac build, backward handoff, isolated 26-launch kit, rejection cases and 46008248 full source recovery checked on Intel. Update on final handoff. Independent hardware and humans pending. |
 | P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
@@ -230,8 +230,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |
 | P9-S19 | Performance | E13 | Verified-Scenario | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Crowded and sparse sectors, presets, two-sector archive, 40 resize checks and 96 warm opens on one Intel Mac. p95 passed the reference criterion. p99 reached 31.436 ms in fallback. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_WRITERS.md) · Phase 8 v16, current slot, compressed predecessors, external collision and real I/O errors, protected weekly rotation and explicit reload. Optimistic protection only. |
-| P9-S21 | Export | H01 | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac 867c9a6c only. Six clean destination launches, 387 app files, 269 pack entries, 14 mappings and two independent prior-build resumes. Other hardware open. |
-| P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
+| P9-S21 | Export | H01 | Verified-Scenario | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · Intel Mac d7abcdf5 only. Six clean destination launches, 387 app files, 271 pack entries and older-build handoff. Other hardware open. |
+| P9-S22 | Rights & human QA | H02 | Human-Review-Pending | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · 4,590 inventory lines held for rights review. RU/EN private test kit verified on Intel. Actual observation forms empty. No clearance or player approval. |
 | P9-R002 | P8-002 Use stable immutable entity IDs. display names, localization and affiliation can change without altering references. | F01 | Planned | Regression required · V001 · f2bef78, 419a9d6 |
 | P9-R004 | P8-004 Initialize the 2026–27 era with date-aware data, including calendar-year competitions and appropriate season boundaries. | F01 | Planned | Regression required · V001 · f2bef78, 3ab41f8, 0c03afb |
 | P9-R005 | P8-005 Separate active playable world simulation from lower-detail background regions. promote background entities without losing their history. | F11 | Planned | Incomplete · V001 · 0c03afb |
