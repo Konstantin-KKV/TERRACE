@@ -89,8 +89,14 @@ func after_fixture(state: Dictionary, loaded: bool) -> bool:
         if not need(seen.has("OurGoals") and seen.has("Whistle") and seen.has("Response"),"Missing reaction in film"):return false
     var picker := named("review-moment") as OptionButton
     if not await set_choice(picker,2):return false
+    # The enlarged workshop profile explicitly seeds reduced motion. Its
+    # full programme keeps smoke and paper, but suppresses glow and lamps.
+    var reduced:=OS.get_cmdline_user_args().has("--workshop-zoom")
+    var expected_cues:=(190 if reduced else 255) if complete else 16
+    print("REVIEW MASK ",stage.get_meta("atmosphere_cues")," quality ",stage.get_meta("atmosphere_quality"))
     if not need(window.get_meta("moment")=="Display" and stage.get_meta("weather_study")==4 and
-        stage.get_meta("atmosphere_cues")== (255 if complete else 16),"Inconsistent visual programme"):return false
+        stage.get_meta("atmosphere_cues")==expected_cues and
+        (not reduced or stage.get_meta("atmosphere_quality")==0),"Inconsistent visual programme"):return false
     if complete and not need(stage.get_meta("atmosphere_sources",0)>0,"No active effects on actual display"):return false
     if not await shot(prefix+"-night"):return false
     if not loaded:

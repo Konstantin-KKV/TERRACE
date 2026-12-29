@@ -156,10 +156,23 @@ public partial class MainScene
         var body = ColumnBody(sheet);
         var top = Columns(body, 12);
         var played = game.Result.HasValue;
-        var title = BoldLabel(top, FixtureLabel(game) + (game.Result is { } result ? $"    {result.HomeGoals}–{result.AwayGoals}" : ""), 25, TerraceDesign.Text);
+        var title = BoldLabel(top, FixtureLabel(game) + (game.Result is { } result
+            ? $"    {BiographyText("FT","ИТОГ")}  {result.HomeGoals}–{result.AwayGoals}" : ""), 25, TerraceDesign.Text);
+        title.Name = "review-score";
         title.VerticalAlignment = VerticalAlignment.Center;
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.AddThemeFontOverride("font", _displayFont);
+        // Only the duration of this reconstruction is known. Scoring minutes
+        // and even the order of goals are absent from historical fixtures.
+        var position = BoldLabel(top, "", 16, TerraceDesign.Focus);
+        position.Name = "review-position";
+        position.VerticalAlignment = VerticalAlignment.Center;
+        position.AutowrapMode = TextServer.AutowrapMode.Off;
+        position.AddThemeFontOverride("font", _figureFont);
+        position.AccessibilityDescription = position.TooltipText = played
+            ? BiographyText("Replay time. The score is the final result.",
+                "Время повтора. На табло итоговый счёт.")
+            : BiographyText("Preview duration. No result yet.", "Длительность репетиции. Результата ещё нет.");
         var weather = StandLighting(top, "review-light", sequence.Conditions);
         weather.Select(lighting);
         AddStandCamera(top,stage);
@@ -210,6 +223,12 @@ public partial class MainScene
         var controls = Columns(body,9);
         var index = 0;
         var beats = sequence.Beats;
+        var starts = new double[beats.Count + 1];
+        for (var i = 0; i < beats.Count; i++) starts[i + 1] = starts[i] + beats[i].Seconds;
+        int duration = (int)Math.Ceiling(starts[^1] - .00001);
+        string kind = played ? BiographyText("REPLAY","ПОВТОР") : BiographyText("PREVIEW","ПРОБА");
+        var shown = -1;
+        bool finished = false;
         var earlier = personal?.Stamp.Venue == MatchdayVenue.Away
             ? MatchMemorySource.EarlierTrips(_world,_world.Career).GetValueOrDefault(game.Id) : null;
         weather.ItemSelected += light => stage.ApplyLight((int)light, sequence.Conditions, beats[index].Moment);
@@ -317,13 +336,14 @@ public partial class MainScene
         }
         void Toggle()
         {
-            if (!playing && index == beats.Count - 1) { index = 0; progress = 0; }
+            if (finished) { index = 0; progress = 0; finished = false; }
             playing = !playing;
             Refresh();
         }
         void Seek(int position)
         {
             playing = false;
+            finished = false;
             progress = .48f;
             index = Math.Clamp(position, 0, beats.Count - 1);
             Refresh();
@@ -335,7 +355,7 @@ public partial class MainScene
             next.Disabled = index == beats.Count - 1;
             select.Select(index);
             if (cue != null) PersonalBeat(cue,personal,beats[index],earlier);
-            play.Text = playing ? BiographyText("Pause","Пауза") : index == beats.Count - 1 ?
+            play.Text = playing ? BiographyText("Pause","Пауза") : finished ?
                 BiographyText("Replay","Сначала") : BiographyText("Play","Смотреть");
             stage.PrintCaption = beats[index].Moment switch
             {
@@ -354,6 +374,13 @@ public partial class MainScene
         void Paint()
         {
             var beat = beats[index];
+            var second = finished ? duration : Math.Min(duration - 1,
+                (int)Math.Floor(starts[index] + progress * beat.Seconds + .00001));
+            if (shown != second)
+            {
+                shown = second;
+                position.Text = $"{kind}  {shown / 60:00}:{shown % 60:00} / {duration / 60:00}:{duration % 60:00}";
+            }
             var amount = beat.Moment == StandMoment.Display ? Mathf.SmoothStep(0,.49f,progress)
                 : beat.Moment is StandMoment.Arrival or StandMoment.Entrance ? 0f :
                     beat.Moment == StandMoment.Play ? 1 - Mathf.SmoothStep(0,stage.ReleaseBy(beat.Strength),progress) : 0f;
@@ -384,7 +411,7 @@ public partial class MainScene
             progress += (float)Math.Min(.15,elapsed) / beats[index].Seconds;
             elapsed = 0;
             if (progress < 1) { Paint(); return; }
-            if (index + 1 == beats.Count) { playing = false; progress = .6f; }
+            if (index + 1 == beats.Count) { playing = false; finished = true; progress = .6f; }
             else { index++; progress = 0; }
             Refresh();
         }

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-40 Planned · 143 Implemented-Unverified · 60 Verified-Scenario · 1 Visual-Review-Pending · 9 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+36 Planned · 146 Implemented-Unverified · 61 Verified-Scenario · 1 Visual-Review-Pending · 9 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_HQ_DAY.md) · Headquarters progression, council, venue and city room have native paths. The exhibition still needs dated object checks and review across spaces. |
 | P9-B03.03 | Working canvas | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Whole workbench and technical drawers fit enlarged input routes after first stroke. Additional aspect ratios and visual signoff remain. |
-| P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
+| P9-B03.04 | Match scene | B01 | Verified-Scenario | [Proof](../qa/PHASE_9_LAST_BEAT.md) · Native review with final score, replay-only position, contextual controls and separate ticket. Seek, pause and resume through final reaction, rehearsal, archive and state equality. One 4–0 fixture and two crew sizes. |
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Real month and day, statement, linked rent, ticket, expense receipts and long filtered book. Archive and official records have other probes. Broader material review pending. |
 | P9-B03.07 | Atlas and knowledge | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · Map first, collision checks for four selected cities in two profiles, year selection and dated source detail. Relationship graph and cross-view context still open. |
@@ -204,12 +204,12 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H03.06 | Visual and audio | C02 | Human-Review-Pending | [Proof](../qa/PHASE_9_SOUND_PACKET.md) · Prepared blinded clips and protocol. Awaiting headphones and independent real-time scene review. |
 | P9-H03.07 | Windows and Apple Silicon | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.08 | Observation and privacy | C02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_RUN.md) · Spoiler-free assignments and two 36-column empty observation sheets with privacy protocol. Zero independent sessions. |
-| P9-H04.01 | Campaign ledger | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.01/ |
-| P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.02/ |
+| P9-H04.01 | Campaign ledger | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRESS_RU.md) · Plan, state, source clauses and per-file index through b7789001 in the production folder. Later commits are recoverable from branch history. Final rescan pending. |
+| P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRESS_RU.md) · Baseline and 35th restored run indexed with counts and raw paths. See CONTROL, CADENCE, REGIONAL_BUDGET, CUTOUT_TIMING and DATED_ENTRY. Full regression on final client remains pending. |
 | P9-H04.03 | Art and coverage | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.03/ |
 | P9-H04.04 | Native media | G03 H01 H02 F12 E13 | Verified-Scenario | [Proof](../qa/PHASE_9_MONTH.md) · RU single take from new profile to both modes, vote, paid workshop, partial display, personal study, travel, match, album, reload. All 4,064 timestamps verified. CONTACT has 24 pairs. Silent, Intel, one campaign, no independent signoff. |
 | P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · Internal d7abcdf5 Mac build, backward handoff, isolated 26-launch kit, rejection cases and 46008248 full source recovery checked on Intel. Update on final handoff. Independent hardware and humans pending. |
-| P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
+| P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRESS_RU.md) · Interim Russian review in docs/qa/PHASE_9_PROGRESS_RU.md. Reissue at final closure with current counts, hardware, evidence and unresolved findings. |
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
 | P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |
 | P9-S03 | Portrait persistence | C03 | Verified-Scenario | [Proof](../qa/PHASE_9_FILED_PLATE.md) · One mixed profile, two same-day plates, council, list and historical cover across reload with and without the selected illustration. Country-specific missing defaults remain C03. |

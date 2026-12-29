@@ -560,3 +560,7 @@ The 35th complete restore passed 501 + 3,092 tests in 827.82 s with zero skips. 
 ## Uncut July route on the d7abcdf5 client
 
 [MONTH](../qa/PHASE_9_MONTH.md) lists the real-time Russian walkthrough, raw clocks, private MP4 location, encoding and independent decode procedure. 42 confirmed commands, 4,064 samples and 194.305078 seconds. One individual decision changes the two-person trip. Independent review, listening and rights stay open. Next correct the observed last-scene restart, rerun native controls and track startup and save stalls separately from capture. The two abandoned takes and the isolated menu failures remain outside the verified sample.
+
+## Last scene and review checkpoint after b7789001
+
+[LAST_BEAT](../qa/PHASE_9_LAST_BEAT.md) reproduces and fixes the last scene restart. The independent final condition preserves the seek and the reduced-motion profile has an exact mask check. [Russian handoff](../qa/PHASE_9_PROGRESS_RU.md) ties the scoped counts to native evidence. First launch and first save still need unrecorded stage timings. Continue the first-hour and accessibility matrix. Update full suite and the internal build before any final approval. Keep the 46008248 source baseline and the d7abcdf5 review packages separate from later client code.

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `08c771959a7565f6c8b80ccecf93f8fdf263c4d3`
+Through `b7789001b9163427bcfc4d3ea22fafa3c66e7e85`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 136 commits and 758 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 138 commits and 763 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -144,3 +144,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `46008248b85f5e178fec970031920d0e6dd343d0` | Require returning speakers on both sides to tell a joint story after years apart |
 | `d7abcdf5b4e12bc06f33956ae3bbe13aae90ba25` | Track the Godot script identity for the regional catalogue |
 | `08c771959a7565f6c8b80ccecf93f8fdf263c4d3` | Verify and compare native captures in a private offline contact sheet |
+| `8147869251f930936c0cd5e418856c6a7875f97a` | Record restored source, verified Intel build and private review handoff |
+| `b7789001b9163427bcfc4d3ea22fafa3c66e7e85` | Exercise a full native July route and verify continuous presentation time |
