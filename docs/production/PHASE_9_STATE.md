@@ -547,3 +547,8 @@ P9-G01.04 continues the existing print and consent systems. [Printed name](../qa
 ## First regional export after 46008248
 
 The editor generated a unique StartScene.Regions.cs.uid during export. The asset gate passed and the internal universal app was made, then the clean source check stopped the package before acceptance. Keep the editor identity in version control and rerun the same package check from clean sources. No accepted archive from private428.
+
+## Visual comparisons after d7abcdf5
+
+- [24 pairs](../qa/PHASE_9_CONTACT.md) across seven topics. Private contact430 ZIP, 40,263,306 bytes. Verified all originals and extracted payloads, seven filters and keyboard swap in isolated WebKit at two sizes. Four historical files lack contemporaneous indices.
+- Clean d7abcdf5 export and six runs succeeded. A separate old-save handover check also passed. Full restored suite on 46008248 and review kit validation are separate from the gallery.

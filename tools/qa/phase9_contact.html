@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:">
+<title>TERRACE • Журнал проверки</title>
+<style>
+*{box-sizing:border-box}body{background:#e8e1cf;color:#202427;margin:0;font:17px/1.4 -apple-system,Arial,sans-serif}
+header,footer{background:#171b1e;color:#efe9d9;padding:25px 4vw}header{border-top:7px solid #952633}
+header p{max-width:79ch;font-size:16px} h1,h2,p{margin:0 0 .45em}
+h1,h2{font-family:"Arial Narrow",Impact,Arial,sans-serif;letter-spacing:-.035em;font-weight:800;line-height:1.13}
+h1{font-size:clamp(34px,4.6vw,78px);margin-top:.22em} h2{font-size:clamp(22px,2.4vw,36px)}
+small,.folio,button,nav,a{font:600 14px/1.45 ui-monospace,Menlo,monospace}
+.folio,header small,footer a,dialog a{color:#efcc8d}a{color:inherit;text-underline-offset:.2em}
+nav,dialog aside{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#222629;color:#f8f2e7;padding:8px 4vw}
+nav{position:sticky;top:0;z-index:1;border-bottom:3px solid #ac3437}button{background:transparent;color:inherit;cursor:pointer;border:1px solid #686863;padding:.42rem .75rem}
+button[aria-pressed=true],button:hover{background:#9e2536;color:white}button:focus-visible,a:focus-visible{outline:3px solid #dd8931;outline-offset:2px}
+#count{margin-left:auto} main{max-width:1950px;margin:auto;padding:0 4vw 2em}
+article{border-top:2px solid #373831;padding:20px 0 28px}article:first-child{border-top:none}
+article>small{color:#872232;display:block;margin-bottom:.6em}
+article>p{max-width:90ch}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:1.1em}
+figure{margin:0;min-width:0}figure a{display:block;cursor:zoom-in;background:#161a1c}
+figure a:hover img{outline:3px solid #922432}img{display:block;width:100%;height:auto}
+figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding:.35em 0;flex-wrap:wrap}
+figcaption small{font-size:12px;opacity:.9}.ref{color:#792331;font-size:12px}
+dialog{background:#111517;color:#fff4dc;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0}
+dialog[open]{display:flex;flex-direction:column;align-items:stretch}dialog::backdrop{background:#111}
+aside output{flex:1;min-width:15ch;padding-right:1em}dialog aside{padding:10px 1vw}
+dialog img{object-fit:contain;min-height:0;flex:1;width:100%}dialog p{margin:0;padding:12px 1vw;font-size:15px}
+body:has(dialog[open]){overflow:hidden}footer p{max-width:95ch;font-size:15px}
+@media(max-width:850px){.pair{grid-template-columns:1fr}nav{position:static}figcaption{gap:.15em}dialog aside{gap:4px}small,button,nav{font-size:12px}}
+@media print{header,footer,article{background:none;color:black}header small,footer a{color:#222}nav,dialog{display:none!important}.pair{grid-template-columns:repeat(2,1fr)}article{break-inside:avoid;padding:8px 0}article>p{font-size:12px}figcaption small{font-size:10px}img{max-height:27vh;object-fit:contain}}
+</style>
+<header><small>ВНУТРЕННЯЯ ПРОВЕРКА　/　ФАЗА 09　/　{{COUNT}} ПАР</small>
+<h1>TERRACE　/　Журнал проверки</h1>
+<p>Кадры из Godot на Intel Mac. Часть пар показывает изменения одной сцены. Другие позволяют сравнить решения игрока или проследить их последствия. Сценарии взяты из разных сборок и сохранений.</p>
+<p>Нажмите на кадр для просмотра. Стрелки листают снимки, пробел переключает два кадра одной пары, Esc возвращает к списку.</p></header>
+<nav aria-label="Разделы"><button aria-pressed="true" data-group="">Все</button>{{FILTERS}}<span id="count" aria-live="polite">{{COUNT}}</span></nav>
+<main>{{ROWS}}</main>
+<footer><p>Код под кадром указывает на коммит, в котором зарегистрирован результат. Для четырёх пробных кадров сохранились только исходные файлы и журналы. Их контрольные суммы рассчитаны при сборке этой подборки.</p>
+<p><a href="index.csv">Указатель и контрольные суммы</a>　/　В столбце report указан раздел отчёта из docs/qa/PHASE_9_*.md. Только для внутренней проверки.</p></footer>
+<dialog aria-label="Просмотр кадра">
+<aside><output aria-live="polite"></output><button id="prev" aria-label="Назад">←</button><button id="swap">Сменить кадр</button><button id="next" aria-label="Вперёд">→</button>
+<a id="full" target="_blank" rel="noopener">PNG</a><button id="close">Закрыть</button></aside>
+<img alt=""><p></p></dialog>
+<script>
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const dlg=$("dialog"), frames=all("figure a"), buttons=all("nav button");
+let index=0;
+function show(i){
+ index=i;const anchor=frames[i],article=anchor.closest("article");
+ $("dialog img").src=anchor.href;$("dialog img").alt=anchor.firstChild.alt;$("#full").href=anchor.href;
+ $("output").textContent=article.querySelector("h2").textContent+"   /   "+anchor.nextElementSibling.firstChild.textContent;
+ $("dialog p").textContent=article.querySelector("p").textContent;
+ if(!dlg.open)dlg.showModal();
+}
+buttons.forEach(b=>b.onclick=()=>{
+ buttons.forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+ const group=b.dataset.group;
+ all("article").forEach(a=>a.hidden=!!group&&a.dataset.group!==group);
+ $("#count").textContent=all("article:not([hidden])").length+" / {{COUNT}}";
+ window.scrollTo(0,$("header").offsetHeight);
+});
+frames.forEach((a,i)=>a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();show(i)});
+function move(d){
+ let i=index;
+ do{i=(i+d+frames.length)%frames.length}while(frames[i].closest("article").hidden);
+ show(i);
+}
+$("#prev").onclick=()=>move(-1);$("#next").onclick=()=>move(1);$("#swap").onclick=()=>show(index^1);
+$("#close").onclick=()=>dlg.close();
+dlg.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-1);else if(e.key==="ArrowRight")move(1);
+ else if(e.key===" "&&!e.repeat)show(index^1);else return;
+ e.preventDefault();
+});
+</script></html>
