@@ -46,3 +46,7 @@ Reproduce with verified evidence directories and a new output directory. Dollar 
 ```sh
 PYTHONPATH=tools/qa python3 -B -c 'from phase9_macos import handover,Path;import sys;handover(*map(Path,sys.argv[1:]))' "$prior" "$new" "$out"
 ```
+
+## Internal Intel refresh · e302f2f3
+
+Clean build, relocation and load passed on this Intel Mac at e302f2f3efd00032b6901e60b3f842f5355fb17e. The 144,694,436-byte TERRACE-Internal-mac-e302f2f3.zip in macos.eM7NDd/evidence has SHA-256 9029ed02033b72eae3547115bb81187ab17e1fe55908a595730b0cf428cc918f. Its inventory retained 387 app files, 269 pack entries and 14 mapped source assets. The six scripted keyboard and pointer launches under both locales with built-in art plus RU with internal art produced one identical second-day save. One additional pair in handover365 loaded 468734f8's 2 July 2026 slot with the new executable, preserving SHA-256 7b27aabda225c55dea8f660915ab880776436f49645fc59ca3db081a8129f040. This verifies one specific handover. See [the review sessions](PHASE_9_REVIEW_RUN.md) for separate testing of larger fixture writes. No team outside this workspace received these archives. The Intel runtime checks used Dummy audio.

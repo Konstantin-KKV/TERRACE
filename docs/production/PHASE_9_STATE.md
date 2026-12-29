@@ -483,3 +483,7 @@ Verified the two 11-track packages in mix361, including six fresh room and trave
 ## Synthetic review starts after 8257fb2b
 
 Three independent 22-case runs (start362–364) agreed on all twelve templates. Internal build passed, 100 Phase 9 utility checks. Verify the app, both languages, actual routed save and reload and the private observation kit before crediting setup. P8-420 remains blocked.
+
+## Internal Mac kit after e302f2f3
+
+Verified the local review archive through 26 isolated native save/load runs and four expected refusals. The standalone app and its 468734f8 handover passed. No external delivery. Keep profiles and human responses out of Git. 105 utility checks passed. The controller still requires actual independent returns and explicit clearance before external distribution.

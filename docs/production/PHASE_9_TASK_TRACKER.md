@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-58 Planned · 132 Implemented-Unverified · 54 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+57 Planned · 132 Implemented-Unverified · 55 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -191,19 +191,19 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
 | P9-H01.03 | Reproducibility | AG | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · Fresh day identical over 6 exported runs and browsing control. Prior charter and 50-year controls, dual-sector graphics and no-kit checks linked. Limited to demonstrated input paths. |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
-| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac 867c9a6c restored, six launches and two prior-build handovers from 468734f8. Mature migration, Windows and Apple Silicon runtime, listening remain open. |
+| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac e302f2f3 restored, six launches and handover from 468734f8. 26 review launches. Awaiting independent hardware, Windows, Apple Silicon and listening. |
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_WRITERS.md) · I/O retry, conflict, weekly suspension and resume, privacy and bilingual warning contrast verified. Direct volume-full and protected-directory conditions and crash diagnostics pending. |
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
 | P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · 867c9a6c checks 387 restored app files, 269 pack entries, 14 source mappings plus internal library. External platforms and rights remain. |
 | P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
-| P9-H03.01 | Test protocol | C02 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_START.md) · Fresh profile and twelve synthetic save templates pinned. Pending real export, spoiler-free guide, observation sheets and independent sessions. |
+| P9-H03.01 | Test protocol | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_REVIEW_RUN.md) · Local Intel kit restored. Empty and twelve pinned starts in both languages with routed save, load and four rejection trials. Tester paths prepared only. |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.03 | Management newcomer | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.04 | Regional reviewer | C02 | Human-Review-Pending | Independent observation required |
-| P9-H03.05 | Long session | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.05 | Long session | C02 | Human-Review-Pending | [Proof](../qa/PHASE_9_REVIEW_RUN.md) · Two-branch protocol and personal and group fixtures ready. No observed 2–4 hour human session. |
 | P9-H03.06 | Visual and audio | C02 | Human-Review-Pending | [Proof](../qa/PHASE_9_SOUND_PACKET.md) · Prepared blinded clips and protocol. Awaiting headphones and independent real-time scene review. |
 | P9-H03.07 | Windows and Apple Silicon | C02 | Human-Review-Pending | Independent observation required |
-| P9-H03.08 | Observation and privacy | C02 | Planned | evidence/P9-H03.08/ |
+| P9-H03.08 | Observation and privacy | C02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_RUN.md) · Spoiler-free assignments and two 36-column empty observation sheets with privacy protocol. Zero independent sessions. |
 | P9-H04.01 | Campaign ledger | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.01/ |
 | P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.02/ |
 | P9-H04.03 | Art and coverage | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.03/ |
