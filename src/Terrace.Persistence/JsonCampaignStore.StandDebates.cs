@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadStandDebates(CampaignSnapshot snapshot, WorldState world)
     {
+        bool moved=snapshot.StandDebates?.Any(d=>d?.Entries?.Any(entry=>entry?.Reply==StandReply.MoveReview)==true)==true;
+        if (moved && snapshot.FormatVersion<MovedReviewVersion || !moved && snapshot.FormatVersion==MovedReviewVersion)
+            throw new InvalidDataException("A moved delegate review has the wrong save version.");
         bool named=snapshot.StandDebates?.Any(d=>d?.Entries?.Any(entry=>entry?.NamedOnly==true)==true)==true;
         if(named && snapshot.FormatVersion<NamedEditorsVersion || !named && snapshot.FormatVersion==NamedEditorsVersion)
             throw new InvalidDataException("A named commission has the wrong save version.");
@@ -25,7 +28,7 @@ public sealed partial class JsonCampaignStore
         bool drive=false;
         foreach (var d in cases)
         {
-            if (snapshot.FormatVersion<StandDebateVersion || d==null || d.Entries is not {Count:>=1 and <=4} ||
+            if (snapshot.FormatVersion<StandDebateVersion || d==null || d.Entries is not {Count:>=1 and <=5} ||
                 (d.Column==null ? !StandDebate.Pair(world,d.Owner,d.Other) : !RivalColumn.Pair(world,d.Owner,d.Other)) || !meetings.Add(d.Meeting) ||
                 index.History[d.Meeting].Count()!=1 ||
                 !StandDebate.MeetingProof(world,index.History[d.Meeting].Single(),d.Owner,d.Other))
@@ -156,17 +159,20 @@ public sealed partial class JsonCampaignStore
                 var outcome=debate.Reports(w,prior.Match!.Value);
                 return outcome.Reply==entry.Reply && people.SequenceEqual(outcome.Witnesses);
             }
-            if (prior.Reply==StandReply.Mediate)
-                return people.All(prior.People.Contains) &&
+            if (prior.Reviewing())
+                return (prior.Reply==StandReply.Mediate ? people.All(prior.People.Contains) : people.SequenceEqual(prior.People.Where(people.Contains))) &&
                     entry.Reply==(people.Count==2 ? StandReply.Reconciled : StandReply.NoMandate);
             var result=w.CommunityEvents.FirstOrDefault(e=>e.Id==entry.Cup)?.Outcome;
             return prior.Reply is StandReply.Sport or StandReply.Drive && result!=null && result.Participants.SequenceEqual(people) &&
                 people.SequenceEqual(prior.People.Where(people.Contains)) &&
                 entry.Reply==StandDebate.EventReply(prior.Reply,result.Result);
         }
+        if (entry.Reply==StandReply.MoveReview)
+            return plain && prior.Reply==StandReply.Mediate && prior.ReviewClash(w,debate.Owner,entry.On)!=null &&
+                entry.Due?.DayNumber==end.DayNumber+7 && people.SequenceEqual(prior.People);
         if (entry.Reply==StandReply.Withdraw)
             return plain && closed && people.Count<=2 &&
-                prior.Reply is StandReply.Accept or StandReply.Postpone or StandReply.Mediate;
+                (prior.Reply is StandReply.Accept or StandReply.Postpone || prior.Reviewing());
         if (!prior.Waiting() || prior.Reply==StandReply.Postpone && entry.On==prior.On) return false;
         switch (entry.Reply)
         {

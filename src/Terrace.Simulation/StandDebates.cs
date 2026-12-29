@@ -13,6 +13,7 @@ public sealed record DebateOffer(OrganizationId Owner, OrganizationId Other, Eve
 {
     public BylinePair? Editors { get; init; }
     public BylinePair? Replacement { get; init; }
+    public CommunityEventId? ClashesWith { get; init; }
 }
 
 // An invitation to edit together concerns this byline only. It never
@@ -194,7 +195,15 @@ public sealed partial class CampaignSimulator
                     }
             }
         }
-        if (latest.Reply is StandReply.Accept or StandReply.Postpone or StandReply.Mediate) Add(StandReply.Withdraw);
+        if (latest.Reply==StandReply.Mediate && latest.ReviewClash(_world, owner, day) is { } clash
+            && latest.People is [var first, var second])
+        {
+            var nextWeek = clash.EventDate.AddDays(7);
+            if (DelegateAvailable(first,owner,nextWeek,true) && DelegateAvailable(second,other,nextWeek,true))
+                replies.Add(new DebateOffer(owner,other,previous.Meeting,latest.Record,day,
+                    StandReply.MoveReview,nextWeek,Column:previous.Column) { ClashesWith=clash.Id });
+        }
+        if (latest.Reply is StandReply.Accept or StandReply.Postpone || latest.Reviewing()) Add(StandReply.Withdraw);
         return replies;
     }
 
@@ -207,7 +216,7 @@ public sealed partial class CampaignSimulator
         var file=offer.Reply==StandReply.Invite ? new StandDebate(owner,other,offer.Meeting,[]){Column=offer.Column} :
             _world.ProgrammeBetween(owner,other)!;
         bool mediation=offer.Reply==StandReply.Mediate;
-        var people=Spokespeople(owner,other,mediation);
+        var people=offer.Reply==StandReply.MoveReview ? file.Latest().People.ToArray() : Spokespeople(owner,other,mediation);
         if (offer.Reply is StandReply.Accept or StandReply.Sport or StandReply.Discuss &&
             (!CanSharePage(file) || people.Length!=2))
             return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
@@ -349,7 +358,7 @@ public sealed partial class CampaignSimulator
             CharacterId[] present=[];
             if (prior.Reply==StandReply.Accept)
                 (result,present)=file.Reports(_world,prior.Match!.Value);
-            else if (prior.Reply==StandReply.Mediate)
+            else if (prior.Reviewing())
             {
                 present=prior.People.Where((id,n)=>DelegateAvailable(id,n==0 ? file.Owner : file.Other,day,true)).ToArray();
                 result=present.Length==2 ? StandReply.Reconciled : StandReply.NoMandate;

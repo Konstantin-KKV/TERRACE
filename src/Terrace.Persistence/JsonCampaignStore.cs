@@ -344,7 +344,8 @@ public sealed partial class JsonCampaignStore
     internal const int ClubMaterialsVersion = 313;
     internal const int TravelShiftVersion = 314;
     internal const int CarriedPrintVersion = 315;
-    public const int CurrentFormatVersion = CarriedPrintVersion;
+    internal const int MovedReviewVersion = 316;
+    public const int CurrentFormatVersion = MovedReviewVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -361,6 +362,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.StandDebates.Any(d => d.Entries.Any(e => e.Reply == StandReply.MoveReview))) return MovedReviewVersion;
         if (world.SectionPrints.Any(p => p.Carry != null)) return CarriedPrintVersion;
         if (world.History.Exists(h => h.Type == SeasonOffice.OnShift)) return TravelShiftVersion;
         if (world.Choreographies.Any(c => c.ClubPayment != null)) return ClubMaterialsVersion;

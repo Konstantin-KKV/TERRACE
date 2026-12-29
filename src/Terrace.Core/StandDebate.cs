@@ -7,7 +7,7 @@ public enum StandReply
 {
     Invite, Postpone, Decline, Withdraw, Discuss, Mediate, Accept, Sport,
     Expired, Refused, Reconciled, NoMandate, JointReport, SingleReport, EmptyReport, Played, ShortSide,
-    Drive, Distributed, Unstaffed
+    Drive, Distributed, Unstaffed, MoveReview
 }
 
 public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
@@ -21,6 +21,14 @@ public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
     public bool NamedOnly { get; init; }
     public string RecordKind() => Reply is StandReply.Drive or StandReply.Distributed or StandReply.Unstaffed ? Depot : Kind;
     public bool Waiting() => Reply is StandReply.Invite or StandReply.Postpone;
+    public bool Reviewing() => Reply is StandReply.Mediate or StandReply.MoveReview;
+
+    // The host can explain the change using its own paid booking. The joint record
+    // names the same delegates without disclosing either side's private diary.
+    public CommunityEvent? ReviewClash(WorldState state, OrganizationId host, DateOnly asOf) =>
+        Reviewing() && On <= asOf && Due > asOf
+            ? state.CommunityEvents.FirstOrDefault(e => e.OrganizationId == host && e.EventDate == Due
+                && e.ScheduledOn <= asOf && e.Cost > 0) : null;
     public string Caption() => FormattableString.Invariant($"{(RecordKind()==Depot ? "Joint depot shift" : "Supporters' programme")} · {Reply} · {On:yyyy-MM-dd} · {People.Count}")+(NamedOnly ? " · two named editors" : "");
     public Guid[] References(StandDebate debate,EventId previous) =>
         [debate.Owner.Value,debate.Other.Value,debate.Meeting.Value,previous.Value,

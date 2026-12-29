@@ -15,6 +15,7 @@ public partial class MainScene
         StandReply.Withdraw => BiographyText("Proposal withdrawn", "Предложение отозвано"),
         StandReply.Discuss => BiographyText("Both groups have a voice", "Обе группы высказались"),
         StandReply.Mediate => BiographyText("Two delegates will review the byline", "Два представителя проверят текст"),
+        StandReply.MoveReview => BiographyText("Byline review moved with the same two delegates", "Те же представители сверят подпись в новый срок"),
         StandReply.Accept => BiographyText("Reports from the next home match", "Отчёты с ближайшего домашнего матча"),
         StandReply.Sport => BiographyText("A joint side in the amateur cup", "Общая команда на любительском кубке"),
         StandReply.Expired => BiographyText("No reply. The other group expected one.", "Ответа не было. Другая группа на него рассчитывала."),
@@ -45,6 +46,9 @@ public partial class MainScene
             text+=(entry.Waiting() ? BiographyText(" · Closes "," · Вопрос закроется ") : "   /   ")+MatchDate(due);
         if(entry.NamedOnly) text+=BiographyText(" · Only the two named witnesses"," · Только два указанных очевидца");
         if (entry.People.Count>0) text+="\n"+string.Join(" · ",entry.People.Select(id=>CharacterName(id)));
+        if (entry.Reply==StandReply.MoveReview && entry.Due is { } changed)
+            text+=BiographyText("\nOriginal date · ","\nПрежняя дата · ")+MatchDate(changed.AddDays(-7))+
+                BiographyText(". Both must still attend. No further postponement.", ". Нужны оба представителя. Повторного переноса нет.");
         if (entry.Reply==StandReply.Accept && column==null)
             text+=BiographyText("\nOnly actual attendees can file a report. Book attendance separately.",
                 "\nОтчёт напишут только те, кто попадёт на матч. Участие оформляется отдельно.");
@@ -72,6 +76,7 @@ public partial class MainScene
         StandReply.Withdraw => BiographyText("Withdraw","Отозвать"),
         StandReply.Discuss => BiographyText("Talk it through","Обсудить вместе"),
         StandReply.Mediate => BiographyText("Delegate review · 7 days","Через посредников · 7 дней"),
+        StandReply.MoveReview => BiographyText("Move review to ", "Перенести сверку на ") + MatchDate(offer.Due!.Value),
         StandReply.Accept when offer.Column!=null && offer.Replacement!=null =>
             BiographyText("Ask the other two witnesses","Поручить другим очевидцам"),
         StandReply.Accept when offer.Column!=null && offer.Editors?.WillSign!=true =>
@@ -244,6 +249,21 @@ public partial class MainScene
                 ? BiographyText("Question closes ","Вопрос закроется ")+MatchDate(item.Due!.Value)
                 : DebateNote(item,column,false);
             OverviewLabel(_programmeDesk,text,17,Ink).Name="programme-outcome";
+        }
+        if (debate?.Owner==owner && item?.ReviewClash(_world,owner,_world.CurrentDate) is { } booking)
+        {
+            var reason=CommunityEventName(booking.Kind)+"   /   "+BiographyText("paid ","оплачено ")+Money(booking.Cost);
+            var alternatives=offers.Any(o=>o.Reply==StandReply.MoveReview)
+                ? BiographyText("Both delegates can meet a week later. Moving the review once costs no extra money.",
+                    "Оба представителя пока свободны через неделю. Сверку можно один раз перенести без доплаты.")
+                : item.Reply==StandReply.MoveReview
+                ? BiographyText("The review has already moved once.", "Сверку уже переносили.")
+                : BiographyText("Both delegates have to agree on a new date. No shared date is available.",
+                    "Для переноса нужны оба представителя. Сейчас общей даты нет.");
+            OverviewLabel(_programmeDesk,reason+"\n"+BiographyText("Our delegate cannot sign that day. ",
+                "Наш представитель пропустит сверку. ")+alternatives+" "+
+                BiographyText("Withdrawing leaves the booking intact.","При отзыве предложения бронь сохранится."),
+                17,Burgundy).Name="programme-review-clash";
         }
         if (offers.FirstOrDefault(o=>o.Shift!=null)?.Shift is { } shift)
         {

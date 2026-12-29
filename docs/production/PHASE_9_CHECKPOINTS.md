@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `854de4ec527276ed7372fbacf97ac1dae1126c04`
+Through `d668967e8ae420bfabf837730c745a17ef1bdcdc`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 98 commits and 542 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 100 commits and 555 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -106,3 +106,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `291ae95483e99c0bf003680f441f6fdc008b55cf` | Share volunteer time between travel lists and scheduled shifts with visible handovers |
 | `98697b4c1fe9c1e32818bd84c9ed324ad0841630` | Keep shift costs visible and connect dated event outcomes to their mementos |
 | `854de4ec527276ed7372fbacf97ac1dae1126c04` | Let a split assembly carry the original sheets once and preserve each vote and ticket |
+| `b6e0f9673b078a4604d1b8ae41b30659f1d2cdb3` | Use live material quotes in context help and reveal clipped workshop controls |
+| `d668967e8ae420bfabf837730c745a17ef1bdcdc` | Keep decisions beside the application and show consequences for the actual sponsor |

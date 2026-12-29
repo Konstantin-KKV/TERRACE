@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-83 Planned · 118 Implemented-Unverified · 43 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+79 Planned · 121 Implemented-Unverified · 44 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -74,7 +74,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONSENT.md) · Late private letter, call and joint attendance are separate commitments. Confirmed refusal and actual return in both languages. Further obligations remain. |
 | P9-D02.04 | Authority and consent | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONSENT.md) · Shared permission checks for teaching, city host, regular and workmate. A colleague may cover, never impersonate a requested host. Other paths remain. |
 | P9-D02.05 | Variety and cooldown | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Time-limited remembrance needs a known original companion, renewed joint visits and current consent. Former pupils and signed copy work retained. Extend variety and compare active profiles. |
-| P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
+| P9-D02.06 | Safe resolution | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Non-violent byline disagreement and voluntary disengagement with two delegates and a real competing duty. Broader personal support routes open. |
 | P9-D02.07 | Known evidence | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Private contact timeline with source descriptions, work, directed trust and unknown vs neutral. Teacher and former pupil tested across groups and source filters. Wider confidence and opinion coverage open. |
 | P9-D03.01 | Place model | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Court tied to a registered ground, calendar, staffed capacity, bills and availability. Full range of venues and neighbourhood navigation remains open. |
 | P9-D03.02 | Spatial agenda | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Current group calendar, local place, actual speakers, filtered scheduled alternatives and return from empty search. Full neighbourhood and day browsing still open. |
@@ -84,7 +84,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D04.01 | Practice paths | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Different logistics and editorial work underpin separate lessons and host returns. A completed training course grants no extra class. Other disciplines remain. |
 | P9-D04.02 | Regulated sports | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Weekly plan connects real commitments, deadlines and charges. Cup, hall and assessment evidence covers S14. Wider team and campaign variety open. |
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
-| P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
+| P9-D04.04 | Mediation | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Named delegates, voluntary withdrawal, hearing or moved meeting under competing commitments. Wider effects on friendships, reputation and personal recovery need separate play. |
 | P9-D04.05 | Late career | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · A voluntary break can include teaching, repairing contact and a first joint shift on return. Late succession, optional next generation and closing records remain. |
 | P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEIGHBOURS.md) · Three playable paths, eight strategies, 48 restored snapshots. Actual duties, pupils and paid repeat hosts linked. More agency around recurring contacts and independent diary review open. |
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SENIORS.md) · A sponsored mentor and pupil hand over once. Native journal shows service and officeholder. Earlier ballots retained. Remaining delegation and property continuity cases open. |
@@ -139,9 +139,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Personal lodging, dated cuts, party separation, advance returns, no false stamps and refusal on the road. See CREW and EMPTY_TRAVEL for group decisions. Incidents, alternative access and group comparisons open. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
-| P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
+| P9-E21.02 | Changing ties | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Two groups gain asymmetric trust only on actual agreement. Same-club dissent, longer rivalries and individual counter-positions require more coverage. |
 | P9-E21.03 | Exchange lifecycle | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared evidence and renewal linked to real documents on both sides. Remaining exchange forms, rights and failed participation still open. |
-| P9-E21.04 | Mediation | D10 E20 | Planned | evidence/P9-E21.04/ |
+| P9-E21.04 | Mediation | D10 E20 | Verified-Scenario | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Disputed public credit, voluntary mediation or withdrawal. A paid clash can move a joint review once. Kept, missed and withdrawn cases retain separate histories and trust. |
 | P9-E21.05 | Travel and exchange cases | D10 E20 | Planned | evidence/P9-E21.05/ |
 | P9-F01.01 | Readiness census | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · P8 002–028 and regional partials mapped. 401 groups, 388 clubs, 16 standalone campaigns, 32 restored five-year paths. Native season-end, wider roles, art, review and other formats remain. |
 | P9-F01.02 | Pilot priorities | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · Local discovery for 40 group interviews and 15 editorial registers. Retain the 346 gaps. Two linked starts followed through a paid cultural event and reload. Regional gameplay breadth remains. |

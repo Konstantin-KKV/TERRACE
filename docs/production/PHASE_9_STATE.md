@@ -403,3 +403,7 @@ Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actua
 ## Applications after b6e0f967
 
 [Admission record](../qa/PHASE_9_APPLICATION.md) tracks real applications from nomination to refusal and admission, including documented risks to the sponsor. 42 route cases including 200 members, five prospects with earlier records, and a closed register. No new save fields. Keep disagreements and mediation separate from the admission rule.
+
+## Disputed credit after d668967e
+
+[Rescheduling a review](../qa/PHASE_9_REVIEW_DAY.md) adds one conditional week to the existing joint review. Both names and the paid event survive. Tested three outcomes, direct purchase and a second collision across ten isolated native slots plus two older debate scenarios. Next follow the public paper to its own discussion after newer issues arrive.

@@ -316,6 +316,17 @@ public partial class MainScene
         }
         _delegatedProgramme.Visible = false;
         var reason = funding.UnavailableReason;
+        if (reason==null && _simulator.IsPlayerControlled(owner))
+            foreach (var review in _world.StandDebates)
+            {
+                if (review.Owner!=owner && review.Other!=owner) continue;
+                var session = review.Latest();
+                if (!session.Reviewing() || session.Due!=preview.Date) continue;
+                var partner = review.Owner==owner ? review.Other : review.Owner;
+                _communityQuote.Text += BiographyText("\nByline review with ","\nСверка подписи с группой ")+OrganizationName(partner)
+                    + BiographyText(" · This booking takes our delegate off the review. Pick another day to keep both commitments.",
+                        " · После оплаты наш представитель пропустит сверку. Можно выбрать другой день и сохранить обе встречи.");
+            }
         if (reason==null && _world.DueAsVisitor(owner,preview.Date) is { } booked)
             _communityQuote.Text+=BiographyText("\nCup with ","\nКубок с группой ")+OrganizationName(booked.Owner)+
                 BiographyText(" · This booking will empty both places and suspend new cup entries for 28 days. Choose another date to keep them.",
