@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-204 Planned · 31 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+203 Planned · 31 Implemented-Unverified · 11 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -107,9 +107,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |
 | P9-E02.05 | Real categories | E01 D10 | Planned | evidence/P9-E02.05/ |
 | P9-E02.06 | Version fidelity | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Original revision, preview, quote, order and actual partial outcome exercised. Programme and museum comparison pending. |
-| P9-E03.01 | First order | E02 | Planned | evidence/P9-E03.01/ |
+| P9-E03.01 | First order | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_ORDER.md) · Fresh RU/EN native draft, exact preview and no debit, second version paid once, full result, reload, archived source and fixture round trip. |
 | P9-E03.02 | Older revision | E02 | Planned | evidence/P9-E03.02/ |
-| P9-E03.03 | Shortage and deadline | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Real holder shortage through payment, partial result and history. Smaller options in the draft tested separately. Connect to order. |
+| P9-E03.03 | Shortage and deadline | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Short crew through both smaller paid version and real partial history. Stock substitution, withdrawal and late variants remain. |
 | P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
 | P9-E03.05 | Cancel and replay | E02 | Planned | evidence/P9-E03.05/ |
 | P9-E03.06 | Import limits | E02 | Planned | evidence/P9-E03.06/ |
@@ -187,7 +187,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-G01.05 | Passport | E11 E21 | Planned | evidence/P9-G01.05/ |
 | P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |
 | P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
-| P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores passed at control, e5cdf558 and a900f77f. Repeat at subsequent staged commits and check platform coverage. |
+| P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores through 3899f94a, 3,242 tests passed there. Repeat at later checkpoints, extend platform coverage. |
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
 | P9-H01.03 | Reproducibility | AG | Planned | evidence/P9-H01.03/ |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |

@@ -135,7 +135,7 @@ public partial class MainScene
     private IEnumerable<Fixture> AwayFixtures(Organization group) =>
         _simulator.UpcomingMatchdays(group.Id).Where(f=>f.Kind==FootballFixtureKind.Club && f.AwayClubId==group.ClubId);
 
-    private void OpenRunStudy(Fixture away = null, int fareIndex = 0, bool sparse = false)
+    private void OpenRunStudy(Fixture away = null, int fareIndex = 0, bool sparse = false, bool preferFit = false)
     {
         var group = GetSelectedOrganization();
         var fixture = away ?? WorkshopEstimateFixture(group);
@@ -201,7 +201,7 @@ public partial class MainScene
                 return true;
             };
         }
-        ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse,adapt);
+        ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse,adapt,preferFit);
     }
 
     private Button _quoteStudy;
@@ -244,7 +244,7 @@ public partial class MainScene
 
     private void ShowRunStudy(Button source,Organization group,Fixture fixture,string sectorId,IReadOnlyList<WorkshopRun> runs,
         Func<WorkshopRun,bool> apply, IReadOnlyList<AwayRun> fares = null, int fareIndex = 0, bool sparse = false,
-        Func<WorkshopRun,string,bool> adapt = null)
+        Func<WorkshopRun,string,bool> adapt = null, bool preferFit = false)
     {
         string T(string en,string ru) => BiographyText(en,ru);
         var record = runs[0];
@@ -582,8 +582,18 @@ public partial class MainScene
             if (reviewing) { Draw(current,false); review.GrabFocus(); }
             else Close();
         };
-        Draw(current,false);
+        var fit = preferFit ? runs.FirstOrDefault(r => r.Complete && r.Option != RunOption.Original) : null;
+        Draw(fit ?? current,false);
+        if (preferFit && fit == null && !current.Complete)
+            note.Text = T("No complete version available. Check locked layers, holders, funds and printing time.",
+                "Полного варианта нет. Проверьте замки слоёв, состав, кассу и срок печати.");
         window.PopupCentered(new Vector2I(1420,810));
+        if (quoted && _studyHint is { } hint && hint.IsVisibleInTree() && window.IsEmbedded())
+        {
+            int top = Mathf.CeilToInt(hint.GetGlobalRect().End.Y) + 4;
+            if (window.Position.Y < top && top + window.Size.Y <= GetViewport().GetVisibleRect().End.Y)
+                window.Position = new Vector2I(window.Position.X,top);
+        }
         close.GrabFocus();
     }
 

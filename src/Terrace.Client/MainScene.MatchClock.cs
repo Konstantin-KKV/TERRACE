@@ -48,7 +48,7 @@ public partial class MainScene
             ["club-exchange"] = ("Club exchange", "Обмен болельщиков"),
             ["arranged"] = ("On record", "Оформлено"),
             ["stand-display"] = ("Stand display", "Оформление трибуны"),
-            ["book-by"] = ("Book by", "Оформить до"),
+            ["book-by"] = ("Book by", "Бронь до"),
             ["book-by-today"] = ("Today is the last day", "Сегодня последний день"),
             ["closed"] = ("Booking", "Оформление"),
             ["closed-value"] = ("Closed for this match", "Для этого матча закрыто"),

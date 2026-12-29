@@ -20,6 +20,8 @@ public partial class MainScene
     private Label _homeOrderRent;
     private Label _homeOrderRoster;
     private Button _homeOrderDefer;
+    private Label _printTerms;
+    private Button _comparePrint;
     private HFlowContainer _homeOrderActions;
     private FixtureId? _homeOrderFixtureId;
 
@@ -60,6 +62,13 @@ public partial class MainScene
         _homeOrderRent = HomeOrderLine(rent, "home-order-rent", 18, Ink);
         Rule(body, RuleInk, 1);
         _homeOrderRoster = HomeOrderLine(body, "home-order-roster", 18, Ink);
+        var terms = Columns(body, 10);
+        _printTerms = HomeOrderLine(terms, "order-print-terms", 18, Burgundy);
+        _printTerms.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _comparePrint = RoomLink(terms, BiographyText("Compare in Workshop", "Сравнить в мастерской"), ComparePrint);
+        _comparePrint.Name = "order-compare";
+        _comparePrint.TooltipText = BiographyText("Return to the matching draft. No payment or reservation.",
+            "Вернуться к этому эскизу без оплаты и брони.");
         _motifBallot = new VBoxContainer { Name="motif-review",Visible=false };
         body.AddChild(_motifBallot);
         _homeOrderActions = new HFlowContainer();
@@ -69,7 +78,7 @@ public partial class MainScene
         _homeOrderDefer.Name = "home-order-defer";
     }
 
-    private Label HomeOrderLine(VBoxContainer body, string name, int size, Color colour)
+    private Label HomeOrderLine(Container body, string name, int size, Color colour)
     {
         var line = OverviewLabel(body, string.Empty, size, colour);
         line.Name = name;
@@ -84,6 +93,30 @@ public partial class MainScene
         _homeOrderFixtureId = null;
         _homeOrderSheet.RemoveMeta("fixture_id");
         _homeOrderSheet.RemoveMeta("layout_id");
+    }
+
+    private void ComparePrint()
+    {
+        if (!_comparePrint.IsVisibleInTree() || _homeOrderFixtureId is not { } id ||
+            SelectedMatchdayFixture() is not { } fixture || fixture.Id != id ||
+            !CanComparePrint(fixture)) return;
+        _reviewedStandFixture = null;
+        LeaveLegacyMatchday();
+        OpenStandWorkshopForFixture(id);
+        if (WorkshopEstimateFixture(GetSelectedOrganization())?.Id == id)
+            OpenRunStudy(preferFit: true);
+    }
+
+    private bool CanComparePrint(Fixture fixture)
+    {
+        var group = GetSelectedOrganization();
+        if (_reviewedStandFixture != fixture.Id || _choreoPartnerId != null ||
+            fixture.Kind != FootballFixtureKind.Club || fixture.Date <= _world.CurrentDate ||
+            _editedDesign is not { } id || _simulator.ChoreographyFor(group.Id,fixture.Id) != null ||
+            !StandDesignCatalog.TryParseLayoutId(_choreoLayoutId, out var selected, out int number) ||
+            selected != id) return false;
+        var design = _simulator.GetStandDesign(id);
+        return design.OwnerId == group.Id && number == design.Latest.Number && SavedStandMatchesDraft(design);
     }
 
     /// <param name="selected">The preview currently chosen in the display form, or null when nothing can be ordered.</param>
@@ -137,9 +170,27 @@ public partial class MainScene
         _homeOrderRoster.Text = BiographyText(
             $"Eligible today: {counted}. Needed on {OverviewDate(fixture.Date)}: {selected.Layout.MinimumParticipants}. Attendance is filed after the display.",
             $"Сегодня доступны: {counted}. На {OverviewDate(fixture.Date)} нужны: {selected.Layout.MinimumParticipants}. Явку запишут после перформанса.");
+        _printTerms.GetParent<Control>().Visible = selected.Layout.Design != null;
+        _comparePrint.Visible = false;
+        _printTerms.Text = "";
         if (selected.Layout.Design is { } design)
+        {
+            var cutoff = fixture.Date.AddDays(-System.Math.Max(1, design.PreparationDays));
+            int missing = System.Math.Max(0, selected.Layout.MinimumParticipants - selected.ProjectedParticipants);
+            var date = OverviewDate(cutoff);
+            _printTerms.Text = cutoff < _world.CurrentDate
+                ? BiographyText($"Print cutoff passed on {date}.", $"Срок печати истёк {date}.")
+                : BiographyText($"Send to print by {date}.", $"В печать до {date} включительно.");
+            if (missing > 0) _printTerms.Text += BiographyText(
+                $" Short by {missing}. A partial display still costs the full price.",
+                $" Не хватает людей — {missing}. Неполный показ оплачивается целиком.");
+            _printTerms.SetMeta("missing",missing);
+            _printTerms.SetMeta("cutoff",cutoff.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+            _comparePrint.Visible = (missing > 0 || selected.BalanceAfter < 0 || cutoff < _world.CurrentDate) &&
+                CanComparePrint(fixture);
             _homeOrderRoster.Text += BiographyText($" Workshop estimate for the saved drawing: {design.EstimatedQuality}/100.",
                 $" Оценка эскиза в мастерской: {design.EstimatedQuality}/100.");
+        }
 
         if (YardAllocation.For(_world,fixture) is {} yard)
         {
@@ -160,7 +211,7 @@ public partial class MainScene
         _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");
 
         _homeOrderSheet.AccessibilityName = string.Join(". ", _homeOrderHeading.Text, _homeOrderPrice.Text, _homeOrderBalance.Text,
-            _homeOrderRent.Text, _homeOrderRoster.Text);
+            _homeOrderRent.Text, _homeOrderRoster.Text, _printTerms.Text);
     }
 
     /// <summary>The next contractual rent of the lease in force, from the headquarters preview; no estimate when there is no lease.</summary>

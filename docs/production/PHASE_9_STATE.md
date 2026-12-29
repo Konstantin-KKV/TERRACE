@@ -69,3 +69,7 @@ Added optional focus-only guidance and opt-in aggregate test counters. The [prac
 ## E02 · A payable revision after 46313cd1
 
 One intended payment and an exact, unpaid stand preview now share the selected revision. [Order checks](../qa/PHASE_9_ORDER.md) cover 434 simulation tests, 33 save cases and three native runs. Next close the gap between a short-crew quote and the existing draft comparison.
+
+## E03 · Fit the available holders after fdb2ccd3
+
+Connected the stored quote to the existing workshop comparison. [Two fresh games](../qa/PHASE_9_ORDER.md) completed the 40 version instead of paying 60 for a short crew. The archived report survived reload. The restored 3899f94a bundle (SHA-256 c8964ef2a6bd6614d5154c8edc9d376cd4bd1349667be4dd7b4ae141d6696aa0) passed 433 simulation and 2,809 persistence tests, no failures or skips in 769.44 seconds. Later workshop commits require their own checkpoint.
