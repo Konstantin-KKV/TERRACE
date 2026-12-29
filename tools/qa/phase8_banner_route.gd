@@ -104,7 +104,17 @@ func exercise() -> void:
     if not need(edited.StandDesigns.size()==1 and edited.StandDesigns[0].Revisions[0].Layers.size()==2
         and edited.Transactions==baseline.Transactions and edited.CurrentDate==baseline.CurrentDate,"Wrong saved work or debit"):return
     if not await shot("09-advanced"):return
-    if not await activate(named("workshop-review-saved-design") as Button):return
+    var earlier:=OS.get_cmdline_user_args().has("--older-source")
+    var ready:=edited
+    if earlier:
+        if not await activate(named("design-cut-bar") as Button) or not await activate(named("design-save") as Button):return
+        ready=await snapshot()
+        var history:Array=ready.StandDesigns[0].Revisions
+        if not need(history.size()==2 and history[0]==edited.StandDesigns[0].Revisions[0] and history[1].Layers.size()==3
+            and ready.Transactions==baseline.Transactions,"An edit replaced the lesson artwork or charged the group"):return
+        if not await activate(named("workshop-review-earlier-design") as Button):return
+        if not await shot("09b-previous") or not need(await snapshot()==ready,"Ordering preview changed the career"):return
+    elif not await activate(named("workshop-review-saved-design") as Button):return
     if not await activate(named("matchday-choreography-commit") as Button):return
     var paid := await snapshot()
     if not need(paid.Choreographies.size()==1 and paid.Choreographies[0].Cost==amount and
@@ -114,4 +124,14 @@ func exercise() -> void:
     if not step("Finished") or not await tap("restart",true) or not await setup() or not await tap("close"):return
     if not need(await snapshot()==paid,"Practice changed an existing order"):return
     if not await shot("10-paid"):return
+    if earlier:
+        if not need(paid.StandDesigns==ready.StandDesigns and paid.Transactions.back().Amount==-amount and
+            paid.Choreographies[0].TransactionId==paid.Transactions.back().Id,"Payment and stored prints disagree"):return
+        if not await activate(button("Load","Загрузить")):return
+        for i in 600:
+            await process_frame
+            if named("campaign-loading")==null:break
+        if not need((named("campaign-status") as Label).text==local("Campaign loaded.","Кампания загружена.") and
+            await snapshot()==paid,"Reload altered the paid sample or charged twice"):return
+        print("GODOT LESSON ORDER r1 of 2 payment=",amount," reload=1")
     print("GODOT BANNER PASS ",root.size," ",local("EN","RU")," estimate=",amount," date=",edited.CurrentDate," design=",edited.StandDesigns[0].Id)

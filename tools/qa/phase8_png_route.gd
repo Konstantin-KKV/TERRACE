@@ -7,7 +7,10 @@ var sheet: Window
 func open_sheet() -> bool:
     if not await use("design-png"):return false
     sheet = current_scene.find_child("png-desk",true,false) as Window
-    return need(sheet!=null and sheet.visible,"PNG workshop unavailable")
+    for i in 3: await process_frame
+    if not need(sheet!=null and sheet.visible,"PNG workshop unavailable"):return false
+    if not FileAccess.file_exists(SOURCE) and not await shot("00-open"):return false
+    return need(root.get_visible_rect().encloses(Rect2(sheet.position,sheet.size)),"PNG desk outside viewport "+str(sheet.position)+" "+str(sheet.size))
 
 func tap(name: String, keyboard := false) -> bool:
     var target := named("png-"+name) as Button
@@ -126,4 +129,29 @@ func exercise() -> void:
     if not await open_sheet() or not await tap("rights",true) or not await tap("preview"):return
     if not need((named("png-insert") as Button).disabled and (named("png-result") as Label).text.contains(local("Free up","Освободите")),"No capacity guard"):return
     if not await shot("05-capacity") or not await tap("cancel") or not need(impression()==full and await snapshot()==paid,"Changed a paid design"):return
+    if not await open_sheet() or not await tap("rights",true) or not await tap("preview"):return
+    var picker := named("png-files") as OptionButton
+    var agree := named("png-rights") as CheckBox
+    # Another file sorts first. Retain the selected name but never its consent or proof.
+    if not need(mark.save_png("user://workshop-import/00-other.png")==OK,"Could not add alternate"):return
+    if not await tap("refresh",true) or not await shot("06-sorted"):return
+    if not need(picker.item_count==2 and picker.selected==1 and picker.get_item_text(1)=="01-ink.png"
+        and not agree.button_pressed and not agree.disabled and (named("png-preview") as Button).disabled,
+        "Refresh silently changed file or reused consent"):return
+    var moved := "user://workshop-import/02-renamed.png"
+    if not need(DirAccess.rename_absolute(SOURCE,moved)==OK,"Cannot rename fixture"):return
+    if not await tap("refresh") or not await tap("refresh",true) or not await shot("07-renamed"):return
+    if not need(picker.selected==-1 and not picker.disabled and agree.disabled and (named("png-preview") as Button).disabled
+        and (named("png-insert") as Button).disabled,"Refresh silently replaced missing artwork"):return
+    picker.grab_focus()
+    for key in [KEY_SPACE,KEY_HOME,KEY_ENTER]:
+        for down in [true,false]:
+            var event:=InputEventKey.new()
+            event.keycode=key
+            event.pressed=down
+            root.push_input(event,true)
+            await process_frame
+    for i in 4:await process_frame
+    if not need(picker.selected==0 and not agree.disabled and not agree.button_pressed,"Could not deliberately reselect"):return
+    if not await tap("cancel") or not need(impression()==full and await snapshot()==paid,"Changing files altered the order"):return
     print("GODOT PRIVATE PNG PASS ",root.size," ",local("EN","RU")," format=",paid.FormatVersion," digest=",digest.substr(0,16))

@@ -107,8 +107,8 @@ public partial class MainScene
             canvas.Hide();
             empty.Show();
             rights.SetPressedNoSignal(false);
-            rights.Disabled = names.Length == 0;
-            choice.Disabled = rights.Disabled;
+            choice.Disabled = names.Length == 0;
+            rights.Disabled = choice.Disabled || choice.Selected < 0;
             choice.TooltipText = choice.Selected < 0 ? "" : choice.GetItemText(choice.Selected);
             empty.Text = problem ?? (rights.Disabled ? T("The PNG folder is empty.","В папке пока нет PNG.")
                 : T("Confirm ownership, then preview the seat grid.","Подтвердите авторство и проверьте раскладку по местам."));
@@ -118,15 +118,23 @@ public partial class MainScene
             SetAvailability(preview,empty.Text);
             SetAvailability(insert,T("Preview an image first.","Сначала проверьте рисунок."));
         }
+        // Refresh can reorder the inbox while the player edits an image externally.
+        // Match by filename for this dialog only. Reset always revokes consent and proof.
+        string selectedFile = null;
         void Reload()
         {
+            if (choice.Selected >= 0 && choice.Selected < names.Length)
+                selectedFile = names[choice.Selected];
             choice.Clear();
             names = Array.Empty<string>();
             try
             {
                 names = WorkshopPng.Choices(folder);
                 foreach (var name in names) choice.AddItem(name);
-                Reset();
+                if (selectedFile != null) choice.Select(Array.IndexOf(names,selectedFile));
+                Reset(names.Length == 0 || choice.Selected >= 0 ? null :
+                    T("That PNG is no longer here. Choose another file or refresh the folder.",
+                      "Выбранного PNG больше нет. Выберите другой файл или обновите список."));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

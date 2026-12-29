@@ -77,3 +77,7 @@ Connected the stored quote to the existing workshop comparison. [Two fresh games
 ## E03 · Two sectors after 47a6f295
 
 Corrected the source revision and date used when proposing a second sector. [Five native checks and two additional outcome controls](../qa/PHASE_9_SECTORS.md). Next check private imports, templates and the transition out of practice. The 47a6f295 clean regression is in progress.
+
+## E01 / E03 / S07 · Imports and practice after ab4f1cee
+
+Fixed file selection on refresh and extended private-path protection. [Import, supplied templates and lesson through older purchase](../qa/PHASE_9_IMPORT.md). GitHub confirmed ab4f1cee. Continue stand profiling and display evidence.

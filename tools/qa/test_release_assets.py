@@ -155,7 +155,11 @@ class ReleaseAssetsTests(unittest.TestCase):
         manifest = json.loads(self.manifest.read_text())
         paths = ["goods-templates/brand.png", "art/Goods-Import/sticker.svg", "goods-drafts/carrier.bmp",
                  "queued/crest.terrace-goods.json", "art/X.terrace-proof.png", "campaign-save.json", "copy/CAMPAIGN-SAVE-3.JSON.bak", "workshop-import/private.png",
-                 "nested/workshop-v1/older.json", "first-banner-v1.json", "practice-v1/club/picture.png"]
+                 "nested/workshop-v1/older.json", "first-banner-v1.json", "practice-v1/club/picture.png",
+                 "campaign-save-2.json.week-a", "copy/campaign-save.json.week-b", "campaign-save-3.json.before-format",
+                 "copy/.terrace-save-0123456789abcdef0123456789abcdef.tmp", "worlds/local-import.json",
+                 "stored/LOCAL-0123456789AB.JSON", "copy/league-3-0123456789ab.json", "copy/archive-tabs.cfg",
+                 "settings/interface.cfg", "presentation.cfg", "hq-walk-v1.cfg", "circuit-portraits-v1.cfg"]
         for relative in paths:
             candidate = self.project / relative
             candidate.parent.mkdir(exist_ok=True, parents=True)

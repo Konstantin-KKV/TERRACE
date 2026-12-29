@@ -12,11 +12,15 @@ import sys
 
 
 def private_workspace_file(relative: str) -> bool:
-    # Matches WorkFolder, StudyFolder, the PNG drop folder and all three slots.
-    # An asset review cannot turn a copied save or its backup into runtime art.
+    # The player profile, private imports and editor output stay local even
+    # if their paths and digests were accidentally added to the art manifest.
     *parents, name = relative.casefold().replace("\\", "/").split("/")
     return bool({"practice-v1", "workshop-v1", "workshop-import", "goods-drafts", "goods-import",
-                 "goods-templates"}.intersection(parents) or
+                 "goods-templates", "worlds"}.intersection(parents) or
+                name in {"archive-tabs.cfg", "interface.cfg", "presentation.cfg",
+                         "hq-walk-v1.cfg", "circuit-portraits-v1.cfg"} or
+                re.fullmatch(r"\.terrace-save-[0-9a-f]{32}\.tmp", name) or
+                re.fullmatch(r"(?:local|league-\d+)-[0-9a-f]{12}\.json", name) or
                 name.endswith((".terrace-goods.json", ".terrace-proof.png")) or
                 re.fullmatch(r"(?:campaign-save(?:-\d+)?|first-banner-v1)\.json(?:\..*)?", name))
 

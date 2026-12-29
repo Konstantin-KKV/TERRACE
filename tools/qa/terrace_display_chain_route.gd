@@ -986,10 +986,27 @@ func run() -> void:
     if not need(ProjectSettings.globalize_path("user://").trim_suffix("/").get_file() == isolated, "Unsafe save directory"):
         quit(1)
         return
+    var enlarged := OS.get_cmdline_user_args().has("--workshop-zoom")
+    if enlarged:
+        var profile := ConfigFile.new()
+        profile.set_value("presentation","interface_scale","larger")
+        profile.set_value("presentation","reduced_motion",1)
+        if not need(DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://"))==OK and
+                not FileAccess.file_exists("user://presentation.cfg") and profile.save("user://presentation.cfg")==OK,
+                "Cannot seed a private presentation profile"):
+            quit(1)
+            return
     if not need(change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene"))) == OK, "Startup failed"):
         quit(1)
         return
     await scene_changed
+    if enlarged:
+        for i in 4:await process_frame
+        print("GODOT WORKSHOP PROFILE ",root.size," at ",root.content_scale_factor," visible ",root.get_visible_rect())
+        if not need(is_equal_approx(root.content_scale_factor,1.25),"Scale missing on launch"):
+            quit(1)
+            return
     await exercise()
+    if enlarged:need(is_equal_approx(root.content_scale_factor,1.25),"Scale reset in workshop")
     if failed: quit(1)
     else: root.close_requested.emit()

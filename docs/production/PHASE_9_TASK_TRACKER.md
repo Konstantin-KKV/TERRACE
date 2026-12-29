@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-198 Planned · 34 Implemented-Unverified · 13 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+193 Planned · 37 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -95,11 +95,11 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
 | P9-D10.07 | Cultural work | D02 | Planned | evidence/P9-D10.07/ |
 | P9-D10.08 | Collective scenarios | D02 | Planned | evidence/P9-D10.08/ |
-| P9-E01.01 | Existing lifecycle | B02 | Planned | evidence/P9-E01.01/ |
-| P9-E01.02 | Lesson and recovery | B02 | Planned | evidence/P9-E01.02/ |
+| P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |
+| P9-E01.02 | Lesson and recovery | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Skip, restart, interruption during undo, resume, edit, transfer and payment isolation passed. Read-only and blank guidance checks remain. |
 | P9-E01.03 | Bounded editor modes | B02 | Planned | evidence/P9-E01.03/ |
 | P9-E01.04 | Selection and inspector | B02 | Planned | evidence/P9-E01.04/ |
-| P9-E01.05 | Type and local art | B02 | Planned | evidence/P9-E01.05/ |
+| P9-E01.05 | Type and local art | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Identity, trace and storage of local PNG tested, including changing source. Typography and distance review remain. |
 | P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
 | P9-E02.01 | Object lifecycle | E01 D10 | Planned | evidence/P9-E02.01/ |
 | P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
@@ -112,7 +112,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E03.03 | Shortage and deadline | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_SECTORS.md) · Short crew, smaller alternative and partial outcome in ORDER plus late case, zero participants and no-refund withdrawal here. Stock substitution tracked separately. |
 | P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
 | P9-E03.05 | Cancel and replay | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Defer before payment, paid withdrawal, reload and archive with no refund checked separately. Need paired full pre/post reload comparisons. |
-| P9-E03.06 | Import limits | E02 | Planned | evidence/P9-E03.06/ |
+| P9-E03.06 | Import limits | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · RU/EN private PNG, capacity and path checks, changed files, two supplied editable templates and 23 path denials in the packaging gate. No commercial clearance implied. |
 | P9-E10.01 | Renderer audit | A05 E01 | Planned | evidence/P9-E10.01/ |
 | P9-E10.02 | Ground geometry | A05 E01 | Planned | evidence/P9-E10.02/ |
 | P9-E10.03 | Attendance sampling | A05 E01 | Planned | evidence/P9-E10.03/ |
@@ -195,7 +195,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Real earlier file recovered unchanged, seven bad provenance cases rejected, plus backup tests. Additional fault and recovery scenarios remain. |
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
 | P9-H02.02 | Package hashes | A01 | Planned | evidence/P9-H02.02/ |
-| P9-H02.03 | Local creations | A01 | Planned | evidence/P9-H02.03/ |
+| P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
 | P9-H03.01 | Test protocol | C02 | Planned | evidence/P9-H03.01/ |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.03 | Management newcomer | C02 | Human-Review-Pending | Independent observation required |
@@ -216,7 +216,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
 | P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |
 | P9-S06 | City | D03 | Planned | evidence/P9-S06/ |
-| P9-S07 | Workshop | E03 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Paid earlier revision through later edits and playback. Need continuous lesson to advanced to paid scenario. |
+| P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
 | P9-S10 | Away | E20 | Planned | evidence/P9-S10/ |
