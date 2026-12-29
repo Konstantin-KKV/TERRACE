@@ -6,13 +6,26 @@ func caption()->String:
 func point(key:String)->bool:
     var target:=named(key)
     if not need(target!=null and target.is_visible_in_tree(),"Missing tool "+key):return false
-    (named("campaign-scroll") as ScrollContainer).ensure_control_visible(target)
+    var page:=named("campaign-scroll") as ScrollContainer
+    var strip:=named("design-job-strip")
+    page.ensure_control_visible(target)
     for i in 5:await process_frame
+    var offset:=strip.get_global_rect().end.y+4-target.get_global_rect().position.y
+    if offset>0 and target!=named("design-canvas"):
+        page.scroll_vertical-=ceili(offset)
+        for i in 5:await process_frame
     var e:=InputEventMouseMotion.new()
     e.position=target.get_global_rect().get_center()
     e.global_position=e.position
+    if not need(page.get_global_rect().has_point(e.position) and not strip.get_global_rect().has_point(e.position),
+        "Pointer outside working area "+key):return false
     root.push_input(e,true)
     for i in 4:await process_frame
+    var hovered:=root.gui_get_hovered_control()
+    print("LAYER HOVER ",key," ",e.position," current=",target.get_global_rect()," hit=",hovered.name if hovered else "<none>"," strip=",strip.get_global_rect())
+    if hovered!=target:
+        await shot("miss-"+key)
+        return need(false,"Pointer missed "+key)
     return true
 
 func keys(key:String)->bool:

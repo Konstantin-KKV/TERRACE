@@ -32,10 +32,19 @@ func order(sequence: Array) -> bool:
 
 func drag(source: int, dest: int) -> bool:
     var layers := named("design-layers") as ItemList
-    (named("campaign-scroll") as ScrollContainer).ensure_control_visible(layers)
+    # The outer ScrollContainer cannot see the editor's pinned order. Use the
+    # same focus path as a player before addressing a row with the pointer.
+    layers.grab_focus()
     for i in 4:await process_frame
-    var start := layers.get_global_rect().position + layers.get_item_rect(source).get_center()
-    var end := layers.get_global_rect().position + layers.get_item_rect(dest).get_center()
+    var offset := layers.get_global_rect().position - Vector2(0,layers.get_v_scroll_bar().value)
+    var start := offset + layers.get_item_rect(source).get_center()
+    var end := offset + layers.get_item_rect(dest).get_center()
+    var strip:=named("design-job-strip").get_global_rect()
+    var page:=named("campaign-scroll").get_global_rect()
+    print("LAYER INPUT ",start," -> ",end," below ",strip.end.y," page ",page)
+    for at in [start,end]:
+        if not need(layers.has_focus() and page.has_point(at) and layers.get_global_rect().has_point(at)
+            and not strip.has_point(at),"Layer under the pinned order"):return false
     var motion := InputEventMouseMotion.new()
     motion.position = start
     motion.global_position = start

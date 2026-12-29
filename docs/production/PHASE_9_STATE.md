@@ -455,3 +455,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## Shared local print after 1f2d8fd3
 
 [Returning carriers](../qa/PHASE_9_SHARED_PRINT.md) can settle a request for context on a familiar illustration in time for a one-day order. The player, explicit refusals and private opinions stay independent. The four-way comparison includes two programmes without civic activity. Stored credits in format 318 preserve and link both original shows. Eighteen native passes. The latest full restored regression covers the preceding expense checkpoint with 3,494 passes.
+
+## Rehearsal after c388a775
+
+[On the actual home date](../qa/PHASE_9_WORKSHOP_GROUND.md) fixes two reproduced wrong grounds, preserves the six other studies and adds a direct return. A visibility command no longer removes the size and holder warning. Ten native workshop cases plus focus, drag, guide and full-window controls. The empty page makes no demand on the crew. Restored bundle c388a775 passed fsck. Next inspect live lighting and the end of replay, including reduced crowd motion.

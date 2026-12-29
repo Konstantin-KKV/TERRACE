@@ -567,6 +567,7 @@ public partial class StandSectionProof : Control
     }
 
     private Sightline _view;
+    internal Sightline CurrentPlate => _view;
     private Texture2D _stand;
     internal static Texture2D GroundPhoto(Sightline view) => view == null || !TerraceKitArt.Active ? null :
         TerraceKitArt.VerifiedPng("venue/" + view.Key,

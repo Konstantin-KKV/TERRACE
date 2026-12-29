@@ -146,6 +146,7 @@ public partial class MainScene
     }
 
     private Action<bool> _syncRehearsalAudience;
+    private Action<Fixture, StandSector, int?, int, string> _syncRehearsalGround;
     private FoldableContainer BuildOppositeTerrace(VBoxContainer board)
     {
         var cameraRow = new HBoxContainer();
@@ -186,11 +187,12 @@ public partial class MainScene
         var lightStudy = StudyOptions(studies, "preview-weather", BiographyText("Light study", "Проба освещения"),
             BiographyText("Day", "День"), BiographyText("Sunset", "Закат"), BiographyText("Rain", "Дождь"),
             BiographyText("Overcast", "Пасмурно"), BiographyText("Night", "Ночь"));
+        Action<int> occupancy = null;
         void UpdateStudy(long _)
         {
             int density = new[] { 0, 25, 50, 80, 100 }[fill.Selected];
             proof.Rehearse(density, lightStudy.Selected);
-            caption.Text = BiographyText($"Illustrative occupancy   /   {density}%", $"Условная заполняемость   /   {density}%");
+            occupancy?.Invoke(density);
         }
         // Start on bare steps. Once the artist chooses an audience, respect that
         // setting even when undo or clearing the last layer empties the easel.
@@ -220,32 +222,116 @@ public partial class MainScene
         spread.ItemSelected += Rehearse;
         Rehearse(0);
         ProgrammeRehearsal(drill,proof);
-        if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return drawer;
-        var selector = new OptionButton
-        {
-            Name = "design-venue-preview",
-            AccessibilityName = BiographyText("Illustrative venue", "Стадион для примерки"),
-            TooltipText = BiographyText("Development preview only. Does not change the fixture or turnout.",
-                "Примерка для разработки. Не меняет стадион матча и посещаемость."),
-            FitToLongestItem = false
-        };
-        foreach (var venue in StandSectionProof.Venues)
-            selector.AddItem(BiographyText("Preview · " + venue.English, "Примерка · " + venue.Russian));
-        var current = 0;
-        selector.ItemSelected += index =>
-        {
-            if (proof.Preview(StandSectionProof.Venues[(int)index])) current = (int)index;
-            else
-            {
-                selector.SetItemDisabled((int)index, true);
-                selector.Select(current);
-            }
-        };
-        var controls = new HBoxContainer();
-        setup.AddChild(controls);
-        selector.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        controls.AddChild(selector);
+        occupancy = BindRehearsalGround(setup, proof, caption);
         return drawer;
+    }
+
+    // One projection serves the editor and its full-screen inspection. A change
+    // of fixture invalidates even a manually selected plate. Edits to the same
+    // sheet leave the camera, reference ground and crowd controls alone.
+    private Action<int> BindRehearsalGround(Container setup, StandSectionProof proof, Label caption)
+    {
+        OptionButton selector = null;
+        Button back = null;
+        FixtureId? date = null;
+        VenueId? site = null;
+        string ground = null, crew = "", constraint = "";
+        bool reference = false, illustrative = false;
+        int density = 0, current = -1;
+        string L(string english, string russian) => BiographyText(english, russian);
+
+        void Legend()
+        {
+            var title = reference ? L("Other ground", "Другая арена") :
+                proof.Diagram ? L("Diagram", "Схема") :
+                illustrative ? L("Illustration", "Условный вид") : "";
+            var address = reference ? selector.GetItemText(current) : ground;
+            var top = string.IsNullOrEmpty(title) ? address : title + " · " + address;
+            caption.Text = top + "\n" + L($"Trial crowd {density}%", $"Проба · зрители {density}%") + crew;
+            if (constraint.Length > 0) caption.Text += "\n" + constraint;
+            caption.AddThemeColorOverride("font_color", constraint.Length > 0 ? new Color("ffcb83") : TerraceDesign.Text);
+            proof.SetMeta("other_ground", reference);
+            proof.SetMeta("illustrative", reference || illustrative);
+            if (back != null) back.Disabled = !reference;
+        }
+
+        void Follow()
+        {
+            reference = false;
+            illustrative = proof.PreviewGround(site?.Value, ground) == null;
+            current = Array.FindIndex(StandSectionProof.Venues, p => p == proof.CurrentPlate);
+            selector?.Select(current);
+            Legend();
+        }
+
+        if (TerraceKitArt.Active)
+        {
+            var controls = new HBoxContainer();
+            setup.AddChild(controls);
+            selector = new OptionButton
+            {
+                Name = "design-venue-preview", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                AccessibilityName = L("Compare another stand", "Сравнить с другой трибуной"),
+                TooltipText = L("Compare a different ground without changing the order, match or turnout.",
+                    "Сравнить с другой ареной. Заказ, матч и явка не изменятся."),
+                FitToLongestItem = false, ClipText = true
+            };
+            controls.AddChild(selector);
+            foreach (var venue in StandSectionProof.Venues) selector.AddItem(L(venue.English, venue.Russian));
+            selector.ItemSelected += index =>
+            {
+                var choice = StandSectionProof.Venues[(int)index];
+                if (!proof.Preview(choice))
+                {
+                    selector.SetItemDisabled((int)index, true);
+                    selector.Select(current);
+                    return;
+                }
+                current = (int)index;
+                reference = choice != (StandSectionProof.ForFixture(site?.Value)
+                    ?? StandSectionProof.IllustrativeView(site?.Value, ground));
+                Legend();
+            };
+            back = AddButton(controls, L("Match ground", "Арена матча"), () =>
+            {
+                Follow();
+                selector.GrabFocus();
+            });
+            back.Name = "design-venue-reset";
+        }
+        var scale = OverviewLabel(setup, "", 17, BoardNote);
+        scale.Name = "design-rehearsal-scale";
+        _syncRehearsalGround = (match, sector, forecast, required, problem) =>
+        {
+            var venue = match == null ? null : _world.GroundIdOf(match);
+            string address = match == null ? L("No home date", "Нет домашней даты") : GroundName(match);
+            var sheet = StandSurface.Find(sector?.Id);
+            var plan = StadiumPlan.At(_world, venue);
+            var bank = sheet == null ? null : sheet.Id == StandSurface.CentreId ? plan?.Centre : plan?.Lower;
+            var shortage = forecast.HasValue && forecast.Value < required;
+            constraint = problem ?? (shortage ? L($"Short by {required - forecast.Value}", $"Не хватает держателей · {required - forecast.Value}") : "");
+            if (bank != null && !bank.Fits(sheet)) constraint = L("Sheet exceeds the block", "Полотно больше сектора");
+            crew = forecast == null || required == 0 ? "" : L($" · Holders {forecast}/{required}", $" · Держатели {forecast}/{required}");
+            var grid = sheet == null ? "" : L($"Print grid {sheet.Columns}×{sheet.Rows}", $"Сетка {sheet.Columns}×{sheet.Rows}");
+            var rows = bank == null ? L("No seating plan", "Нет плана мест") :
+                L($"Block rows {bank.FirstRow+1}–{bank.FirstRow+bank.Rows} · {bank.Seats} places",
+                  $"Ряды блока {bank.FirstRow+1}–{bank.FirstRow+bank.Rows} · мест {bank.Seats}");
+            var format = StandPrintFormat.Workshop;
+            var metres = string.Create(UiCulture, $"{format.WidthMm / 1000m:0.##}×{format.HeightMm / 1000m:0.##}") + L(" m", " м");
+            scale.Text = address + " · " + grid + " · " + metres + "\n" + rows;
+            scale.AccessibilityDescription = scale.Text;
+            proof.SetMeta("fixture_id", match?.Id.Value.ToString("N") ?? "");
+            proof.SetMeta("missing_holders", Math.Max(0, required - (forecast ?? required)));
+            proof.SetMeta("site_warning", problem ?? "");
+            if (match?.Id != date || venue != site || address != ground)
+            {
+                (date, site, ground) = (match?.Id, venue, address);
+                Follow();
+            }
+            else Legend();
+            if (back != null) back.TooltipText = scale.Text;
+        };
+        return value => { density = value; Legend(); };
     }
 
     // The full-window view borrows the same proof (including the current venue,
@@ -515,14 +601,18 @@ public partial class MainScene
                 TerraceDesign.StatusInk(slack < 0 ? TerraceDesign.Signal.Error :
                     slack == 0 ? TerraceDesign.Signal.Warning : TerraceDesign.Signal.Pending));
         }
-        _workshopHolders.Text = roster is null
+        var empty = quote.VisibleCells == 0;
+        _workshopHolders.Text = empty
+            ? roster == null ? BiographyText("No visible artwork", "Нет видимых слоёв")
+                : BiographyText($"Available holders: {roster.Count}", $"Свободных держателей: {roster.Count}")
+            : roster is null
             ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")
             : BiographyText($"Holders: {roster.Count} available / {quote.MinimumParticipants} needed",
                 $"Держатели: есть {roster.Count} / нужно {quote.MinimumParticipants}");
-        _workshopMeter.Visible = roster is not null && quote.MinimumParticipants > 0;
+        _workshopMeter.Visible = !empty && roster is not null && quote.MinimumParticipants > 0;
         _workshopMeter.MaxValue = Math.Max(1, quote.MinimumParticipants);
         _workshopMeter.Value = roster?.Count ?? 0;
-        var missing = roster is null ? 0 : Math.Max(0, quote.MinimumParticipants - roster.Count);
+        var missing = empty || roster is null ? 0 : Math.Max(0, quote.MinimumParticipants - roster.Count);
         _crewWarning.Visible = missing > 0;
         _crewWarning.Text = BiographyText($"Short by {missing}. The display may be partial.",
             $"Не хватает {missing}. Полотно могут развернуть частично.");
@@ -1480,6 +1570,7 @@ public partial class MainScene
     private Button _layerHover;
     private Button _layerFocus;
     private string _canvasRest = "";
+    private string _canvasGuide = "";
 
     private string LayerObstacle(Button command)
     {
@@ -1556,14 +1647,15 @@ public partial class MainScene
         }
         else if (action == _standLayerOpacity || action == _turnStandLayer || action == _layerVisibility)
             text += T("   ·   Preview only. No charge.","   ·   Примерка без списания.");
-        _designCanvasStatus.Text = text;
+        // Tool focus must not hide an overhang, a margin or the current holder count.
+        _designCanvasStatus.Text = _canvasGuide + text;
     }
 
     private void ShowCanvasStatus(StandSector sector)
     {
         if (sector is null)
         {
-            _designCanvasStatus.Text = _canvasRest = string.Empty;
+            _designCanvasStatus.Text = _canvasRest = _canvasGuide = string.Empty;
             return;
         }
         string status;
@@ -1603,8 +1695,8 @@ public partial class MainScene
         else if (edge>0 && (_designCanvas.SeatView || SafeInset>0))
             guide.Add(T($"Edge cells {edge} · leave a row or column clear if possible",
                 $"Ячеек у края {edge} · по возможности отступите на одну"));
-        if (guide.Count>0) status = string.Join(" · ",guide) + "\n" + status;
-        _canvasRest = status;
+        _canvasGuide = guide.Count > 0 ? string.Join(" · ",guide) + "\n" : string.Empty;
+        _canvasRest = _canvasGuide + status;
         DescribeLayerTool();
         _designCanvasStatus.TooltipText = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
         _designCanvasStatus.MouseFilter = MouseFilterEnum.Pass;

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-67 Planned · 129 Implemented-Unverified · 48 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+65 Planned · 130 Implemented-Unverified · 49 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -100,7 +100,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E01.03 | Bounded editor modes | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Simple and advanced interchange, ordering, rotation, visibility, undo and pan/zoom exercised. Group editing and named reusable templates need separate coverage. |
 | P9-E01.04 | Selection and inspector | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Compact drawer reach, comparison, active material and r1 versus r2 covered. More selection and thumbnail cases remain. |
 | P9-E01.05 | Type and local art | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Identity, trace and storage of local PNG tested, including changing source. Typography and distance review remain. |
-| P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
+| P9-E01.06 | Physical scale | B02 | Verified-Scenario | [Proof](../qa/PHASE_9_WORKSHOP_GROUND.md) · Dated bank move on one sheet, both grids, overhang, Mill Yard refusal, manual views, full-screen holder warning, no art fallback. Geometry represents fictional blocks. |
 | P9-E02.01 | Object lifecycle | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Dated single-use custody of a shown set, one protected artwork, prior debit retained, no duplicate, separate return receipt, setup failure caught. Other object lifecycle states remain. |
 | P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
 | P9-E02.03 | Sector binding | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Pinned fixture and older-version defaults corrected. Single and paired outcomes verified. Broader seating strategies and fallback plans open. |
@@ -110,7 +110,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E03.01 | First order | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_ORDER.md) · Fresh RU/EN native draft, exact preview and no debit, second version paid once, full result, reload, archived source and fixture round trip. |
 | P9-E03.02 | Older revision | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_SECTORS.md) · Two saved versions before purchase, r1 on both sectors, explicit switch to r2 and back, new edits, reload, distinct holders, issue and retained counts. |
 | P9-E03.03 | Shortage and deadline | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_SECTORS.md) · Short crew, smaller alternative and partial outcome in ORDER plus late case, zero participants and no-refund withdrawal here. Stock substitution tracked separately. |
-| P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
+| P9-E03.04 | Distinct venue | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WORKSHOP_GROUND.md) · Dated home fixture and workshop agree. Rain at 25%, six comparative plates and sparse crew tested. Paid artwork legibility across different grounds remains open. |
 | P9-E03.05 | Cancel and replay | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Defer before payment, paid withdrawal, reload and archive with no refund checked separately. Need paired full pre/post reload comparisons. |
 | P9-E03.06 | Import limits | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · RU/EN private PNG, capacity and path checks, changed files, two supplied editable templates and 23 path denials in the packaging gate. No commercial clearance implied. |
 | P9-E10.01 | Renderer audit | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY_ROWS.md) · Six surveyed plates, ordinary and organized spectator tests. The full rehearsal no longer draws a second strip over the entrances. Occlusion, motion and full art review remain. |

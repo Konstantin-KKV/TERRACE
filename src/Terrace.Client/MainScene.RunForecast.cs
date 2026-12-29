@@ -70,21 +70,24 @@ public partial class MainScene
                     missing == 1 ? "One holder short" : $"{missing} holders short", $"Не хватает рук · {missing}")
                 : slack == 0 ? BiographyText("Today", "Сегодня") : BiographyText($"Spare {slack} d", $"Запас {slack} дн."));
         bool risk = order == null && valid && (missing > 0 || slack < 0 || balance < 0);
+        string siteWarning = null;
         if (order == null && selected >= 0 && YardAllocation.For(_world,fixture) is {} yard && DesignSector() is {} sector)
         {
             var refusal = valid ? yard.Refusal(_draftLayers,sector.Rows,sector.Columns,quote.MinimumParticipants) : null;
             var cap = BiographyText($"Mill Yard · {yard.Places} places", $"Mill Yard · мест {yard.Places}");
             _printDeadline.Text = cap + "\n" + (refusal == null ? _printDeadline.Text : MotifReason(refusal));
             _printDeadline.SetMeta("yard_refusal",refusal!=null);
+            if (refusal != null) siteWarning = MotifReason(refusal);
             risk |= refusal != null;
         }
         else if (_printDeadline.HasMeta("yard_refusal")) _printDeadline.RemoveMeta("yard_refusal");
         if (order==null && valid && DesignSector() is {} homeEnd &&
             WharfHearing.For(_world,fixture)?.Refusal(_draftLayers,homeEnd.Rows,homeEnd.Columns) is {} passage)
         {
-            _printDeadline.Text=MotifReason(passage);
+            _printDeadline.Text = siteWarning = MotifReason(passage);
             risk=true;
         }
+        _syncRehearsalGround?.Invoke(fixture, DesignSector(), crew, quote.VisibleCells > 0 ? quote.MinimumParticipants : 0, siteWarning);
         _printDeadline.AddThemeColorOverride("font_color", risk ? new Color("ffa28b") : TerraceDesign.Text);
         _printDeadline.TooltipText = _printDeadline.AccessibilityDescription =
             (_printDeadline.HasMeta("yard_refusal") ? _printDeadline.Text+"\n" : "")+_draftSummary.TooltipText;

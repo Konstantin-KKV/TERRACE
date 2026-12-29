@@ -58,6 +58,11 @@ func yard_project(before:Dictionary)->bool:
     var quote:=node("design-print-deadline") as Label
     if not check(quote!=null and quote.get_meta("yard_refusal",false) and "Mill Yard" in quote.text,
         "Material warning is missing from the workshop"):return false
+    var warning:String=node("design-sector-proof").get_meta("site_warning","")
+    var label:=node("design-preview-fill") as Label
+    if not check(not warning.is_empty() and warning in label.text and warning in quote.text,
+        "Ground rules differ between the rehearsal and the order"):return false
+    if not await capture_folio("01-proof.png",node("design-sector-proof")):return false
     var prep:=node("workshop-order-window") as Label
     if not check(prep!=null and "Mill Yard" in prep.text and not choose("Start by","Начать до") in prep.text,
         "An ineligible cut has a conflicting print deadline"):return false

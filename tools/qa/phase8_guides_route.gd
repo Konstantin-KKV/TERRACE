@@ -24,6 +24,9 @@ func surface_profile(centre: bool, seats: bool, inset: bool, edge: int, outside:
     var aspect := float(bounds.size.x)/bounds.size.y if seats else 34.0/12.0
     var status := (named("design-canvas-status") as Label).text
     var pitch := (named("design-print-pitch") as Label).text
+    var scale := (named("design-rehearsal-scale") as Label).text
+    if not need("34×12" in scale and ("16×6" if centre else "12×4") in scale and
+        ("11–26" if centre else "1–10") in scale,"Rehearsal does not follow the chosen sector "+scale):return false
     var rulers := local("places 1","места 1") if seats else local("rulers in metres","линейки в метрах")
     if not need(rulers in pitch and control and control.button_pressed==seats and
         (named("design-grid") as Button).disabled==seats and
