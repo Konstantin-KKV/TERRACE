@@ -12,6 +12,8 @@ public sealed record MotifReview(OrganizationId Owner,FixtureId Fixture,VenueId 
     int Revision,EventId Artwork,DateOnly Day,MotifMotion Motion,EventId? Previous,GovernanceKind Rule,
     int Required,MotifVoice[] Voices)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReprintExperience? Reprint { get; init; }
     public const string Evidence="LocalPrintHearing";
     [JsonIgnore] public bool Caption => Motion is MotifMotion.Programme or MotifMotion.Charter or MotifMotion.Civic;
     [JsonIgnore] public int Support => Voices.Sum(v=>v.Position==MotifPosition.Back ||

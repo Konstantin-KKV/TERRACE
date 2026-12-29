@@ -346,7 +346,8 @@ public sealed partial class JsonCampaignStore
     internal const int CarriedPrintVersion = 315;
     internal const int MovedReviewVersion = 316;
     internal const int LiningVersion = 317;
-    public const int CurrentFormatVersion = LiningVersion;
+    internal const int ReprintVersion = 318;
+    public const int CurrentFormatVersion = ReprintVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -363,6 +364,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.MotifReviews.Exists(m => m.Reprint != null)) return ReprintVersion;
         if (world.History.Exists(h=>h.Type==RepairLining.Evidence)) return LiningVersion;
         if (world.StandDebates.Any(d => d.Entries.Any(e => e.Reply == StandReply.MoveReview))) return MovedReviewVersion;
         if (world.SectionPrints.Any(p => p.Carry != null)) return CarriedPrintVersion;

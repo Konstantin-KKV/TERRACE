@@ -118,8 +118,21 @@ public sealed partial class CampaignSimulator
         }
         MotifVoice[] votes=motion==MotifMotion.Submit ? [] :
             panel.OrderBy(d=>d.Id.Value).Select(d=>new MotifVoice(d.Id,d.Weight,Respond(d.Id))).ToArray();
-        return new(owner,match,_world.GroundIdOf(fixture)!.Value,id,revision,cut.HistoryId,_world.CurrentDate,
+        var ballot = new MotifReview(owner,match,_world.GroundIdOf(fixture)!.Value,id,revision,cut.HistoryId,_world.CurrentDate,
             motion,previous?.Entry().Id,org.Governance,threshold,votes);
+        if (motion != MotifMotion.AsDrawn) return ballot;
+
+        // Familiarity can answer a request for context on an unaltered local
+        // illustration. Never convert a refusal or choose for the career holder.
+        var willing = votes.Where(v => v.Position == MotifPosition.Explain && v.Voter != _world.Career?.CharacterId)
+            .Select(v => v.Voter).ToHashSet();
+        if (ReprintExperience.From(_world, ballot, marks, willing) is not { } work) return ballot;
+        var returning = work.Returning.ToHashSet();
+        return ballot with
+        {
+            Reprint = work,
+            Voices = votes.Select(v => returning.Contains(v.Voter) ? v with { Position = MotifPosition.Back } : v).ToArray()
+        };
     }
 
     public void HoldMotifVote(MotifReview offer)

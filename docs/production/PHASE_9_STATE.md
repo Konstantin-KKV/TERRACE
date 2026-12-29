@@ -451,3 +451,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## Ordinary expense after 4a8cbfeb
 
 [The native cash entry](../qa/PHASE_9_EXPENSE_ENTRY.md) fixes silent rounding, mathematical expression evaluation at authorization, double payment, cross-group and cross-load drafts. Validation before preview and command, with the original simulation posting and native arrow control. Build and 476 simulation plus 526 focused persistence tests. Reproduced the four defects, then 21 distinct finance runs passed. Keep the original daybook checks. Next test how actual work together can change a later vote without assigning beliefs.
+
+## Shared local print after 1f2d8fd3
+
+[Returning carriers](../qa/PHASE_9_SHARED_PRINT.md) can settle a request for context on a familiar illustration in time for a one-day order. The player, explicit refusals and private opinions stay independent. The four-way comparison includes two programmes without civic activity. Stored credits in format 318 preserve and link both original shows. Eighteen native passes. The latest full restored regression covers the preceding expense checkpoint with 3,494 passes.

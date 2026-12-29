@@ -58,7 +58,9 @@ public partial class MainScene
         };
         return T("Revision ","Версия ")+review.Revision+"   /   "+what+" · "+detail+
             (review.Motion==MotifMotion.Submit ? "" : T($" · {review.Support} for, {review.Required} needed",
-                $" · за {review.Support}, нужно {review.Required}"));
+                $" · за {review.Support}, нужно {review.Required}")) +
+            (review.Reprint is { } credit ? T(" · Backed the repeat after two shows · ", " · За повтор после двух показов · ") +
+                string.Join(", ", credit.Returning.Select(id => CharacterName(id))) : "");
     }
 
     private string LocalCaption(StandDesignRevision cut)=>string.Join("  /  ",MotifReview.Visible(cut)
@@ -191,6 +193,17 @@ public partial class MainScene
                 "Обращение отклонено. Можно проголосовать за местный рисунок без обращения. На пояснение в программке нужен ещё день."),17,Burgundy).Name="appeal-rejected";
         else if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate or CampaignSimulator.HeritageRefusal)
             OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);
+        void ShowCarriers(ReprintExperience work, bool filed)
+        {
+            var names = string.Join(", ", work.Returning.Select(id => CharacterName(id)));
+            if (!filed)
+                OverviewLabel(host, T("Two shows together. Ready to repeat this drawing without a new note · ",
+                    "После двух показов за повтор без нового пояснения · ") + names, 17, Ink).Name = "motif-returning";
+            var day = _world.Choreographies.First(c => c.Outcome?.HistoryId == work.Explained).Outcome!.ResolvedOn;
+            RoomLink(host, MatchDate(day) + T(" · Last show with programme", " · Последний показ с программкой"),
+                () => OpenArchiveRecord(work.Explained)).Name = "motif-carried-together";
+        }
+        if (last?.Reprint is { } credit) ShowCarriers(credit, true);
         if (last?.Verdict==MotifVerdict.Accepted) return;
         if (historical && last?.Verdict!=MotifVerdict.Rejected)
             OverviewLabel(host,T("The vote is free. A private sketch needs no approval.",
@@ -202,6 +215,11 @@ public partial class MainScene
         void Motion(MotifMotion motion,string en,string ru)
         {
             if (_simulator.ProposeMotif(target.DesignId,target.Revision,fixture.Id,motion) is not { } proposal) return;
+            if (proposal.Reprint is { } work)
+            {
+                ShowCarriers(work, false);
+                host.MoveChild(choices, -1);
+            }
             RoomLink(choices,T(en,ru),()=>
             {
                 RunCultureAction(()=>

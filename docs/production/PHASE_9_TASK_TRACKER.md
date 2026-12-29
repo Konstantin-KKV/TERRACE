@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-70 Planned · 126 Implemented-Unverified · 48 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+67 Planned · 129 Implemented-Unverified · 48 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E02.01 | Object lifecycle | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Dated single-use custody of a shown set, one protected artwork, prior debit retained, no duplicate, separate return receipt, setup failure caught. Other object lifecycle states remain. |
 | P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
 | P9-E02.03 | Sector binding | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Pinned fixture and older-version defaults corrected. Single and paired outcomes verified. Broader seating strategies and fallback plans open. |
-| P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |
+| P9-E02.04 | Collaborators and credits | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Named work changes a later production. Vote minutes link both source performances. Independent commissions and broader feedback remain open. |
 | P9-E02.05 | Real categories | E01 D10 | Planned | evidence/P9-E02.05/ |
 | P9-E02.06 | Version fidelity | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Original revision, preview, quote, order and actual partial outcome exercised. Programme and museum comparison pending. |
 | P9-E03.01 | First order | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_ORDER.md) · Fresh RU/EN native draft, exact preview and no debit, second version paid once, full result, reload, archived source and fixture round trip. |
@@ -154,8 +154,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F02.02 | Access lifecycle | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_DATED_ENTRY.md) · Dated application, individual ticket, combined budget, weekly warning, signed terms and real attendance compared. See RULINGS and HOME_CLOCK. Stakeholder coverage and other countries remain. |
 | P9-F02.03 | Diverging paths | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 54 pairs, 18 seeds in three settings, different durations including unchanged, suspended, repealed and restored. Calibrated access, no permanent rule. |
 | P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
-| P9-F02.05 | Private positions | F01 D10 | Planned | evidence/P9-F02.05/ |
-| P9-F02.06 | Voluntary cooperation | F01 D10 | Planned | evidence/P9-F02.06/ |
+| P9-F02.05 | Private positions | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Public, on-request and private positions survive ordinary work together. An art vote does not alter political opinions. Broader personal evolution remains open. |
+| P9-F02.06 | Voluntary cooperation | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Cooperation after two shared shows changes an actual vote, deadline and performance. See also REVIEW_DAY for mediation. Wider membership and leadership effects remain open. |
 | P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |
 | P9-F02.08 | Source-linked news | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEWSROOM.md) · Frozen paper and separate dated public discussion. The source and archive target survive later issues. Also see RULINGS for policy records. Broader institutional comparison still open. |
 | P9-F02.09 | Seed frequencies | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 1,817 decisions, 540 paired checkpoints, seven outcomes, transition and eligibility controls, preserved payments and 14 native runs. |

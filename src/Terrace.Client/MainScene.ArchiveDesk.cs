@@ -107,6 +107,19 @@ public partial class MainScene
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
         PortSources(entry,Cite);
+        if (entry.Type == MotifReview.Evidence &&
+            _world.MotifReviews.Find(v => v.Reprint != null && v.Entry().Id == entry.Id) is { Reprint: { } work } vote &&
+            vote.Owner == GetSelectedOrganization().Id)
+        {
+            void Performance(EventId id, string key, string label)
+            {
+                if (_world.Choreographies.Find(c => c.OrganizationId == vote.Owner &&
+                        c.Outcome?.HistoryId == id)?.Outcome is { } display)
+                    Cite(id, key, MatchDate(display.ResolvedOn) + " · " + label);
+            }
+            Performance(work.Earlier, "archive-plate-earlier", BiographyText("Earlier display", "Первый показ"));
+            Performance(work.Explained, "archive-plate-programme", BiographyText("Programme and crew", "Программка и участники"));
+        }
         if (entry.Type=="ChoreographyProposalAccepted" &&
             _world.ChoreographyProposals.Find(p=>p.HistoryId==entry.Id)?.Reference is {} example)
             Cite(example,"flags-reference",BiographyText("Earlier performance","Предыдущий показ"));

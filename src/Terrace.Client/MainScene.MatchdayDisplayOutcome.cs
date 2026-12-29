@@ -126,6 +126,18 @@ public partial class MainScene
         counted.Name = "home-display-attendance";
         counted.SetMeta("participants", outcome.Participants);
         if (outcome.Quality is { } grade) counted.SetMeta("quality", grade);
+        // The hearing belongs to the organizer. Supporting a repeat in the
+        // hearing does not make someone a holder at this match or the artist.
+        if (observer == display.OrganizationId &&
+            _world.LastReview(observer, fixture.Id, revision.HistoryId) is { Reprint: not null } vote)
+        {
+            var minutes = vote.Entry().Id;
+            var link = RoomLink(result, BiographyText("Repeat vote", "Голосование за повтор") + " · " +
+                MatchDate(vote.Day), () => OpenArchiveRecord(minutes));
+            link.Name = "home-display-repeat";
+            link.SetMeta("history_id", minutes.Value.ToString("N"));
+            link.TooltipText = HearingLine(vote);
+        }
         var shortfall = display.MinimumParticipants - outcome.Participants;
         if (shortfall > 0) OverviewLabel(result, BiographyText($"Short of the plan by {shortfall}.", $"До плана не хватило: {shortfall}."), 17, Burgundy);
         if (outcome.OrganizerParticipants.Count > 0)

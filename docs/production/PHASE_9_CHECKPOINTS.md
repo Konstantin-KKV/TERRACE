@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `103568e931e0a88cb6a7b5f0f371d9fffa15adce`
+Through `1f2d8fd30c248ed4d56564f3f406de4b129797db`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 110 commits and 602 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 112 commits and 615 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -118,3 +118,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `3e46e53688fc3956b1629b7874f71ffe556d457a` | Verify two private Mac builds against the same fresh campaign |
 | `1e0e47574cf71a3f2fb7652cdb0167d65b2ee6b6` | Trace stamped journeys to their own fares and count a shared pass once |
 | `103568e931e0a88cb6a7b5f0f371d9fffa15adce` | Count dated group visits by fixture and open the correct archived trip and receipt |
+| `4a8cbfeb7aeeb099210d17a0f9e6f2d0538a59e6` | Share native spacing across campaign pages and verify resolved layout at both scales |
+| `1f2d8fd30c248ed4d56564f3f406de4b129797db` | Guard entered expense amounts against evaluation, repeated activation and payer changes |

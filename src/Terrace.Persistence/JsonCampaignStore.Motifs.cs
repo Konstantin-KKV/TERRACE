@@ -7,6 +7,9 @@ public sealed partial class JsonCampaignStore
     private static void RestoreMotifReviews(WorldState world,CampaignSnapshot snapshot)
     {
         var list=snapshot.MotifReviews;
+        var credited = list?.Any(m => m?.Reprint != null) == true;
+        if (credited ? snapshot.FormatVersion < ReprintVersion : snapshot.FormatVersion == ReprintVersion)
+            throw new InvalidDataException("A repeated print needs both earlier performances.");
         var receipts=world.History.Where(h=>h.Type==MotifReview.Evidence).ToArray();
         if ((list?.Count??0)!=receipts.Length || (receipts.Length>0
                 ? snapshot.FormatVersion<MotifVersion : snapshot.FormatVersion==MotifVersion))
@@ -42,6 +45,15 @@ public sealed partial class JsonCampaignStore
                 r.Voices.Select(v=>v.Voter).Distinct().Count()!=r.Voices.Length ||
                 !r.Voices.SequenceEqual(r.Voices.OrderBy(v=>v.Voter.Value)))
                 throw new InvalidDataException("Invalid motif review or panel.");
+            if (r.Reprint is { } credit)
+            {
+                if (credit.Returning is not { Length: > 0 } ||
+                    credit.Returning.Any(id => !r.Voices.Any(v => v.Voter == id && v.Position == MotifPosition.Back)) ||
+                    ReprintExperience.From(world, r, marks, credit.Returning.ToHashSet()) is not { } actual ||
+                    actual.Earlier != credit.Earlier || actual.Explained != credit.Explained ||
+                    !actual.Returning.SequenceEqual(credit.Returning))
+                    throw new InvalidDataException("A returning carrier or the earlier programme cannot be verified.");
+            }
             if (r.Voices.Length>0)
             {
                 var total=r.Voices.Sum(v=>(long)v.Weight);
