@@ -15,6 +15,38 @@ public partial class MainScene
     private OrganizationId? _registerOwner;
     private bool _registerOpen;
 
+    private async void OpenTravelOffice()
+    {
+        CloseReading();
+        _organizationRegister.Folded = false;
+        SelectRegisterPage(1);
+        // Review the current duty without putting Enter on an appointment.
+        var target = _registerSheet.FindChild("office-candidates",true,false) as Control ??
+            _registerSheet.FindChild("office-contact",true,false) as Control ??
+            _registerSheet.FindChild("office-mandate",true,false) as Control;
+        if (target is null) return;
+        target.FocusMode = Control.FocusModeEnum.All;
+        target.GrabFocus();
+        // The register is measured after the ballot page releases its space.
+        // Leave the reader alone if they already chose a different control.
+        for (var frame=0; frame<3; frame++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(target) || !target.HasFocus() || !target.IsVisibleInTree()) return;
+        }
+        _campaignScroll.ScrollVertical += Mathf.RoundToInt(target.GlobalPosition.Y-_campaignScroll.GlobalPosition.Y)-64;
+    }
+
+    private readonly List<Button> _registerTabs = new();
+
+    private void SelectRegisterPage(int page)
+    {
+        _registerPage = page;
+        for (var index = 0; index < _registerTabs.Count; index++)
+            _registerTabs[index].SetPressedNoSignal(index == page);
+        RefreshOrganizationRegister();
+    }
+
     private void BuildOrganizationRegister(VBoxContainer room)
     {
         _organizationRegister = new FoldableContainer
@@ -28,20 +60,15 @@ public partial class MainScene
         var tabs = new HFlowContainer();
         leaf.AddChild(tabs);
         var labels = new[] { BiographyText("Identity", "Устав"), BiographyText("Membership", "Состав"), BiographyText("Inventory", "Опись") };
-        var actions = new List<Button>();
+        _registerTabs.Clear();
         for (var index = 0; index < labels.Length; index++)
         {
             var page = index;
-            var tab = AddButton(tabs, labels[page], () =>
-            {
-                _registerPage = page;
-                for (var position = 0; position < actions.Count; position++) actions[position].SetPressedNoSignal(position == page);
-                RefreshOrganizationRegister();
-            });
+            var tab = AddButton(tabs, labels[page], () => SelectRegisterPage(page));
             tab.Name = $"group-register-page-{index}";
             tab.ToggleMode = true;
             tab.SetPressedNoSignal(page == _registerPage);
-            actions.Add(tab);
+            _registerTabs.Add(tab);
         }
         _registerSheet = DocumentSurface(leaf, "material_paper", new Color("e9e2d2"), 1f, 20, 15);
         _registerSheet.Name = "group-register-sheet";

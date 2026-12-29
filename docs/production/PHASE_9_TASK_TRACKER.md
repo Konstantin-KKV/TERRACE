@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-168 Planned · 52 Implemented-Unverified · 25 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+165 Planned · 54 Implemented-Unverified · 26 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -87,14 +87,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
 | P9-D04.05 | Late career | D01 | Planned | evidence/P9-D04.05/ |
 | P9-D05 | Career comparison | D02 D03 D04 | Planned | evidence/P9-D05/ |
-| P9-D10.01 | Mandate handover | D02 | Planned | evidence/P9-D10.01/ |
+| P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · A chair can no longer double as their own travel delegate. Keep other duties and negotiated handovers open. |
 | P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
 | P9-D10.04 | Recruitment and chapters | D02 | Planned | evidence/P9-D10.04/ |
 | P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
 | P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
 | P9-D10.07 | Cultural work | D02 | Planned | evidence/P9-D10.07/ |
-| P9-D10.08 | Collective scenarios | D02 | Planned | evidence/P9-D10.08/ |
+| P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
 | P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |
 | P9-E01.02 | Lesson and recovery | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Skip, restart, interruption during undo, resume, edit, transfer and payment isolation passed. Read-only and blank guidance checks remain. |
 | P9-E01.03 | Bounded editor modes | B02 | Planned | evidence/P9-E01.03/ |
@@ -213,7 +213,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
 | P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |
 | P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
-| P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
+| P9-S04 | Council change | D10 | Verified-Scenario | [Proof](../qa/PHASE_9_CHAIR.md) · Nine-member ballot changes leader and returns conflicting duty. Actual reassignment, rail settlement, receipts, cash, possessions and archive survive reload. |
 | P9-S05 | Relationship | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Private earned return, alternate host, decline, missed week, shared work source and save recovery in both languages. |
 | P9-S06 | City | D03 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Notice board, agenda, restricted exhibition, open court, print table, separate fee and class, accept or leave, back to daily plan and reload. |
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |

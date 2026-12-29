@@ -695,6 +695,10 @@ public sealed partial class CampaignSimulator
         var appointment = RecordOrganizationEvent(organization, "LeadershipSuccession",
             description ?? $"{character.Name} succeeded to leadership of {organization.Name}.",
             new[] { characterId.Value, organization.Id.Value }, new[] { characterId });
+        // A chair cannot also be the extra desk on a paid journey. Close only
+        // their own assignment, through the same audited return as a recall.
+        if (ReturnsTravelList(organization.Id,characterId))
+            SetTravelDelegate(organization.Id,null);
         SupersedePendingOfficeEvents(organization, appointment);
         return appointment;
     }

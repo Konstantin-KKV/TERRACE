@@ -57,6 +57,83 @@ public sealed class SeasonOfficeTests
     }
 
     [Fact]
+    public void Electing_the_travel_delegate_returns_the_paid_list_to_council()
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        foreach (var fixture in sim.UpcomingMatchdays(id).ToArray()) Visit(world, sim, fixture);
+        sim.AdvanceTo(new DateOnly(2028, 7, 1));
+        var group = world.Organizations[id];
+        var away = sim.UpcomingMatchdays(id).First(f => f.AwayClubId == group.ClubId);
+        var paid = sim.ConfirmMatchdayPlan(id,away.Id,MatchdayPlanCatalog.AwayRail);
+        foreach (var member in group.Members.Where(m=>m.Value == MembershipStatus.RegularMember).ToArray())
+            sim.ChangeMembershipStatus(id,member.Key,MembershipStatus.ActiveMember);
+        var names = sim.AvailableDelegates(id).Take(2).ToArray();
+        Assert.Equal(2,names.Length);
+        // Use the ordinary ballot to find which of the two would take office.
+        var trial = CampaignSimulator.ForLivePilot(Reload(world));
+        trial.CallLeadershipReview(id);
+        var winner = trial.HoldLeadershipVote(id,names).Outcome!.LeaderId;
+        // A different delegate keeps the duty. A same-day cancellation is
+        // earlier than the vote. A replacement order after it is not inherited.
+        var control = Reload(world);
+        var other = CampaignSimulator.ForLivePilot(control);
+        var alternate = names.Single(n=>n!=winner);
+        other.SetTravelDelegate(id,alternate);
+        other.CancelAwayTravel(id,away.Id);
+        other.CallLeadershipReview(id);
+        var second = other.HoldLeadershipVote(id,names);
+        Assert.Equal(winner,second.Outcome!.LeaderId);
+        Assert.Equal(alternate,other.TravelDelegate(id));
+        Assert.Null(other.ReadAwayHandover(second.Id));
+        var later = other.UpcomingMatchdays(id).First(f=>f.AwayClubId==group.ClubId && f.Date>away.Date);
+        other.ConfirmMatchdayPlan(id,later.Id,MatchdayPlanCatalog.AwayRail);
+        Assert.Null(CampaignSimulator.ForLivePilot(Reload(control)).ReadAwayHandover(second.Id));
+        sim.SetTravelDelegate(id,winner);
+        sim.CallLeadershipReview(id);
+        var cash = world.Organizations[id].Cash;
+        var entries = world.Transactions.ToArray();
+        if (Environment.GetEnvironmentVariable("TERRACE_QA_CHAIR_OUT") is {Length:>0} folder)
+        {
+            var path = Path.Join(folder,"paid.json");
+            Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder) && !File.Exists(path));
+            new JsonCampaignStore().Save(world,path,compress:false);
+            using var slate = new StreamWriter(File.Open(Path.Join(folder,"slate.txt"),FileMode.CreateNew));
+            slate.WriteLine(string.Join(",",names.Select(n=>n.Value.ToString("N"))));
+        }
+        var vote = sim.HoldLeadershipVote(id,names);
+        Assert.Equal(winner,vote.Outcome!.LeaderId);
+        Assert.NotNull(vote.Outcome.SuccessionHistoryId);
+        Assert.Null(sim.TravelDelegate(id));
+        Assert.Equal(cash,world.Organizations[id].Cash);
+        Assert.Equal(entries,world.Transactions);
+        Assert.Equal(paid,sim.MatchdayPlanFor(id,away.Id));
+        var after = Reload(world);
+        var play = CampaignSimulator.ForLivePilot(after);
+        Assert.Null(play.TravelDelegate(id));
+        var transfer = play.ReadAwayHandover(vote.Id)!;
+        Assert.Equal(group.LeaderId,transfer.Previous);
+        Assert.Equal(winner,transfer.Leader);
+        var order = Assert.Single(transfer.Paid);
+        Assert.Equal(paid.ConfirmationHistoryId,order.Receipt);
+        Assert.Equal(paid.Cost,order.Cost);
+        Assert.Equal(away.Id,order.Fixture);
+        Assert.Equal(SeasonOffice.Withdrawn,after.History.Single(h=>h.Id==transfer.ReturnedList).Type);
+        Assert.DoesNotContain(winner,play.AvailableDelegates(id));
+        var next = play.AvailableDelegates(id).First();
+        play.SetTravelDelegate(id,next);
+        Assert.Equal(next,play.TravelDelegate(id));
+        play.AdvanceTo(away.Date);
+        var closed = Reload(after);
+        Assert.Equal(paid.TransactionId,closed.MatchdayPlans.Single(p=>p.Id==paid.Id).TransactionId);
+        Assert.NotNull(closed.MatchdayPlans.Single(p=>p.Id==paid.Id).Outcome);
+        var reread = CampaignSimulator.ForLivePilot(closed).ReadAwayHandover(vote.Id)!;
+        Assert.Equal(order,Assert.Single(reread.Paid));
+        Assert.Equal(transfer.ReturnedList,reread.ReturnedList);
+    }
+
+    [Fact]
     public void Volunteer_needs_real_work_and_a_seat_and_cannot_sign_twice()
     {
         var world = FirstSeason();

@@ -1154,6 +1154,33 @@ public partial class MainScene
             Source(choice.OpenedHistoryId,"opened","Opening","Открытие");
             Source(result.HistoryId,"minutes","Minutes","Протокол");
             if (result.SuccessionHistoryId is {} transfer) Source(transfer,"handover","Handover","Передача полномочий");
+            if (_simulator.ReadAwayHandover(choice.Id) is {} terms)
+            {
+                var chair = terms.Previous is {} prior
+                    ? CharacterName(prior)+" → "+CharacterName(terms.Leader)
+                    : CharacterName(terms.Leader);
+                if (terms.ReturnedList.HasValue)
+                    chair+=BiographyText(" · the council took back the away list"," · список выезда вернулся совету");
+                if (terms.Paid.Count>0)
+                    chair+=BiographyText(" · paid away bookings "," · оплаченные выезды ")+terms.Paid.Count+
+                        "   /   "+Money(terms.Paid.Sum(p=>p.Cost));
+                OverviewLabel(spread,chair,18,Ink).Name="election-commitments";
+                var orders=new HFlowContainer();
+                spread.AddChild(orders);
+                foreach (var booking in terms.Paid)
+                {
+                    var game=_world.Fixtures.FirstOrDefault(f=>f.Id==booking.Fixture);
+                    var title=BiographyText("Paid","Оплачено")+" "+Money(booking.Cost);
+                    if (game!=null) title+=" · "+MatchDate(game.Date);
+                    var payment=RoomLink(orders,title,()=>OpenArchiveRecord(booking.Receipt));
+                    payment.Name="election-paid-"+booking.Fixture.Value.ToString("N");
+                }
+                if (terms.ReturnedList is {} filed)
+                    Source(filed,"return","List returned","Возврат списка");
+                if (_world.Career == null && group.Members.Count >= 4)
+                    RoomLink(orders,BiographyText("Who has the list today","У кого список сегодня"),OpenTravelOffice)
+                        .Name="election-review-list";
+            }
         }
         binder.ItemSelected+=index=>ShowCount((int)index);
         ShowCount(0);
@@ -1332,6 +1359,11 @@ public partial class MainScene
                 "После двух общих смен · доверие к коллеге может решить исход близкого голосования.")+
                 "\n"+string.Join("\n",vote.Letters.Select(LetterText));
         _votePreview.SetMeta("letters",vote.Letters.Count);
+        if (vote.UnavailableReason==null && _simulator.TravelDelegate(organization.Id) is {} agent &&
+            CurrentBallot().Contains(agent) && _simulator.ReturnsTravelList(organization.Id,agent))
+            _votePreview.Text+="\n"+BiographyText(
+                $"If {CharacterName(agent)} takes office, the away list returns to council. Paid bookings stand.",
+                $"Если победит {CharacterName(agent)}, список выезда вернётся совету. Бронь останется в силе.");
         if (vote.UnavailableReason == null && _simulator.OpenDispute(organization.Id) == null &&
             CurrentBallot().Any(id => _simulator.PublicDifference(organization.Id, id)))
             _votePreview.Text += "\n" + BiographyText(

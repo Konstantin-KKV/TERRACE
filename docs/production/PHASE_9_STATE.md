@@ -153,3 +153,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Court and weekly decisions after 7fed450d
 
 [Personal reservations and S14](../qa/PHASE_9_COURT_CLOCK.md) passed 436 simulation, 70 focused storage checks and 18 native sessions. Paid participation, cancellation and an unfunded miss produced different work weeks. The [recovery register](PHASE_9_RECOVERY_POINTS.md) now records all 3,270 clean-clone tests at d3657e2f. Next check an elected coordinator against already paid journeys and restricted council records.
+
+## Ballot and inherited duty after 7a154334
+
+[Chair and travel coordinator](../qa/PHASE_9_CHAIR.md) includes the failing active-duty case, fund and archive controls, 436 simulation checks, 115 focused persistence checks and nine final native sessions. Next test the same saved profile across installations with one specific illustration absent.
