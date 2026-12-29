@@ -1131,6 +1131,20 @@ public partial class MainScene
                 string Show(string[] values)=>values.Length==0?BiographyText("Unspecified","Не указано"):string.Join(", ",values);
                 OverviewLabel(note,BiographyText("Citizenships · ","Гражданства · ")+Show(leaf.Citizenships),18,Ink).Name="filed-citizenships";
                 CitizenshipLines(note,"filed-official",disclosure.Day,leaf.Citizenships);
+                if (_simulator.EarlierCitizenships(disclosure) is { } amendment)
+                {
+                    void Changes(string key, string en, string ru, IEnumerable<string> terms)
+                    {
+                        var words = string.Join(", ", terms);
+                        if (words.Length > 0) OverviewLabel(note, BiographyText(en, ru) + " · " + words, 17, Ink).Name = key;
+                    }
+                    Changes("filed-added", "Added to my record", "Добавлено в запись", amendment.Added);
+                    Changes("filed-removed", "Removed from my record", "Убрано из записи", amendment.Removed);
+                    Changes("filed-renamed", "Wording", "Написание",
+                        amendment.Spelling.Select(s => s.Before + " → " + s.After));
+                    SeasonLink(links, BiographyText("Earlier record · ", "Прежняя запись · ") +
+                        amendment.Filed.ToString("dd.MM.yyyy"), "filed-prior", () => OpenLifeSource(amendment.Previous));
+                }
                 OverviewLabel(note,BiographyText("Ancestry · ","Происхождение · ")+Show(leaf.Ancestries),18,Ink).Name="filed-ancestry";
             }
             if (disclosure.Description is { } details)

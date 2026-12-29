@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-54 Planned · 133 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+51 Planned · 136 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -145,9 +145,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E21.05 | Travel and exchange cases | D10 E20 | Planned | evidence/P9-E21.05/ |
 | P9-F01.01 | Readiness census | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · P8 002–028 and regional partials mapped. 401 groups, 388 clubs, 16 standalone campaigns, 32 restored five-year paths. Native season-end, wider roles, art, review and other formats remain. |
 | P9-F01.02 | Pilot priorities | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · Local discovery for 40 group interviews and 15 editorial registers. Retain the 346 gaps. Two linked starts followed through a paid cultural event and reload. Regional gameplay breadth remains. |
-| P9-F01.03 | Independent identities | A03 | Planned | evidence/P9-F01.03/ |
-| P9-F01.04 | Flag history | A03 | Planned | evidence/P9-F01.04/ |
-| P9-F01.05 | Sensitive artwork | A03 | Planned | evidence/P9-F01.05/ |
+| P9-F01.03 | Independent identities | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_COUNTRY_LABELS.md) · The holder controls each label and disclosure. Compare successive private records by country, explicit wording and date with no inference across pauses. Wider migration, affiliations and changing boundaries remain. |
+| P9-F01.04 | Flag history | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_COUNTRY_LABELS.md) · Repeated local names no longer duplicate a national image. Current 2028 plate and original 2026 source differ correctly in both languages and text mode. Broader coverage remains. |
+| P9-F01.05 | Sensitive artwork | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_COUNTRY_LABELS.md) · Existing scoped registry and separate distribution hold in RIGHTS. Current and historic thumbnails independently checked in neutral mode. Full sensitive-content review still external. |
 | P9-F01.06 | Plural perspectives | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_STAND_BALLOT.md) · One participant can disagree in the same fictional Belarusian movement, decline or abstain. A signed 2–2 preserves the pause while an unsigned 2–1 starts recovery. Wider contexts and review remain. |
 | P9-F01.07 | Playable local distinctions | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOLD.md) · Local travel, lead time and mandate. Three purchases, a hold with grounded alternative and return after two meetings. Regional economic and cultural breadth open. |
 | P9-F02.01 | Dated policies | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic pilot case and inquiry sources, paired choices, multiple dates, save replay. Other institutions still need separate proofs. |

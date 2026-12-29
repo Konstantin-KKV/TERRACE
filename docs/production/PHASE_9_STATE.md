@@ -503,3 +503,7 @@ Studio374 exposed missing guidance on two direct routes. Corrected both and repl
 ## One hearing after f45fde89
 
 A participating member can now sign a group-only answer in the personal week. The council minute and private diary trace the same source. Optional v319, older unsigned campaigns retain their prior format. Independent Wednesday and council-mode comparisons confirmed the different outcomes. All 501 simulation and 155 selected persistence tests passed. Eight 125% RU/EN native runs in studio382 with 24 captures. See [the ballot](../qa/PHASE_9_STAND_BALLOT.md). The source index covers the previous 124 commits. Continue with citizenship labels and dated archive evidence.
+
+## Civic aliases after 89b4daf8
+
+Two country prints for a single declared country reproduced in studio383. A consent warning now accompanies spelling changes and the private diary compares consecutive opt-in entries. The old text and plate remain independent of today's. Passed 501 simulation, 120 selected persistence tests, then three filing repeats and eight RU/EN native runs with 26 images, including text preference across reload. See [country labels](../qa/PHASE_9_COUNTRY_LABELS.md). Continue with source-linked council decisions in both yearbooks.
