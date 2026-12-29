@@ -881,6 +881,7 @@ public partial class MainScene
         var archive = _bannerActions = new HFlowContainer { Visible = false };
         register.AddChild(archive);
         _bannerPicker = CultureSelect(archive, WorkshopUi("banner"));
+        _bannerPicker.Name = "banner-picker";
         _bannerFixture = CultureSelect(archive, WorkshopUi("fixture"));
         _bannerPicker.ItemSelected += _ => ShowBanner();
         _bannerFixture.ItemSelected += _ => ShowBanner();
@@ -903,6 +904,7 @@ public partial class MainScene
         });
         _bannerMatchdayLink.Name = "banner-open-booking";
         _bannerRecord = CultureLabel(register);
+        _bannerRecord.Name = "banner-original";
     }
 
     private void RefreshTerraceCulture()
@@ -1307,9 +1309,16 @@ public partial class MainScene
                 var repaired = banner.Restorations.FirstOrDefault(item => item.HistoryId == entry.HistoryId);
                 var note = repaired is null ? WorkshopTrail(banner,entry) : WorkshopUi("banner-repair-record", repaired.PreviousCondition,
                     repaired.RestoredCondition, Money(repaired.Cost));
+                if (repaired?.Lining!=null) note += BiographyText(" · exhibition lining"," · подкладка с выставки");
                 return $"{MatchDate(entry.On)} · {note}";
             }));
         var restoration = _simulator.PreviewBannerRestoration(organization.Id, bannerId);
+        if (restoration.Lining!=null)
+        {
+            var price = Money(RepairLining.Price(banner.Cost,banner.Condition))+" → "+Money(restoration.Cost);
+            _bannerRecord.Text = BiographyText($"Exhibition lining · repair before the next display {price}",
+                $"Подкладка с выставки · ремонт до следующего показа {price}")+"\n"+_bannerRecord.Text;
+        }
         _restoreBanner.Visible = restoration.Block != BannerRestorationBlock.Intact && banner.Status == BannerStatus.Active;
         _restoreBanner.Text = restoration.Cost > 0 ? WorkshopUi("restore-banner", Money(restoration.Cost)) : WorkshopUi("restore-banner-label");
         SetAvailability(_restoreBanner, restoration.Block is { } block ? WorkshopUi($"banner-restore-block-{block}") : null);

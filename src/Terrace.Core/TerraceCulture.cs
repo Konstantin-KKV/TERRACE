@@ -438,7 +438,7 @@ public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Ret
 
 /// <summary>One line of a banner's own record: what happened to the object, when, and the historical record that says so.</summary>
 public sealed record BannerProvenanceEntry(DateOnly On, BannerProvenanceKind Kind, string Note, EventId HistoryId);
-public sealed record BannerRestoration(DateOnly On, int PreviousCondition, int RestoredCondition, decimal Cost, Guid TransactionId, EventId HistoryId)
+public sealed partial record BannerRestoration(DateOnly On, int PreviousCondition, int RestoredCondition, decimal Cost, Guid TransactionId, EventId HistoryId)
 {
     public const string LedgerCategory = "Banner restoration";
     public const string HistoryType = "BannerRestored";

@@ -1399,6 +1399,7 @@ public partial class MainScene
         "BannerDisplayed" => BiographyText("Banner displayed", "Баннер поднят на матче"),
         "BannerNotDisplayed" => BiographyText("Banner not displayed", "Баннер не подняли"),
         "BannerRetired" => BiographyText("Banner retired", "Баннер выведен из обращения"),
+        RepairLining.Evidence => BiographyText("Exhibition work","Работа на выставке"),
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         FanzineCatalog.DistributionHistory => FanzineCopy("Fanzine circulation", "Раздача фанзина"),
@@ -1487,6 +1488,15 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type==RepairLining.Evidence && _world.History.Find(h=>h.Id==entry.Id) is { } label &&
+            RepairLining.Read(label) is { } lining && _simulator.GetBanner(lining.Item) is { } fabric &&
+            _simulator.ExhibitionWorkOf(fabric,lining.Exhibition) is { } cut)
+        {
+            var cost = $"{Money(cut.Price)} → {Money(RepairLining.WithLining(cut.Price))}";
+            return BiographyText(
+                $"A volunteer cut a lining for {fabric.Name} at {cut.Condition}/100. Repair after closing, before the next stand display · {cost}.",
+                $"На выставке раскроили подкладку для «{fabric.Name}» при состоянии {cut.Condition}/100. Ремонт после закрытия до следующего показа · {cost}.");
+        }
         if (entry.Type == ClubMaterials.Settled && StandRecord(GetSelectedOrganization().Id, entry.Id) is { } covered)
             return MaterialsProof(covered);
         if (entry.Type is CharterMotion.Adopted or CharterMotion.Declined or CharterMotion.Lapsed or CharterMotion.Applied &&

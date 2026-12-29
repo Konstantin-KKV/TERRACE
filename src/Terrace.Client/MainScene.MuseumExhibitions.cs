@@ -227,13 +227,13 @@ public partial class MainScene
             stamp.AddThemeFontOverride("font", _figureFont);
             stamp.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             if (receipts?.GetValueOrDefault(id) is { } record)
-                AddExhibitReceipt(label,item,record);
+                AddExhibitReceipt(label,item,record,shown.Id);
         }
         _exhibitionObjects.Visible = false;
         _exhibitionLabels.AccessibilityDescription = _exhibitionObjects.Text;
     }
 
-    private void AddExhibitReceipt(VBoxContainer card, MuseumEntry item, ExhibitRecord record)
+    private void AddExhibitReceipt(VBoxContainer card, MuseumEntry item, ExhibitRecord record, EventId show)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
         var state = record.Condition is { } grade
@@ -254,6 +254,17 @@ public partial class MainScene
             link.SetMeta("source",source.Value.ToString("N"));
             link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        if (item.Banner is { } original && _simulator.ExhibitionWorkOf(original,show) is { } work)
+        {
+            var amount = Money(work.Bill?.Cost ?? RepairLining.WithLining(work.Price));
+            var status = work.Bill is { } bill
+                ? T($"Repaired {MatchDate(bill.On)} · paid {amount}",$"Ремонт {MatchDate(bill.On)} · оплачено {amount}")
+                : work.Fits ? T($"Repair before the next display · {Money(work.Price)} → {amount}",
+                    $"Ремонт до следующего показа · {Money(work.Price)} → {amount}")
+                : T("The lining no longer fits.","Подкладка уже не подходит.");
+            OverviewLabel(card,status,17,Burgundy).Name = $"exhibition-bench-{item.Id:N}";
+            Source(work.Source,"lining",T("Lining cut here","Раскрой на выставке"));
         }
         Source(record.Acquisition,"origin",T("Accession record","Как поступил в музей"));
         if (record.PreviousUse is { } match) Source(match,"use",T("Last display before opening","Последний показ до выставки"));

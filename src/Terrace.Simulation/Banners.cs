@@ -10,7 +10,10 @@ public sealed record BannerStorageQuote(int Used,int Capacity)
 }
 
 public enum BannerRestorationBlock { ForeignOwner, Retired, Booked, Intact, Cash, Exhibition }
-public sealed record BannerRestorationQuote(decimal Cost, BannerRestorationBlock? Block);
+public sealed record BannerRestorationQuote(decimal Cost, BannerRestorationBlock? Block)
+{
+    public EventId? Lining { get; init; }
+}
 
 /// <summary>What the player chooses when a banner is made.</summary>
 public sealed record BannerSpecification(
@@ -287,9 +290,11 @@ public sealed partial class CampaignSimulator
             return new BannerRestorationQuote(0, BannerRestorationBlock.Exhibition);
         // Two units of bench time plus the worn share of this particular cloth.
         // Price only a new repair. Historic invoices retain their actual debits.
-        var patch = decimal.Ceiling(banner.Cost * (100 - banner.Condition) / 100m);
-        var cost = Math.Min(2m + patch, Math.Max(1m,decimal.Floor(banner.Cost * .85m)));
-        return new BannerRestorationQuote(cost, organization.Cash < cost ? BannerRestorationBlock.Cash : null);
+        var lining = ReadyLining(banner);
+        var cost = RepairLining.Price(banner.Cost,banner.Condition);
+        if (lining != null) cost = RepairLining.WithLining(cost);
+        return new BannerRestorationQuote(cost, organization.Cash < cost ? BannerRestorationBlock.Cash : null)
+            { Lining = lining };
     }
 
     public BannerArtifact RestoreBanner(OrganizationId organizationId, BannerId bannerId)
@@ -302,13 +307,15 @@ public sealed partial class CampaignSimulator
         var date = _world.CurrentDate;
         var paymentId = _world.NextDeterministicGuid();
         var note = FormattableString.Invariant($"{group.Name} restored {banner.Name} from {banner.Condition} to 100 for {quote.Cost:0.00} units.");
+        Guid[] links = [banner.Id.Value, group.Id.Value, paymentId];
         var history = RecordInternal(group, BannerRestoration.HistoryType, note, null,
-            banner.Id.Value, group.Id.Value, paymentId);
+            quote.Lining is { } prep ? [..links,prep.Value] : links);
         var payment = new FinancialTransaction(paymentId, date, -quote.Cost, group.Id.Value.ToString(),
             banner.Name, BannerRestoration.LedgerCategory);
         _world.Transactions.Add(payment);
         _world.Organizations[group.Id] = group with { Cash = group.Cash - quote.Cost };
-        var restoration = new BannerRestoration(date, banner.Condition, 100, quote.Cost, payment.Id, history.Id);
+        var restoration = new BannerRestoration(date, banner.Condition, 100, quote.Cost, payment.Id, history.Id)
+            { Lining = quote.Lining };
         return ReplaceBanner(banner with
         {
             Condition = restoration.RestoredCondition,

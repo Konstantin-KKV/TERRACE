@@ -93,7 +93,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_APPLICATION.md) · Retains the SENIORS and LATER_VOLUNTEER scenarios. Tested intake, contribution conflicts, private opinions, two-sided invitations and a later apprentice. Remaining chapter, reunification and reversal cases require separate evidence. |
 | P9-D10.05 | Finite workload | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_DELEGATION.md) · Scoped to paid trip coordination, prior calls and concurrent community work. Two seeds, 40 matched horizon states, 78 paired shift forks, reload and bilingual handover. |
 | P9-D10.06 | Commemoration | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · First stamped party match, last joint game, grounds, scores, contact and private chronology. Historical premises, custody and conflicting testimony still need separate coverage. |
-| P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
+| P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LININGS.md) · An active member can help the museum, cut one lining or leave. Dated hours, health, domestic constraints and a single group invoice. See EVENING for invitations. Other cultural forms and exchange remain open. |
 | P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
 | P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |
 | P9-E01.02 | Lesson and recovery | B02 | Verified-Scenario | [Proof](../qa/PHASE_9_CUT_HELP.md) · RU and EN lesson through skip, interruption, recovery, blank instruction, read-only stand and transfer. Preserved campaign and older-order payment. |
@@ -182,7 +182,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
 | P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
 | P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
-| P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_HANGINGS.md) · Dated labels, source links, item and place search, protected bookings, compatible old slots. See PRINT_FILING for loans. Wider search, cultural visits and audience outcomes remain open. |
+| P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_LININGS.md) · See HANGINGS and PRINT_FILING for labels, origin, wear and loans. A real exhibition visit can cut a lining, lowering the next repair for one displayed cloth. Broader search and audience outcomes pending. |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
 | P9-G01.05 | Passport | E11 E21 | Planned | evidence/P9-G01.05/ |
 | P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |

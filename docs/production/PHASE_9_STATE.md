@@ -419,3 +419,7 @@ Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actua
 ## Exhibition custody after 6cb0e302
 
 Recorded the old conflicting cloth assignments before changing either entry point. New bookings and repairs respect the case, while the original save still resolves. PHASE_9_HANGINGS records the two same-day openings, dated ticket wear and 21 native routes. Build, 453 simulation and 213 selected persistence tests passed. Next connect actual exhibition volunteers to a specific item's restoration.
+
+## Exhibition work after ed07a5b3
+
+Format 317 only after an actual cut. One invitation connects a personal shift, the condition of an original, group evidence and a single reduced invoice. An ordinary visit or a later stand display does not earn that price. The 19 July family branch changes which work is possible. PHASE_9_LININGS covers the warning-free build, 453 simulation and 495 selected persistence tests, six focused cases and 12 native runs. Next reconcile actual journeys, linked debits and visited grounds on the private passport.

@@ -345,7 +345,8 @@ public sealed partial class JsonCampaignStore
     internal const int TravelShiftVersion = 314;
     internal const int CarriedPrintVersion = 315;
     internal const int MovedReviewVersion = 316;
-    public const int CurrentFormatVersion = MovedReviewVersion;
+    internal const int LiningVersion = 317;
+    public const int CurrentFormatVersion = LiningVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -362,6 +363,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(h=>h.Type==RepairLining.Evidence)) return LiningVersion;
         if (world.StandDebates.Any(d => d.Entries.Any(e => e.Reply == StandReply.MoveReview))) return MovedReviewVersion;
         if (world.SectionPrints.Any(p => p.Carry != null)) return CarriedPrintVersion;
         if (world.History.Exists(h => h.Type == SeasonOffice.OnShift)) return TravelShiftVersion;
@@ -1222,6 +1224,7 @@ public sealed partial class JsonCampaignStore
         ValidateCareerDuties(snapshot, world);
         ValidateGuestConversations(world);
         ValidateCityVisits(world,snapshot.FormatVersion);
+        ValidateLinings(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         ValidateConsignments(snapshot.FormatVersion,world);

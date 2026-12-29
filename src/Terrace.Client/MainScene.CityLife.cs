@@ -52,6 +52,9 @@ public partial class MainScene
     private string CityReplyText(CityVisit visit,HistoricalEvent reply)
     {
         if (reply.Type == CityVisit.Declined) return BiographyText("You left after the meeting.","Вы ушли после встречи.");
+        if (visit.Activity==CityActivity.Exhibition && _simulator.ClothWorkedAt(visit) is { } cloth)
+            return BiographyText($"You cut a lining for {cloth.Name}. The group can use it after the show, before the next display.",
+                $"Вы раскроили подкладку для «{cloth.Name}». Её можно вшить после выставки до следующего показа на трибуне.");
         return visit.Activity switch
         {
             CityActivity.SupportersPub => BiographyText("You helped check the quiz answers against old programmes.",
@@ -456,6 +459,27 @@ public partial class MainScene
         SeasonLink(choices,BiographyText("Leave","Уйти"),"city-leave",() => Reply(false));
         if (blocked != null) OverviewLabel(desk,blocked,18,Burgundy);
         if (interview!=null) InterviewChoices(desk,interview,blocked);
+        if (visit.Activity!=CityActivity.Exhibition || blocked!=null) return;
+        var tasks = _simulator.ExhibitionTasks();
+        if (tasks.Count==0) return;
+        agree.Text = BiographyText("Fit the mounts","Закрепить экспонаты")+"   /   "+terms;
+        OverviewLabel(desk,BiographyText(
+            "Or spend the same shift cutting one lining. The group pays less for repairs after the show if it mends the cloth before the next match display.",
+            "За эту же смену можно раскроить одну подкладку. Ремонт обойдётся группе дешевле, если вшить её после выставки до следующего показа на трибуне."),18,Ink);
+        foreach (var task in tasks)
+        {
+            var cloth = _simulator.GetBanner(task.Work.Item);
+            var cost = $"{Money(task.Price)} → {Money(task.After)}";
+            var caption = BiographyText($"Cut lining · {cloth.Name} · {task.Condition}/100 · repair {cost}",
+                $"Раскроить · {cloth.Name} · {task.Condition}/100 · ремонт {cost}");
+            var beat = SeasonLink(desk,caption,$"city-line-{cloth.Id.Value:N}",()=>RunCareerAction(()=>
+            {
+                _simulator.CutExhibitionLining(task);
+                return CityReplyText(visit,_simulator.CityReply(visit));
+            },"read-city-life"));
+            beat.AccessibilityDescription = terms;
+            beat.TooltipText = terms;
+        }
     }
 
     private void ReadLocalMeeting(CityVisit visit)
