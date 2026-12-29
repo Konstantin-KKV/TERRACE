@@ -11,7 +11,7 @@ public partial class MainScene
 
     internal void ResumeCheckpoint(int copy)
     {
-        if (!_launchResume || copy is not (1 or 2)) throw new InvalidOperationException("Invalid checkpoint selection");
+        if (!_launchResume || copy is not (1 or 2 or JsonCampaignStore.FormatCopy)) throw new InvalidOperationException("Invalid checkpoint selection");
         _restoreCopy = copy;
     }
 

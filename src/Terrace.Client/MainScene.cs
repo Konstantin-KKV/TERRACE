@@ -22,7 +22,9 @@ public partial class MainScene : Control
     private Label _loadCaption;
     private enum RestoreStep { Read, Bind, Index, Journal }
     private RestoreStep _restoreStep;
-    private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning, double PrepareMs);
+    private SlotEdition _manualEdition;
+    private sealed record PreparedCampaign(WorldState World, CampaignSimulator Simulator, string ExchangeWarning, double PrepareMs,
+        SlotEdition Source);
 
     private static readonly GovernanceKind[] GovernanceChoices =
     {
@@ -2078,16 +2080,26 @@ public partial class MainScene : Control
         {
             const int compressedHistoryThreshold = 50_000;
             var compress = _world.Memories.Count + (long)_world.History.Count >= compressedHistoryThreshold;
+            var previous = _manualEdition;
             if (_study != null) CommitStudy();
             else
             {
-                _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
+                _manualEdition = _campaignStore.SaveManual(_world, path, previous, compress);
                 StartScene.RecordSlotCheck(_saveSlot, false);
                 _suspendCheckpoints = false;
                 _checkpointDate = _world.CurrentDate;
             }
-            _statusLabel.Text = Ui("saved");
+            _statusLabel.Text = previous != null && previous.Format != _manualEdition.Format
+                ? BiographyText("Saved. The previous format is available under Name & copies.",
+                    "Игра сохранена. Прошлый формат доступен в разделе «Имя и копии».")
+                : Ui("saved");
             return true;
+        }
+        catch (JsonCampaignStore.SlotChangedException)
+        {
+            _suspendCheckpoints = true;
+            _statusLabel.Text = BiographyText("The file changed outside this game. Reload before saving.",
+                "Файл изменился вне игры. Перед сохранением загрузите его заново.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -2132,7 +2144,7 @@ public partial class MainScene : Control
 
     private PreparedCampaign PrepareCampaign(string path)
     {
-        var world = _campaignStore.Load(path);
+        var world = _campaignStore.LoadForPlay(path, out var source);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         if (world.Organizations.Count == 0)
             throw new InvalidDataException("The save contains no selectable organization.");
@@ -2140,7 +2152,7 @@ public partial class MainScene : Control
             world.SelectOrganization(world.Organizations.Values.OrderBy(item => item.Name).First().Id);
         var warning = CampaignFactory.RestoreExchangeReferenceData(world);
         var simulator = CampaignSimulator.ForLivePilot(world);
-        return new PreparedCampaign(world, simulator, warning, timer.Elapsed.TotalMilliseconds);
+        return new PreparedCampaign(world, simulator, warning, timer.Elapsed.TotalMilliseconds, source);
     }
 
     private void ShowLoadingOverlay()
@@ -2274,8 +2286,8 @@ public partial class MainScene : Control
             StartScene.RecordFailedCopy(_saveSlot, _restoreCopy);
             _restoreCopy = 0;
             _suspendCheckpoints = true;
-            _statusLabel.Text = BiographyText("Could not open this autosave. Your manual save is unchanged.",
-                "Не удалось открыть автосохранение. Ручная запись сохранена.");
+            _statusLabel.Text = BiographyText("Could not open this copy. Your manual save is unchanged.",
+                "Не удалось открыть копию. Ручная запись сохранена.");
             // The startup world is temporary. Do not let a failed recovery
             // present a fresh campaign as the user's restored season.
             Callable.From(() =>
@@ -2362,12 +2374,17 @@ public partial class MainScene : Control
     private void ReportCampaignLoaded(PreparedCampaign campaign)
     {
         _checkpointDate = _world.CurrentDate;
+        _manualEdition = _study == null && _restoreCopy == 0 ? campaign.Source : null;
         if (_restoreCopy != 0)
         {
+            var formatCopy = _restoreCopy == JsonCampaignStore.FormatCopy;
             _restoreCopy = 0;
             _suspendCheckpoints = true;
             _confirmBeforeReplacingSave = true;
-            _statusLabel.Text = BiographyText("Autosave opened. Save manually to resume weekly copies.",
+            _statusLabel.Text = formatCopy ? BiographyText(
+                "Earlier format opened. Save manually to replace the current slot.",
+                "Открыта копия до смены формата. Чтобы заменить текущую запись, сохраните игру вручную.")
+                : BiographyText("Autosave opened. Save manually to resume weekly copies.",
                 "Открыта автокопия. Сохраните вручную, чтобы возобновить еженедельные копии.");
             return;
         }

@@ -14,7 +14,8 @@ public partial class StartScene
         FileAccess.FileExists(path) && FileAccess.GetModifiedTime(path) == stamp;
 
     private static bool NeedsRecovery(string path) =>
-        FailedCopy(JsonCampaignStore.CheckpointPath(path,1)) || FailedCopy(JsonCampaignStore.CheckpointPath(path,2));
+        FailedCopy(JsonCampaignStore.CheckpointPath(path,1)) || FailedCopy(JsonCampaignStore.CheckpointPath(path,2)) ||
+        FailedCopy(JsonCampaignStore.CheckpointPath(path,JsonCampaignStore.FormatCopy));
 
     private static string SlotNameKey(int slot) => "name_" + slot;
 
@@ -115,12 +116,15 @@ public partial class StartScene
             "Через семь игровых дней игра создаёт отдельную копию. При открытии копии ручная запись остаётся на месте."), 18, TerracePresentation.QuietText);
         var latest = JsonCampaignStore.LatestCheckpoint(path);
         if (latest == 0) Line(L("No autosaves yet.", "Автокопий пока нет."), 19, Stock);
-        else foreach (var copy in new[] { latest, 3 - latest })
+        var copies = latest == 0 ? new[] { JsonCampaignStore.FormatCopy }
+            : new[] { JsonCampaignStore.FormatCopy, latest, 3 - latest };
+        foreach (var copy in copies)
         {
             var checkpoint = JsonCampaignStore.CheckpointPath(path, copy);
             if (!System.IO.File.Exists(checkpoint)) continue;
             var open = Action(page, "slot-recover-" + copy,
-                copy == latest ? L("Open latest autosave", "Открыть последнюю копию")
+                copy == JsonCampaignStore.FormatCopy ? L("Open copy before the format change", "Открыть копию до смены формата")
+                : copy == latest ? L("Open latest autosave", "Открыть последнюю копию")
                                : L("Open previous autosave", "Открыть предыдущую копию"));
             var details = FailedCopy(checkpoint)
                 ? L("Could not load. Try another copy or the manual save.",

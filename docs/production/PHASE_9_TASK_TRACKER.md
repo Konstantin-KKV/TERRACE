@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-237 Planned · 4 Implemented-Unverified · 5 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+235 Planned · 4 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-A04 | Route census | A02 | Planned | evidence/P9-A04/ |
 | P9-A05 | Measurement | A02 | Planned | evidence/P9-A05/ |
 | P9-A06 | Reproducibility | A02 | Planned | evidence/P9-A06/ |
-| P9-A07 | Recovery | A02 | Planned | evidence/P9-A07/ |
+| P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
 | P9-AG | Baseline gate | A01 A02 A03 A08 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Restored full history, crosswalk and clean regression. A04–07 still open. |
 | P9-B01.01 | Reference crosscheck | AG | Planned | evidence/P9-B01.01/ |
@@ -229,7 +229,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S17 | Long horizon | F11 | Planned | evidence/P9-S17/ |
 | P9-S18 | Accessibility | B05 | Planned | evidence/P9-S18/ |
 | P9-S19 | Performance | E13 | Planned | evidence/P9-S19/ |
-| P9-S20 | Recovery | A07 | Planned | evidence/P9-S20/ |
+| P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Historical charter, cash, exact files, cancel, current record and two weekly banks on Intel Mac |
 | P9-S21 | Export | H01 | Planned | evidence/P9-S21/ |
 | P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
 | P9-R002 | P8-002 Use stable immutable entity IDs. display names, localization and affiliation can change without altering references. | F01 | Planned | Regression required · V001 · f2bef78, 419a9d6 |

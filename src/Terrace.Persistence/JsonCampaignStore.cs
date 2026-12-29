@@ -657,6 +657,9 @@ public sealed partial class JsonCampaignStore
 
     /// <summary>Large campaigns can store the same snapshot inside a gzip stream.</summary>
     public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
+        => WriteSave(world, path, writeSummary, compress, null);
+
+    private SlotEdition WriteSave(WorldState world, string path, bool writeSummary, bool compress, SlotEdition? source)
     {
         var snapshot = new CampaignSnapshot
         {
@@ -854,12 +857,22 @@ public sealed partial class JsonCampaignStore
             var stamp = writeSummary ? new FileInfo(temporary) : null;
             var length = stamp?.Length ?? 0;
             var lastWriteTicks = stamp?.LastWriteTimeUtc.Ticks ?? 0;
-            // On Windows, File.Replace succeeds when an open reader holds FileShare.Delete, whereas File.Move overwrite can fail.
-            if (OperatingSystem.IsWindows() && File.Exists(target))
+            // The staged bytes have already been flushed. Check for an intervening save
+            // before publishing. Retain the exact previous bytes on a format transition.
+            if (source != null) CheckSource(target, source);
+            if (source != null && snapshot.FormatVersion != source.Format)
+            {
+                var old = CheckpointPath(target, FormatCopy);
+                File.Replace(temporary, target, old);
+                if (source.Preview != null) TryWriteSummary(old, source.Bytes, source.Modified, source.Preview);
+            }
+            else if (OperatingSystem.IsWindows() && File.Exists(target))
                 File.Replace(temporary, target, null);
             else
                 File.Move(temporary, target, overwrite: true);
-            if (writeSummary) TryWriteSummary(world, snapshot, target, length, lastWriteTicks);
+            var preview = writeSummary ? DescribeSlot(world, snapshot.FormatVersion, includeFixture: true) : null;
+            if (preview != null) TryWriteSummary(target, length, lastWriteTicks, preview);
+            return new SlotEdition(target, length, lastWriteTicks, snapshot.FormatVersion) { Preview = preview };
         }
         catch
         {

@@ -605,6 +605,8 @@ public partial class StartScene : Control
             if (title.Length > 0) hint = title + "\n" + hint;
             if (JsonCampaignStore.HasCheckpoint(path))
                 hint += _russian ? "\nЕсть автокопия · Имя и копии" : "\nAutosave available · Name & copies";
+            if (System.IO.File.Exists(JsonCampaignStore.CheckpointPath(path, JsonCampaignStore.FormatCopy)))
+                hint += _russian ? "\nЕсть копия до смены формата · Имя и копии" : "\nEarlier format available · Name & copies";
             if (occupied && store.ReadSummary(path) is { } summary)
             {
                 if (summary.Modified) _slotPicker.SetItemText(index, caption + (_russian ? "  ·  Песочница" : "  ·  Sandbox"));
@@ -623,10 +625,14 @@ public partial class StartScene : Control
         if ((failed || !_continue.Visible) && JsonCampaignStore.HasCheckpoint(ProjectSettings.GlobalizePath(SelectedSavePath)))
             _slotNotice.Text = _russian ? "Автосохранения доступны в разделе «Имя и копии»."
                 : "Open Name & copies to recover an autosave.";
+        if ((failed || !_continue.Visible) && System.IO.File.Exists(JsonCampaignStore.CheckpointPath(
+                ProjectSettings.GlobalizePath(SelectedSavePath), JsonCampaignStore.FormatCopy)))
+            _slotNotice.Text = _russian ? "Прошлый формат доступен в разделе «Имя и копии»."
+                : "Open Name & copies to recover the earlier format.";
         bool damagedCopy = NeedsRecovery(ProjectSettings.GlobalizePath(SelectedSavePath));
         if (damagedCopy) _slotNotice.Text = _russian
             ? "Копия не открылась. Выберите другую в разделе «Имя и копии»."
-            : "Autosave failed to open. Try another under Name & copies.";
+            : "Copy failed to open. Try another under Name & copies.";
         _slotNotice.AddThemeColorOverride("font_color", failed || damagedCopy ? new Color("ffac8d") : TerracePresentation.QuietText);
         _savedDetail.Text = string.Empty;
         if (_savedDetail.Visible && selected != null) _savedDetail.Text = Describe(selected);

@@ -25,3 +25,7 @@ Control A02 completed. 3,216 passed with zero failures and skips. The isolated I
 ## Admission archive after ecc4fad5
 
 [Admission archive](../qa/PHASE_9_ADMISSIONS.md) closes the observed English recommendation and admission leaks. Next protect source bytes on first manual save across an actual format transition. Preserve weekly rotation and explicit recovery choice, then test bad and future saves.
+
+## Save guard following 88f318e6
+
+[Format change and recovery](../qa/PHASE_9_RECOVERY.md). Current focus A05/A06 and F11. Recheck the 50-year travel baseline and separate sampling gaps from actual opportunity. A04 still requires wider route evidence. Compare P9 edits with the preserved source and keep external reviews open.

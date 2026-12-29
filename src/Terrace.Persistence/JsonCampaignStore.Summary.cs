@@ -37,12 +37,12 @@ public sealed partial class JsonCampaignStore
         }
     }
 
-    private static void TryWriteSummary(WorldState world, CampaignSnapshot snapshot, string path, long length, long lastWriteTicks)
+    private static CampaignSaveSummary DescribeSlot(WorldState world, int format, bool includeFixture)
     {
         var organization = world.SelectedOrganizationId is { } selected && world.Organizations.TryGetValue(selected, out var group)
             ? group : null;
-        var next = organization is null ? null : world.Fixtures
-            .Where(f => f.Result is null && f.Date > snapshot.CurrentDate && world.SupporterVenueOf(organization, f) is not null)
+        var next = !includeFixture || organization is null ? null : world.Fixtures
+            .Where(f => f.Result is null && f.Date > world.CurrentDate && world.SupporterVenueOf(organization, f) is not null)
             .MinBy(f => (f.Date, f.Id.Value));
         CampaignFixtureSummary? match = next is not null && world.Clubs.TryGetValue(next.HomeClubId, out var home)
             && world.Clubs.TryGetValue(next.AwayClubId, out var away) ? new(next.Date, home.Name, away.Name) : null;
@@ -52,9 +52,13 @@ public sealed partial class JsonCampaignStore
         var location = world.Career is { IsPersonalMode: true } && person != null
             ? Locality(person.Locality, person.ClubAffinity)
             : organization == null ? null : Locality(organization.Locality, organization.ClubId);
-        var summary = new SummarySidecar(length, lastWriteTicks, new CampaignSaveSummary(snapshot.CurrentDate,
-            snapshot.FormatVersion, organization?.Name, person?.Name)
-            { NextMatch = match, Location = location, Modified = world.Sandbox != null });
+        return new CampaignSaveSummary(world.CurrentDate, format, organization?.Name, person?.Name)
+            { NextMatch = match, Location = location, Modified = world.Sandbox != null };
+    }
+
+    private static void TryWriteSummary(string path, long length, long lastWriteTicks, CampaignSaveSummary preview)
+    {
+        var summary = new SummarySidecar(length, lastWriteTicks, preview);
         try
         {
             File.WriteAllBytes(path + ".summary", JsonSerializer.SerializeToUtf8Bytes(summary, Options));
