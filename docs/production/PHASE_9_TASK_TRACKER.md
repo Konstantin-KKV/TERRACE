@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-165 Planned · 54 Implemented-Unverified · 26 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+162 Planned · 56 Implemented-Unverified · 27 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -58,10 +58,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C02.05 | Private traces | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Opt-in local observations verified across 23 visits. Missed cutoff tracked for print exercise only. Need other commitments and interruption cases. |
 | P9-C02.06 | Blind test brief | C01 | Human-Review-Pending | [Proof](../qa/PHASE_9_LESSONS.md) · Blind Russian session script and recording sheet ready. Independent play and baseline observation absent. |
 | P9-C03.01 | Register and rights | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · 494 single prints checked. Legacy sheets and missing source metadata remain |
-| P9-C03.02 | Selection and fallback | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · P-007 mapping confirmed. Safe explicitly labelled fallback remains when developer art is disabled. |
+| P9-C03.02 | Selection and fallback | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_FILED_PLATE.md) · Missing photographs no longer replace a chosen plate. Two installation variants and 432 assigned identities tested. Extend incomplete pools. |
 | P9-C03.03 | Style and repeats | A03 | Visual-Review-Pending | [Proof](../qa/PHASE_9_PRINTS.md) · Monochrome runtime proof in Niš, linked and Berezina. Framing and human review outstanding |
-| P9-C03.04 | Persistent identity | A03 | Planned | evidence/P9-C03.04/ |
-| P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
+| P9-C03.04 | Persistent identity | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_FILED_PLATE.md) · Filed portrait survives profile, historical cover, group switch, reload and partial installation. Broader lifecycle and migration remain. |
+| P9-C03.05 | Regional gaps | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_FILED_PLATE.md) · All 16 country starts measured across seeds and reload. 292 high-priority founding seats identified. 432 current assignments checked in native Godot. More art, generation and retirement paths pending. |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
 | P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Current day and week link to actual deadlines, hours, income, family, local meetings and goal. Check remaining obligation and high-density days. |
 | P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · See PLANNER, CONNECTION and PASSAGE. Week checks an early permit deadline and a prepaid family visit. Longer horizon and explicit skips pending. |
@@ -212,7 +212,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
 | P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |
-| P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
+| P9-S03 | Portrait persistence | C03 | Verified-Scenario | [Proof](../qa/PHASE_9_FILED_PLATE.md) · One mixed profile, two same-day plates, council, list and historical cover across reload with and without the selected illustration. Country-specific missing defaults remain C03. |
 | P9-S04 | Council change | D10 | Verified-Scenario | [Proof](../qa/PHASE_9_CHAIR.md) · Nine-member ballot changes leader and returns conflicting duty. Actual reassignment, rail settlement, receipts, cash, possessions and archive survive reload. |
 | P9-S05 | Relationship | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Private earned return, alternate host, decline, missed week, shared work source and save recovery in both languages. |
 | P9-S06 | City | D03 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Notice board, agenda, restricted exhibition, open court, print table, separate fee and class, accept or leave, back to daily plan and reload. |

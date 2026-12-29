@@ -356,11 +356,9 @@ public partial class MainScene
             var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
-            var pictured = DesignKitPreview.Portrait(person.Id, _world) != null;
-            if (ChosenIllustration(person.Id) is { } art && (SupporterRegister.Find(person.Id)?.Illustration!=null ||
-                IllustrationPhoto(person.Id)!=null))
+            if (ChosenIllustration(person.Id) is { } art)
             {
-                pictured=IllustrationPhoto(person.Id)!=null;
+                var pictured=IllustrationPhoto(person.Id)!=null;
                 var credit = OverviewLabel(file, pictured
                     ? BiographyText($"Illustration · P-{art.Number:D3}", $"Иллюстрация · P-{art.Number:D3}")
                     : BiographyText("Initials", "Инициалы"), 16, MutedInk);
@@ -373,7 +371,7 @@ public partial class MainScene
                         $"Локальная иллюстрация P-{art.Number:D3} недоступна.");
                 credit.MouseFilter = MouseFilterEnum.Pass;
             }
-            else if (pictured)
+            else if (DesignKitPreview.Portrait(person.Id,_world)!=null)
                 OverviewLabel(file, SupporterRegister.IntakeYear(person.Id) is int intake
                     ? BiographyText($"Intake file · {intake}", $"Набор · {intake}")
                     : SupporterRegister.IsEarlierFile(person.Id)

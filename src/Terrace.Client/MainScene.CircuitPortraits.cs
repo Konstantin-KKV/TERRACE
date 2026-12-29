@@ -92,6 +92,15 @@ internal static class CircuitPortraits
 
 public partial class MainScene
 {
+    private string MissingCaption(int number) => BiographyText(
+        $"P-{number:D3} unavailable · initials", $"Нет портрета P-{number:D3} · инициалы");
+
+    private void MissingPrint(TextureRect view,CharacterId id,int number)
+    {
+        view.SetMeta("portrait_kind","initials");
+        view.AccessibilityName=CharacterName(id)+" · "+MissingCaption(number);
+    }
+
     private void ApplyCircuitCredit(TextureRect view, CharacterId id, SupporterRegister.CircuitPrint art)
     {
         view.SetMeta("portrait_cell", art.Number);
@@ -110,6 +119,14 @@ public partial class MainScene
         var current=ChosenIllustration(id)?.Number??0;
         bool file=subjectKey==default || career.PortraitNumber>0;
         var options = CircuitPortraits.Available(subjectKey);
+        var missing=OverviewLabel(subject,"",17,Burgundy);
+        missing.Name="portrait-missing";
+        void RefreshNotice()
+        {
+            missing.Visible=current!=0 && IllustrationPhoto(id)==null;
+            if (missing.Visible) missing.Text=MissingCaption(current);
+        }
+        RefreshNotice();
         if (options.Length == 0 && current == primary) return;
         Button opener = null, previous = null, next = null, restore = null;
         Label position = null, notice = null;
@@ -184,6 +201,7 @@ public partial class MainScene
                 AddSupporterMark(host,id,edge);
                 host.MoveChild(host.GetChild(-1),positionInRow);
             }
+            RefreshNotice();
             Show();
             opener.GrabFocus();
         }

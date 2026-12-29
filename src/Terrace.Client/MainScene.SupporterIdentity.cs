@@ -34,8 +34,15 @@ public partial class MainScene
     private Texture2D IllustrationPhoto(CharacterId id) => ChosenIllustration(id) is { } art
         ? CircuitPortraits.Texture(art.Number,art.Sha256) : null;
 
-    private Texture2D SupporterMark(CharacterId id) => IllustrationPhoto(id) ?? DesignKitPreview.IdentityIcon(id,
-        _world.Characters.TryGetValue(id, out var person) ? person.Name : string.Empty, _world);
+    private Texture2D SupporterMark(CharacterId id)
+    {
+        var name = _world.Characters.TryGetValue(id,out var person) ? person.Name : string.Empty;
+        // A missing filed illustration does not authorize replacing it with
+        // another portrait from a register sheet or a different device.
+        if (ChosenIllustration(id) is {} art)
+            return CircuitPortraits.Texture(art.Number,art.Sha256) ?? DesignKitPreview.Initials(id,name);
+        return DesignKitPreview.IdentityIcon(id,name,_world);
+    }
 
     private void AddSupporterMark(Container parent, CharacterId id, int edge)
     {
@@ -47,12 +54,15 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
         view.SetMeta("portrait_id", id.Value.ToString());
-        bool pictured = DesignKitPreview.Portrait(id, _world) != null;
-        view.SetMeta("portrait_kind", pictured ? "photograph" : "initials");
-        if (ChosenIllustration(id) is { } art && IllustrationPhoto(id)!=null)
-            ApplyCircuitCredit(view,id,art);
-        else if (pictured && SupporterRegister.FilePhoto(id, _world) is { } file)
+        view.SetMeta("portrait_kind","initials");
+        if (ChosenIllustration(id) is { } art)
         {
+            if (CircuitPortraits.Texture(art.Number,art.Sha256)!=null) ApplyCircuitCredit(view,id,art);
+            else MissingPrint(view,id,art.Number);
+        }
+        else if (DesignKitPreview.Portrait(id,_world)!=null && SupporterRegister.FilePhoto(id, _world) is { } file)
+        {
+            view.SetMeta("portrait_kind","photograph");
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);
             if (file.Illustration != null) ApplyCircuitCredit(view, id, file.Illustration);

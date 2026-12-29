@@ -229,6 +229,11 @@ public partial class MainScene
             oldPhoto.AccessibilityName=supporter.Name+" · "+LongDate(moment.Day);
             oldPhoto.Texture=moment.Portrait==0 ? DesignKitPreview.IdentityIcon(supporter.Id,supporter.Name,_world)
                 : HistoricPlateImage(moment.Portrait);
+            if (oldPhoto.Texture==null)
+            {
+                oldPhoto.Texture=DesignKitPreview.Initials(supporter.Id,supporter.Name);
+                oldPhoto.AccessibilityName+=" · "+MissingCaption(moment.Portrait);
+            }
         }
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);

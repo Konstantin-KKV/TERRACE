@@ -8,6 +8,33 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void Mixed_profile_keeps_private_plates_in_order_for_a_sitting_chair()
+    {
+        var world=CampaignFactory.CreateNewCampaign(99);
+        var play=CampaignSimulator.ForLivePilot(world);
+        play.BeginPersonalCareer(Mikhail);
+        play.SetSupporterIdentity(new(["North","South"],["Hill","Port"],["Italian","French"],"Coat"));
+        play.SetProfileSharing(new(["French"],[]));
+        play.RecordCareerPortrait(266);
+        play.RecordCareerPortrait(267);
+        var copy=CoastsLoad(world);
+        var sim=CampaignSimulator.ForLivePilot(copy);
+        var owner=copy.SelectedOrganizationId!.Value;
+        var career=copy.Career!;
+        Assert.Equal(Mikhail,copy.Organizations[owner].LeaderId);
+        Assert.Equal(267,career.PortraitNumber);
+        var moments=sim.BiographyOf(Mikhail);
+        Assert.Equal(0,moments[career.StartedId].Portrait);
+        foreach (var plate in career.Portraits!)
+        {
+            var id=plate.Entry(career).Id;
+            Assert.Equal(plate.Number,moments[id].Portrait);
+            Assert.Null(sim.HistoryTextFor(id,owner));
+        }
+        MotionSlot(copy,"mixed");
+    }
+
+    [Fact]
     public void Career_portraits_use_only_the_spare_catalogue_and_leave_identity_and_club_unchanged()
     {
         Assert.Equal(Enumerable.Range(CareerPortrait.First,CareerPortrait.Last-CareerPortrait.First+1),

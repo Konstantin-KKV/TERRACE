@@ -696,16 +696,16 @@ public partial class MainScene
     private void BindCouncilCredit(TextureRect view,CharacterId id)
     {
         view.SetMeta("portrait_id",id.Value.ToString());
-        if(ChosenIllustration(id) is { } art && IllustrationPhoto(id)!=null)
-        {
-            ApplyCircuitCredit(view,id,art);
-            return;
-        }
         // The speaker frame is reused when the player moves to another person.
         // Do not leave a previous illustration credit on a photograph or initials.
         view.AccessibilityName=CharacterName(id);
         foreach(var key in new[]{"portrait_sheet","portrait_cell","portrait_kind"})
             if(view.HasMeta(key)) view.RemoveMeta(key);
+        if (ChosenIllustration(id) is { } art)
+        {
+            if (CircuitPortraits.Texture(art.Number,art.Sha256)!=null) ApplyCircuitCredit(view,id,art);
+            else MissingPrint(view,id,art.Number);
+        }
     }
 
     private void ReadAssemblyRoll()

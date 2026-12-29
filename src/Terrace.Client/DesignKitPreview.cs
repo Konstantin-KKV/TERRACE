@@ -57,7 +57,11 @@ internal static class DesignKitPreview
 
     internal static Texture2D IdentityIcon(CharacterId id, string name, WorldState world)
     {
-        if (Portrait(id, world) is { } portrait) return portrait;
+        return Portrait(id,world) ?? Initials(id,name);
+    }
+
+    internal static Texture2D Initials(CharacterId id, string name)
+    {
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string letters = words.Length switch
         {

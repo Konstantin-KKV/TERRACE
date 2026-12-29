@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `7fed450da900cf8b3ee488ad7288bd9391604be7`
+Through `d9143e035f4e53659d169789b98f1254e8319cbe`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 37 commits and 188 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 39 commits and 201 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -45,3 +45,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `d3657e2fbd3eb1fe873f9574ee9704baa4604c2d` | Carry the first stamp into personal goals and match distinct examples entered on the same day |
 | `be42cacac844cc7b02d57c47d828c16b44466ed4` | Repeat an ordinary weekday with current costs and let players reopen the exact receipts |
 | `7fed450da900cf8b3ee488ad7288bd9391604be7` | Let a shared print shift or class introduce the same host at the next local meeting |
+| `7a1543340a5894e72072229c94c31d01c16412e4` | Surface real training costs and protect the final withdrawal day in personal careers |
+| `d9143e035f4e53659d169789b98f1254e8319cbe` | Return the away list when its delegate takes office and trace bookings at succession |
