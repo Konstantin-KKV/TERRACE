@@ -335,3 +335,7 @@ Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence
 ## Stadium follow-up after db330b25
 
 Reproduced the extra NSC bar over the pitch. Corrected its support plane and tested the ordinary build again with and without paid fabric. See GROUP_RAIL for the 100 failures before, 240 clean measurements after, and ten gameplay checks. Next audit regional career depth against the actual starts and carry forward missing art and unresolved regional requirements.
+
+## Regional register and two founding roles after 42d0d774
+
+The standalone census reconciles the earlier geographic work and carries forward regional partials. Filter for actual interview topics and editorial records on the start screen. All 401 menu entries matched live group readings. Two linked careers opened the selected group and held a local evening with one council debit after confirmation. The weekly campaign study covers 32 five-year paths, 64 byte-checked restores and the low-support case. See READINESS, REGIONAL_ROLES and earlier REGIONAL_BUDGET. Compare another seed, the leadership history and family choices before altering outcomes.

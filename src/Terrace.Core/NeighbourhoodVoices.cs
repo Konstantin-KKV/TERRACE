@@ -113,6 +113,10 @@ public static class NeighbourhoodVoices
         }
     }
 
+    public static OralSubject? AtOpening(CircuitRegister pack,Organization group) =>
+        Subjects.TryGetValue(group.Id,out var topic) && Circuits[group.Id]==pack.Key &&
+        group.ClubId==topic.Club ? topic : null;
+
     public static OralSubject? Subject(WorldState world,OrganizationId group) =>
         Subjects.TryGetValue(group,out var subject) && world.RegisterFor(subject.Club)?.Key==Circuits[group] &&
         world.Organizations.TryGetValue(group,out var org) && org.ClubId==subject.Club ? subject : null;

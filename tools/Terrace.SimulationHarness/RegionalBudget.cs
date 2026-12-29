@@ -35,9 +35,10 @@ internal static partial class CareerHorizon
         }
     }
 
-    private static void SampleRegion(int years,int slot,int seed,string route,string directory)
+    private static void SampleRegion(int years,int slot,int seed,string route,string directory,
+        string? circuit=null,bool chair=false)
     {
-        string country = slot switch
+        string country = circuit ?? slot switch
         {
             101 => CircuitStarts.Serbia, 201 => CircuitStarts.Germany,
             301 => CircuitStarts.Belarus, _ => CircuitStarts.Brazil
@@ -46,9 +47,26 @@ internal static partial class CareerHorizon
         var group = EditorialRegister.Group(slot);
         var world = CircuitStarts.CreateCountry(country,seed,group);
         var team = world.Organizations[group];
-        var who = team.Members.Keys.First(id=>id!=team.LeaderId);
+        var founder=team.LeaderId;
+        var who = chair ? team.LeaderId ?? throw new InvalidDataException("No founding chair.") :
+            team.Members.Keys.First(id=>id!=team.LeaderId);
         var game = CampaignSimulator.ForLivePilot(world);
         game.BeginPersonalCareer(who);
+        CommunityEvent? meeting=null;
+        if (circuit!=null)
+        {
+            if (game.IsPlayerControlled(group) || game.NextStoryEvening(group)!=null)
+                throw new InvalidDataException("Personal actor has group spending power.");
+            if (chair)
+            {
+                game.SetPersonalMode(false);
+                if (!game.IsPlayerControlled(group)) throw new InvalidDataException("No group control.");
+                if (game.NextStoryEvening(group) is {} draft)
+                    meeting=game.ScheduleCommunityEvent(group,CommunityEventKind.Culture,draft.Scale,
+                        draft.Preview.Date,draft.Funding.FundId);
+                game.SetPersonalMode(true);
+            }
+        }
         game.SetPersonalAim(CareerAim.Home);
         var start=world.CurrentDate;
         var source=who.Value.ToString();
@@ -186,6 +204,16 @@ internal static partial class CareerHorizon
             if (Digest(copy)!=digest || world.CurrentDate!=end || world.Career?.CharacterId!=who ||
                 world.PersonalBalance(who)!=cashEnd || game.IndividualPassport(who).Matches!=passport.Matches)
                 throw new InvalidDataException("Round trip diverged.");
+            if (circuit!=null)
+            {
+                var settled=meeting==null ? null : world.CommunityEvents.Single(e=>e.Id==meeting.Id);
+                if (settled!=null && (settled.Outcome==null || settled.TransactionId!=meeting!.TransactionId))
+                    throw new InvalidDataException("No original local event settlement.");
+                var role=new {chair,openingChair=founder?.Value,now=world.Organizations[group].LeaderId?.Value,
+                    evening=settled?.Id.Value,cost=settled?.Cost,result=settled?.Outcome?.Result.ToString(),
+                    participants=settled?.Outcome?.Participants.Count,receipt=settled?.TransactionId};
+                File.WriteAllText(Path.Combine(directory,$"role-{target}.json"),JsonSerializer.Serialize(role));
+            }
             var plans=careerAtEnd.RestPlans?.Count??0;
             var recovered=careerAtEnd.RestPlans?.Count(p=>p.Result==RestOutcome.Taken)??0;
             var record=new{country,slot,seed,route,target,date,person=who.Value,opening,cashEnd,income,spent,floor,

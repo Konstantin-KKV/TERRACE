@@ -12,9 +12,11 @@ public sealed class CircuitShortlist
     public bool CanSuggest => Entries.Count > 1;
     public bool CanUndo => _previous.Count > 0;
 
-    public CircuitShortlist(IReadOnlyList<CircuitStart> all,string query,OrganizationId? retain)
+    public CircuitShortlist(IReadOnlyList<CircuitStart> all,string query,OrganizationId? retain,bool stories=false)
     {
+        // Preserve the city-first search rule even if that city has no local interview.
         var entries = CircuitStarts.FindStarts(all,query);
+        if (stories) entries.RemoveAll(item=>!item.HasLocalStory);
         Entries = entries.AsReadOnly();
         Position = entries.Count == 0 ? -1 : Math.Max(0,entries.FindIndex(entry => entry.Group == retain));
     }

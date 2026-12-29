@@ -28,6 +28,9 @@ public sealed record CircuitStart(CircuitRegion Region, FootballUnion Associatio
     int Members, decimal Cash, string Division, DateOnly FirstMatch, string Opponent, int Matches)
 {
     public OpeningDeparture? Departure { get; init; }
+    public OralSubject? Interview { get; init; }
+    public EditorialContext? Archive { get; init; }
+    public bool HasLocalStory => Interview!=null || Archive?.History.Count>0;
 
     public string Location(bool ru)
     {
@@ -40,7 +43,7 @@ public sealed record CircuitStart(CircuitRegion Region, FootballUnion Associatio
     {
         if (string.IsNullOrWhiteSpace(text)) return true;
         var index = string.Join(' ', Location(true), Location(false), CircuitNames.OtherNames(City.Id), GroupName, Association.Name,
-            Association.Ru, Ground.Name, Club.Name, Division);
+            Association.Ru, Ground.Name, Club.Name, Division, Interview?.Title, Interview?.Ru);
         return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
             CultureInfo.InvariantCulture.CompareInfo.IndexOf(index, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
     }
@@ -184,6 +187,8 @@ public static class CircuitStarts
                 group.Members.Values.Count(WorldState.IsCurrentMember), group.Cash, season.CompetitionName,
                 first.Date, world.Clubs[opponent].Name, games.Length)
             {
+                Interview = withDepartures ? NeighbourhoodVoices.AtOpening(registry,group) : null,
+                Archive = withDepartures ? EditorialRegister.AtOpening(registry,group) : null,
                 Departure = withDepartures ? OpeningDeparture.Read(world,games,registry,group) : null
             };
         }

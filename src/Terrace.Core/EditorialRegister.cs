@@ -69,6 +69,16 @@ public sealed class EditorialRegister
             if(book._press.TryGetValue((owner,id),out var declaration)) return declaration;
         return null;
     }
+    // The start directory is populated before a campaign has an active organization.
+    // Only the exact registered club and group may claim this edition.
+    public static EditorialContext? AtOpening(CircuitRegister pack,Organization group)
+    {
+        foreach(var book in Books.Value)
+            if(book.Circuit==pack.Key && book._places.TryGetValue(group.Id,out var record) &&
+                record.Club==group.ClubId) return record;
+        return null;
+    }
+
     public static EditorialContext? Context(WorldState world,OrganizationId owner)
     {
         if(world.Circuits.Count==0) return null;

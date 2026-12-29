@@ -126,11 +126,21 @@ public partial class StartScene
         var close = new Button { Name = "directory-close", Text = Local("Back   Esc","Назад   Esc") };
         TerraceDesign.Command(close,"secondary",14,6);
         top.AddChild(close);
+        var filter = new HBoxContainer();
+        page.AddChild(filter);
         var search = new LineEdit { Name = "directory-filter", MaxLength = 90, ClearButtonEnabled = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
             PlaceholderText = Local("Country, region, city, club, group, ground or association",
                 "Страна, регион, город, клуб, группа, стадион или ассоциация") };
         search.AddThemeFontSizeOverride("font_size",20);
-        page.AddChild(search);
+        filter.AddChild(search);
+        var sourceCount = all.Count(c=>c.HasLocalStory);
+        var storyFilter = new Button { Name="directory-stories", ToggleMode=true, Visible=sourceCount>0 };
+        storyFilter.TooltipText=Local("Only groups with an interview topic or historical notes of their own.",
+            "Только группы со своей темой для интервью или исторической справкой в совете.");
+        storyFilter.AccessibilityDescription=storyFilter.TooltipText;
+        TerraceDesign.Command(storyFilter,"secondary",16,6);
+        filter.AddChild(storyFilter);
         var main = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         main.AddThemeConstantOverride("separation", 24);
         page.AddChild(main);
@@ -164,6 +174,9 @@ public partial class StartScene
         var next = Heading(body,"",20,wheat);
         var journey = Heading(body,"",18,ink);
         journey.Name = "directory-departure";
+        var story = Heading(body,"",18,wheat);
+        story.Name = "directory-topic";
+        story.MouseFilter=MouseFilterEnum.Pass;
         body.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         var confirm = new Button { Name = "directory-choose", Text = Local("Choose this group →","Выбрать группу →") };
         TerraceDesign.Command(confirm,"primary",14,10);
@@ -173,6 +186,10 @@ public partial class StartScene
         void ShowSelection()
         {
             var item = options.Current;
+            storyFilter.Text = (storyFilter.ButtonPressed ? "✓  " : "") +
+                Local($"Local stories  ·  {sourceCount}",$"Истории групп  ·  {sourceCount}");
+            story.Visible=false;
+            story.Text=story.TooltipText=story.AccessibilityDescription="";
             journey.Visible = false;
             journey.Text = "";
             journey.TooltipText = "";
@@ -212,6 +229,21 @@ public partial class StartScene
                 : item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();
             next.Text = Local($"{games} games   ·   First opponent", $"Матчей {games}   ·   Первый соперник") +
                 $"\n{item.FirstMatch:dd.MM.yyyy}   /   {item.Opponent}";
+            if (item.Interview is { } topic)
+            {
+                story.Text=Local("Interview  /  "+topic.Title,"Интервью  /  "+topic.Ru);
+                story.AccessibilityDescription=story.TooltipText=Local(
+                    "Personal career · Visit the print table. "+topic.Question,
+                    "Личная карьера · Зайдите за печатный стол. "+topic.QuestionRu);
+                story.Visible=true;
+            }
+            else if (item.Archive is {History.Count:>0} dossier)
+            {
+                story.Text=Local("Council  /  Historical sources","Совет  /  Источники по истории")+"  ·  "+dossier.History.Count;
+                story.AccessibilityDescription=story.TooltipText=string.Join("\n",dossier.History.Select(note=>
+                    $"{note.Outlet}  ·  {note.Published:dd.MM.yyyy}"));
+                story.Visible=true;
+            }
             if (item.Departure is { } trip)
             {
                 var route = trip.Route;
@@ -230,7 +262,7 @@ public partial class StartScene
         }
         void Refresh(string query)
         {
-            options = new CircuitShortlist(all,query,options?.Current?.Group ?? ChosenStand?.Group);
+            options = new CircuitShortlist(all,query,options?.Current?.Group ?? ChosenStand?.Group,storyFilter.ButtonPressed);
             var candidates = options.Entries;
             list.Clear();
             foreach (var item in candidates)
@@ -276,6 +308,7 @@ public partial class StartScene
             ShowFormatDescription();
             Return();
         };
+        storyFilter.Toggled += _ => Refresh(search.Text);
         search.TextChanged += Refresh;
         search.TextSubmitted += _ => list.GrabFocus();
         list.ItemSelected += index => { options.Browse((int)index); ShowSelection(); };
