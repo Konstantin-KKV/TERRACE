@@ -73,3 +73,7 @@ One intended payment and an exact, unpaid stand preview now share the selected r
 ## E03 · Fit the available holders after fdb2ccd3
 
 Connected the stored quote to the existing workshop comparison. [Two fresh games](../qa/PHASE_9_ORDER.md) completed the 40 version instead of paying 60 for a short crew. The archived report survived reload. The restored 3899f94a bundle (SHA-256 c8964ef2a6bd6614d5154c8edc9d376cd4bd1349667be4dd7b4ae141d6696aa0) passed 433 simulation and 2,809 persistence tests, no failures or skips in 769.44 seconds. Later workshop commits require their own checkpoint.
+
+## E03 · Two sectors after 47a6f295
+
+Corrected the source revision and date used when proposing a second sector. [Five native checks and two additional outcome controls](../qa/PHASE_9_SECTORS.md). Next check private imports, templates and the transition out of practice. The 47a6f295 clean regression is in progress.

@@ -165,12 +165,42 @@ func exercise() -> void:
     field.text = local("One stand, two crews","Одна трибуна, два состава")
     field.text_changed.emit(field.text)
     if not await use("design-cut-cards") or not await use("design-save"):return
-    if not await use("workshop-review-saved-design") or not await use("matchday-choreography-commit"):return
+    var earlier:=OS.get_cmdline_user_args().has("--older-source")
+    var before_order:Dictionary
+    if earlier:
+        if not await use("design-align-bottom") or not await use("design-save"):return
+        before_order=await snapshot()
+        var versions:Array=before_order.StandDesigns[0].Revisions
+        if not need(versions.size()==2 and versions[0].Layers!=versions[1].Layers,"No distinct alternative"):return
+        if not await use("workshop-review-earlier-design"):return
+        if not await use("order-crew-preview"):return
+        var forecast:=current_scene.find_child("run-desk",true,false) as Window
+        var source:=named("run-source")
+        if not need(forecast and forecast.visible and source.get_meta("quoted",false) and
+            source.get_meta("revision")==1 and source.get_meta("design")==before_order.StandDesigns[0].Id and
+            not source.has_meta("order") and not named("run-apply").visible,"Preview used the current draft"):return
+        if not await shot("00a-before-payment"):return
+        var close:=named("run-close") as Button
+        close.grab_focus()
+        await process_frame
+        await desk_key(KEY_SPACE,forecast)
+        for i in 4:await process_frame
+        if not need(not named("order-compare").is_visible_in_tree() and await snapshot()==before_order,
+            "Older artwork can overwrite the latest draft or a rehearsal spent money"):return
+    elif not await use("workshop-review-saved-design"):return
+    if not await use("matchday-choreography-commit"):return
     var baseline := await snapshot()
     if not need(baseline.Choreographies.size()==1 and not baseline.Choreographies[0].has("SecondSector"),"Existing single sector changed"):return
+    if earlier and not need(baseline.Choreographies[0].Design.Revision==1 and
+        baseline.Transactions.size()==before_order.Transactions.size()+1 and
+        baseline.StandDesigns==before_order.StandDesigns,"Wrong first payment or revision"):return
     var design: String = baseline.StandDesigns[0].Id
     if not await use("nav-culture") or not await open_pair("design-pair"):return
     if not await shot("00-start") or not await arrange() or not await check_stage("01-double",design,false):return
+    if earlier:
+        if not await choose("art",0) or not need(named("pair-priority").get_meta("revision")==1 and
+            named("pair-extra").get_meta("revision")==2,"Independent revision selection unavailable"):return
+        if not await choose("art",1) or not await check_stage("01b-older",design,false):return
     if not await choose("column",15) or not need(named("pair-review").disabled,"Out-of-bounds payment"):return
     var diagram := named("pair-omissions") as Control
     if not need(diagram.visible and diagram.get_meta("outside",false) and diagram.get_meta("missing",-1)==0 and
@@ -197,7 +227,9 @@ func exercise() -> void:
     if not await shot("05-ticket",named("pair-ticket"),0.5) or not await use("nav-culture"):return
     if not await use("design-align-right") or not await use("design-save"):return
     var changed := await snapshot()
-    if not need(changed.StandDesigns[0].Revisions.size()==2 and changed.Choreographies==reserved.Choreographies,
+    if not need(changed.StandDesigns[0].Revisions.size()==(3 if earlier else 2) and
+        changed.StandDesigns[0].Revisions.slice(0,-1)==baseline.StandDesigns[0].Revisions and
+        changed.Choreographies==reserved.Choreographies,
         "Revision changed the authorized copy"):return
     if not await restore() or not await use("nav-matchday") or not await open_pair("matchday-pair"):return
     if not await check_stage("06-reload",design,true) or not await command("close"):return

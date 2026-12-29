@@ -14,7 +14,8 @@ public partial class MainScene
         .Where(o => o.OrganizationId == group.Id && o is { Design: not null, Partner: null, Outcome: null,
             Cancellation: null, SecondSector: null })
         .Join(_world.Fixtures, o => o.FixtureId, f => f.Id, (o, f) => (Order: o, Match: f))
-        .Where(x => x.Match.Date > _world.CurrentDate)
+        .Where(x => x.Match.Date > _world.CurrentDate &&
+            (!_workshopFixture.HasValue || x.Match.Id == _workshopFixture.Value))
         .OrderBy(x => x.Match.Date).Select(x => x.Order).FirstOrDefault();
 
     private void BuildSectorStudy(Container job)
@@ -35,6 +36,7 @@ public partial class MainScene
         if (_editedDesign is not { } id || PendingPair(group) is not { } order) return;
         var date = OverviewDate(_world.Fixtures.Single(f => f.Id == order.FixtureId).Date);
         _pairStudy.Text = BiographyText($"Second sector · {date}", $"Второй сектор · {date}");
+        _pairStudy.SetMeta("fixture_id", order.FixtureId.Value.ToString("N"));
         _pairStudy.Show();
         SetAvailability(_pairStudy, SavedStandMatchesDraft(_simulator.GetStandDesign(id)) ? null :
             BiographyText("Save the current changes first.", "Сначала сохраните изменения."));
@@ -141,8 +143,12 @@ public partial class MainScene
             versions.Select(x => x.Design.Name + " · r" + x.Revision.Number).ToArray());
         artwork.ClipText = true;
         artwork.SizeFlagsStretchRatio = 2.4f;
-        artwork.Select(versions.FindIndex(x => x.Design.Id == initial &&
-            (paid == null || x.Revision.Number == paid.Assignment.Revision)));
+        // The second sector starts from the actual print on the first, even if the
+        // workshop has a newer version. A different artwork remains a deliberate choice.
+        var startDesign = paid?.Assignment.DesignId ?? initial;
+        int? startRevision = paid?.Assignment.Revision ?? (startDesign == main.DesignId ? main.Revision : null);
+        artwork.Select(versions.FindIndex(x => x.Design.Id == startDesign &&
+            (startRevision == null || x.Revision.Number == startRevision)));
         OptionButton Numbers(string id, string label, int count) =>
             StudyOptions(settings, "pair-" + id, label, Enumerable.Range(1,count).Select(i => label + " " + i).ToArray());
         var quantity = Numbers("quantity", T("Copies", "Тираж"), SectorAssignment.CopyLimit);

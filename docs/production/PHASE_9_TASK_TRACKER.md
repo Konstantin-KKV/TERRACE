@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-203 Planned · 31 Implemented-Unverified · 11 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+198 Planned · 34 Implemented-Unverified · 13 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -103,15 +103,15 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
 | P9-E02.01 | Object lifecycle | E01 D10 | Planned | evidence/P9-E02.01/ |
 | P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
-| P9-E02.03 | Sector binding | E01 D10 | Planned | evidence/P9-E02.03/ |
+| P9-E02.03 | Sector binding | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Pinned fixture and older-version defaults corrected. Single and paired outcomes verified. Broader seating strategies and fallback plans open. |
 | P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |
 | P9-E02.05 | Real categories | E01 D10 | Planned | evidence/P9-E02.05/ |
 | P9-E02.06 | Version fidelity | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Original revision, preview, quote, order and actual partial outcome exercised. Programme and museum comparison pending. |
 | P9-E03.01 | First order | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_ORDER.md) · Fresh RU/EN native draft, exact preview and no debit, second version paid once, full result, reload, archived source and fixture round trip. |
-| P9-E03.02 | Older revision | E02 | Planned | evidence/P9-E03.02/ |
-| P9-E03.03 | Shortage and deadline | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Short crew through both smaller paid version and real partial history. Stock substitution, withdrawal and late variants remain. |
+| P9-E03.02 | Older revision | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_SECTORS.md) · Two saved versions before purchase, r1 on both sectors, explicit switch to r2 and back, new edits, reload, distinct holders, issue and retained counts. |
+| P9-E03.03 | Shortage and deadline | E02 | Verified-Scenario | [Proof](../qa/PHASE_9_SECTORS.md) · Short crew, smaller alternative and partial outcome in ORDER plus late case, zero participants and no-refund withdrawal here. Stock substitution tracked separately. |
 | P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
-| P9-E03.05 | Cancel and replay | E02 | Planned | evidence/P9-E03.05/ |
+| P9-E03.05 | Cancel and replay | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Defer before payment, paid withdrawal, reload and archive with no refund checked separately. Need paired full pre/post reload comparisons. |
 | P9-E03.06 | Import limits | E02 | Planned | evidence/P9-E03.06/ |
 | P9-E10.01 | Renderer audit | A05 E01 | Planned | evidence/P9-E10.01/ |
 | P9-E10.02 | Ground geometry | A05 E01 | Planned | evidence/P9-E10.02/ |
@@ -216,8 +216,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
 | P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |
 | P9-S06 | City | D03 | Planned | evidence/P9-S06/ |
-| P9-S07 | Workshop | E03 | Planned | evidence/P9-S07/ |
-| P9-S08 | Display outcomes | E10 | Planned | evidence/P9-S08/ |
+| P9-S07 | Workshop | E03 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Paid earlier revision through later edits and playback. Need continuous lesson to advanced to paid scenario. |
+| P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
 | P9-S10 | Away | E20 | Planned | evidence/P9-S10/ |
 | P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |

@@ -42,5 +42,10 @@ func exercise() -> void:
     if not need((named("design-run-study") as Button).disabled and not named("workshop-review-saved-design").visible and
         local("already booked","уже заказана") in (named("design-print-deadline") as Label).text and
         await snapshot()==paid,"Second payment offered or save changed"):return
+    var pair:=named("design-pair")
+    if not need(pair.is_visible_in_tree() and pair.get_meta("fixture_id","")==later,"Missing paid date for second sector"):return
+    if not await pick("design-print-match",0) or not need(not pair.is_visible_in_tree(),"Unrelated match offered in second sector"):return
+    if not await pick("design-print-match",1) or not need(pair.is_visible_in_tree() and pair.get_meta("fixture_id","")==later and
+        await snapshot()==paid,"Selected match did not recover its own pair terms"):return
     if not await shot("04-reopened"):return
     print("GODOT PRINT DATES PASS ",root.size," ",local("EN","RU")," late=",int(late)," selected=2 booked=1")
