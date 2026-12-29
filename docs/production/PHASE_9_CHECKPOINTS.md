@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `51341feff4d7e234fdf5ef34739de5789c327737`
+Through `89b90b19918357b247172fb113212e6cbc6f54a7`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 87 commits and 461 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 89 commits and 476 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -95,3 +95,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `a83bd79bb62258c5da4866fddb8f86c5f81b6b0c` | Reserve one family Sunday without giving up a later away journey |
 | `4067c7ff930f4cb96c982bc7cfbad9ed799acdfe` | Trace regional succession and the cause of identical household outcomes across two seeds |
 | `51341feff4d7e234fdf5ef34739de5789c327737` | Keep work and travel terms together while scrolling the personal journal |
+| `98bcd2eb138e1c14f2136b42affb33f86a717b87` | Fit every personal chapter on the journal binding at both zoom levels |
+| `89b90b19918357b247172fb113212e6cbc6f54a7` | Train and recognize an actual successor when the remaining volunteers have reached retirement |

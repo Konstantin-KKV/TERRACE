@@ -340,7 +340,8 @@ public sealed partial class JsonCampaignStore
     internal const int AwayStayVersion = 309;
     internal const int PlannedRestVersion = 310;
     internal const int SingleSundayVersion = 311;
-    public const int CurrentFormatVersion = SingleSundayVersion;
+    internal const int VolunteerEveningVersion = 312;
+    public const int CurrentFormatVersion = VolunteerEveningVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -357,6 +358,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.VolunteerEvenings.Count != 0) return VolunteerEveningVersion;
         if (world.Career?.Activities.Any(a=>a.Kind==PersonalActionKind.SingleSunday)==true) return SingleSundayVersion;
         if (world.Career?.RestPlans!=null) return PlannedRestVersion;
         if (world.Career?.Trips.Exists(t => t.Stay != null) == true) return AwayStayVersion;
@@ -699,6 +701,7 @@ public sealed partial class JsonCampaignStore
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
             ReadingDesk = world.ReadingDesk,
+            VolunteerEvenings = world.VolunteerEvenings.Count == 0 ? null : world.VolunteerEvenings.ToList(),
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             ArchiveVisits = world.ArchiveVisits.Count==0 ? null : world.ArchiveVisits.ToList(),
@@ -2254,6 +2257,8 @@ public sealed partial class JsonCampaignStore
         public NationsCup? Nations { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public InterruptedSeason? Interruption { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<VolunteerEvening>? VolunteerEvenings { get; init; }
         public List<StandMinute>? StandMinutes { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ArchiveLetter>? ArchiveLetters { get; init; }

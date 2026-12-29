@@ -9,6 +9,8 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type==StandMinute.Record).ToList();
         if(snapshot.StandMinutes is not { } entries)
         {
+            if (snapshot.VolunteerEvenings != null || snapshot.FormatVersion == VolunteerEveningVersion ||
+                world.History.Any(h => IsVolunteerRecord(h.Type))) throw new InvalidDataException("A later signature needs the original minute.");
             if(papers.Count!=0 || snapshot.FormatVersion==StandCompactVersion)
                 throw new InvalidDataException("Council minutes are missing.");
             return; // the original country calendar predates this option
@@ -50,10 +52,11 @@ public sealed partial class JsonCampaignStore
             world.FileMinute(m,true);
         }
 
+        RestoreVolunteers(snapshot, world);
         bool Closed(OrganizationId id,DateOnly day) => charters.ContainsKey(id) &&
             entries.LastOrDefault(m=>m.Group==id && m.On<=day)?.Permits()!=true;
         if(world.MatchdayPlans.Any(p=>Closed(p.OrganizationId,p.ConfirmedOn) ||
-            p.Outcome?.Attendees.Any(id=>!world.TakesGroupPlace(p.OrganizationId,id))==true) ||
+            p.Outcome?.Attendees.Any(id=>!world.TakesGroupPlace(p.OrganizationId,id,p.Outcome.ResolvedOn))==true) ||
             world.Choreographies.Any(p=>Closed(p.OrganizationId,p.ConfirmedOn) ||
                 p.Partner is { } partner && Closed(partner.OrganizationId,p.ConfirmedOn)))
             throw new InvalidDataException("An organized order contradicts the recorded mandate.");

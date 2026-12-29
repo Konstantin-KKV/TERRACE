@@ -294,6 +294,42 @@ public partial class MainScene
         }
     }
 
+    private void LaterVolunteerLine(VBoxContainer sheet, Organization group)
+    {
+        if (_simulator.IsPlayerControlled(group.Id) && _simulator.PreviewVolunteerEvening(group.Id) is { } offer)
+        {
+            var names = CharacterName(offer.Member) + " · " + CharacterName(offer.Sponsor);
+            var funds = Money(offer.Cash) + " → " + Money(offer.Cash - offer.Cost);
+            OverviewLabel(sheet, names + "\n" + BiographyText(
+                $"A later recruit can opt in at a story evening with the sponsor. The original vote stands. Group cash {funds}.",
+                $"После приёма в группу можно записаться на трибуну на вечере с поручителем. Прежнее решение остаётся в силе. Касса группы {funds}."),
+                18, Ink).Name = "stand-invitation-terms";
+            var caption = BiographyText("Pay for the evening", "Оплатить вечер") +
+                $" · {MatchDate(offer.Date)} · −{Money(offer.Cost)}";
+            var pay = RoomLink(sheet, caption, () =>
+            {
+                RunCultureAction(() =>
+                {
+                    _simulator.InviteVolunteer(offer);
+                    return BiographyText("The room is booked. Attendance is voluntary.",
+                        "Зал оплачен. На трибуну записываются по желанию.");
+                });
+                Callable.From(FocusStandMinutes).CallDeferred();
+            });
+            pay.Name = "stand-invitation-pay";
+            return;
+        }
+        if (_world.VolunteerEvenings.FindLast(e => e.Group == group.Id) is not { } entry) return;
+        var when = _world.CommunityEvents.First(e => e.Id == entry.Meeting).EventDate;
+        var outcome = entry.Reply == null ? BiographyText("Room booked. No signature yet.", "Зал оплачен. Подписи пока нет.")
+            : entry.Reply.Accepted ? BiographyText("Signed up for group matches.", "Есть подпись на участие в матчах группы.")
+            : BiographyText("No signature. The roll stays as it was.", "Подписи нет. Список остался прежним.");
+        OverviewLabel(sheet, $"{MatchDate(when)} · {CharacterName(entry.Member)} · {outcome}", 18, Burgundy)
+            .Name = "stand-invitation-status";
+        RoomLink(sheet, BiographyText("Read the record", "Читать запись"),
+            () => OpenArchiveRecord(entry.Reply?.Evidence ?? entry.Invitation)).Name = "stand-invitation-proof";
+    }
+
     private void BuildStandMinutes(VBoxContainer table,Organization group)
     {
         if(_world.Compact(group.Id) is not { } last)
@@ -344,6 +380,7 @@ public partial class MainScene
         {
             var count=group.Members.Count(p=>WorldState.IsCurrentMember(p.Value) && _world.TakesGroupPlace(group.Id,p.Key));
             OverviewLabel(sheet,BiographyText($"Volunteers for the stand · {count}",$"На трибуну по желанию · {count}"),18,Ink).Name="stand-active";
+            LaterVolunteerLine(sheet, group);
         }
         else
         {

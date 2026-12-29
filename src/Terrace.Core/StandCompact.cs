@@ -87,13 +87,15 @@ public sealed partial class WorldState
     }
     public bool CollectivePaused(OrganizationId id) => Compact(id) is { } minute && !minute.Permits()
         || OverseasRoom()?.BranchOrganizationId==id;
-    public bool TakesGroupPlace(OrganizationId id,CharacterId person)
+    public bool TakesGroupPlace(OrganizationId id,CharacterId person,DateOnly? on=null)
     {
         if(Compact(id) is not { } entry) return OverseasRoom()?.BranchOrganizationId!=id;
         if(!entry.Permits()) return false;
         var voice=StandCompact.Charters[id].Voice(person);
         if(voice==StandVoice.Hold) return false;
         if(entry.Source is not { } meeting) return true;
+        if (!entry.Restricted && VolunteerEvenings.Any(e => e.Group == id && e.Member == person &&
+                e.Reply is { Accepted:true } reply && reply.On <= (on ?? CurrentDate))) return true;
         return (voice==StandVoice.Return || !entry.Restricted) &&
             CommunityEvents.Any(m=>m.Id==meeting && m.Outcome!.Participants.Contains(person));
     }

@@ -359,3 +359,7 @@ Reserved a single Sunday without locking the next three, including two booking o
 ## D10 and F11 · Handover after 98bcd2eb
 
 [Two generations](../qa/PHASE_9_SENIORS.md). A long career exposes a loop among founding members. A retiring chair can now train the only willing younger successor using real introductions, nomination and paid service. The existing journal explains it in both languages. Continue with the 2027 volunteer list in Belarus and Serbia's later home dates.
+
+## Voluntary service after a late admission
+
+Reconciled the 89b90b19 restore, 3,420 tests. The 301 road case now permits a later, separate opt-in while preserving the original decision and dissenters. See PHASE_9_LATER_VOLUNTEER. Three paired native routes in both languages, 449 simulation and 133 focused tests. Follow up on the long gap in home stamps for 101. Do not prescribe registration or waive entry requirements.

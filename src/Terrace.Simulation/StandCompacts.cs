@@ -66,7 +66,14 @@ public sealed partial class CampaignSimulator
         foreach(var charter in StandCompact.Charters.Values)
         {
             var id=charter.Group;
-            if(IsPlayerControlled(id) || _world.IsDissolved(id) || !_world.CollectivePaused(id)) continue;
+            if (IsPlayerControlled(id) || _world.IsDissolved(id)) continue;
+            if (!_world.CollectivePaused(id))
+            {
+                if (today.Day <= 7 && _world.Compact(id) is { Source:not null } &&
+                    PersonalGroupRetirement(GetOrganization(id)) && PreviewVolunteerEvening(id) is { } offer)
+                    BookVolunteerEvening(offer);
+                continue;
+            }
             if(CompactEvening(id) is { } session)
             {
                 if(today.DayNumber-session.EventDate.DayNumber<21) continue;

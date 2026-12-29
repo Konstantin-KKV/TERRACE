@@ -398,6 +398,7 @@ public sealed partial class CampaignSimulator
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
                     { Lineage = lineage }
             };
+            if (_world.VolunteerEvenings.Count > 0) AnswerVolunteer(_world.CommunityEvents[index]);
             if (item.Team!=null) _world.History.AddRange(item.Team.Reports(_world.CommunityEvents[index]));
             if (item.Team?.Jobs.FirstOrDefault(j=>j.CameraOnly!=null) is {} photographer &&
                 photographer.KeptByBoth(_world.CommunityEvents[index]) &&

@@ -27,6 +27,7 @@ public partial class MainScene
         _archiveMemberWork.Clear();
         var visible = _archiveEntries.Where(e => e.Type is CampaignSimulator.NpcIntroductionType
             or CampaignSimulator.NpcSupporterDutyType or CampaignSimulator.NpcSupporterRoleType
+            or VolunteerEvening.Invited or VolunteerEvening.Signed or VolunteerEvening.Absent or "NpcLeaderSteppedBack"
             || ClubInvitations.IsAnswer(e.Type)).Select(e => e.Id).ToHashSet();
         if (visible.Count == 0) return;
         foreach (var item in _world.History)
@@ -1193,6 +1194,10 @@ public partial class MainScene
         LeavingContact.Thanks => BiographyText("Workshop farewell","Благодарность за смену"),
         PracticeConversation.Evidence => BiographyText("First shift review","Разбор первой смены"),
         CampaignSimulator.NpcIntroductionType => BiographyText("Meeting after the match", "Знакомство после матча"),
+        VolunteerEvening.Invited => BiographyText("Invitation to the stand", "Приглашение на трибуну"),
+        VolunteerEvening.Signed => BiographyText("New volunteer", "Новая подпись"),
+        VolunteerEvening.Absent => BiographyText("Roll unchanged", "Список без изменений"),
+        "NpcLeaderSteppedBack" => BiographyText("End of tenure", "Сложение полномочий"),
         CampaignSimulator.NpcSupporterDutyType => BiographyText("Matchday duty", "Дежурство на матче"),
         CampaignSimulator.NpcSupporterRoleType => BiographyText("New responsibility", "Новая роль в группе"),
         ClubInvitations.Contact or ClubInvitations.Attendance or ClubInvitations.Wait or ClubInvitations.FollowUp =>
@@ -1393,6 +1398,26 @@ public partial class MainScene
 
     private string MemberWorkText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is VolunteerEvening.Invited or VolunteerEvening.Signed or VolunteerEvening.Absent &&
+            _archiveMemberWork.TryGetValue(entry.Id, out var evening) &&
+            evening.RelatedEntityIds.ToArray() is [_, var recruit, var guarantor, ..])
+        {
+            var names = CharacterName(new CharacterId(recruit)) + BiographyText(" · Sponsor ", " · Поручитель ") +
+                CharacterName(new CharacterId(guarantor));
+            return names + "\n" + (entry.Type switch
+            {
+                VolunteerEvening.Invited => BiographyText("Invited to discuss joining the stand. The room was paid for by the group.",
+                    "Приглашение на встречу о выездах и домашних матчах. Зал оплатила группа."),
+                VolunteerEvening.Signed => BiographyText("Signed up for group matches. The original vote stands.",
+                    "Есть подпись на участие в матчах группы. Прежнее решение остаётся в силе."),
+                _ => BiographyText("No signature. The meeting left the roll unchanged.",
+                    "Подписи нет. После встречи список остался прежним.")
+            });
+        }
+        if (entry.Type == "NpcLeaderSteppedBack" && _archiveMemberWork.TryGetValue(entry.Id, out var step) &&
+            step.RelatedEntityIds.ToArray() is [var former, ..])
+            return CharacterName(new CharacterId(former)) + BiographyText(
+                " stepped down as chair and stayed on as a veteran.", " · Сложение полномочий. В группе остаётся в статусе ветерана.");
         if (entry.Type is CampaignSimulator.NpcSupporterDutyType or CampaignSimulator.NpcSupporterRoleType &&
             _archiveMemberWork.TryGetValue(entry.Id, out var shift) &&
             shift.RelatedEntityIds.ToArray() is [var worker, var sponsor, _, var match, ..] &&
