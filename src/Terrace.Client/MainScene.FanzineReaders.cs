@@ -38,9 +38,9 @@ public partial class MainScene
             $"{day} · раздали {copies} из {issue.Copies} экз.");
         if (copies == 0) return line + FanzineCopy(" No readers at the match. Printing stays paid.",
             " На матче не было читателей. Печать уже оплачена.");
-        if (result.FollowedUp?.EditorId is { } previous && issue.EditorId is { } editor)
-            return line + FanzineCopy($"\n{CharacterName(editor)} signed the reply. Trust in {CharacterName(previous)} strengthened.",
-                $"\nАвтор ответа · {CharacterName(editor)}. Доверие к {CharacterName(previous)} укрепилось.");
+        if (result.FollowedUp?.EditorId != null && issue.EditorId != null)
+            return line + FanzineCopy($"\n{PrintedEditor(issue)} signed the reply. Trust in {PrintedEditor(result.FollowedUp)} strengthened.",
+                $"\nАвтор ответа · {PrintedEditor(issue)}. Доверие к {PrintedEditor(result.FollowedUp)} укрепилось.");
         if (result.SuggestedContributor is { } reader)
         {
             var name = CharacterName(reader);

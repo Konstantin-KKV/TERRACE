@@ -198,14 +198,14 @@ public partial class MainScene
 
         // Only people who actually signed one of these editions are offered; the collective only if it signed one.
         var signers = _editionPrinted.Where(issue => issue.EditorId is not null)
-            .GroupBy(issue => issue.EditorId.Value)
-            .Select(signed => (Id: signed.Key, Name: CharacterName(signed.Key), Count: signed.Count()))
-            .OrderBy(signer => signer.Name, StringComparer.Ordinal).ThenBy(signer => signer.Id.Value)
+            .GroupBy(EditionSignerKey)
+            .Select(signed => (Key: signed.Key, Name: PrintedEditor(signed.First()), Count: signed.Count()))
+            .OrderBy(signer => signer.Name, StringComparer.Ordinal).ThenBy(signer => signer.Key, StringComparer.Ordinal)
             .ToList();
         var collective = _editionPrinted.Count(issue => issue.EditorId is null);
         var options = new List<(string Label, string Value)> { (EditionUi("signer-all", _editionPrinted.Count), EditionSignerAll) };
         if (collective > 0) options.Add((EditionUi("signer-collective", collective), EditionSignerCollective));
-        options.AddRange(signers.Select(signer => (EditionUi("signer-person", signer.Name, signer.Count), signer.Id.Value.ToString())));
+        options.AddRange(signers.Select(signer => (EditionUi("signer-person", signer.Name, signer.Count), signer.Key)));
         if (options.All(option => option.Value != _editionSigner)) _editionSigner = EditionSignerAll;
         Fill(_editionSignerPick, options, _editionSigner);
         // With a single signer, "every edition" and "that signer" are the same list: the filter would only be noise.
@@ -225,7 +225,7 @@ public partial class MainScene
             {
                 EditionSignerAll => true,
                 EditionSignerCollective => item.Issue.EditorId is null,
-                _ => item.Issue.EditorId?.Value.ToString() == _editionSigner
+                _ => EditionSignerKey(item.Issue) == _editionSigner
             })
             .Where(item => term.Length == 0 || item.Issue.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
                 || item.Issue.Text.Contains(term, StringComparison.OrdinalIgnoreCase)
@@ -272,8 +272,14 @@ public partial class MainScene
 
     private int EditionNumber(FanzineIssue issue) => _editionPrinted.FindIndex(item => item.Id == issue.Id) + 1;
 
-    private string EditionSignature(FanzineIssue issue) => issue.EditorId is { } editor
-        ? EditionUi("signed", CharacterName(editor)) : EditionUi("signed-collective");
+    private static string EditionSignerKey(FanzineIssue issue) => issue.EditorId is { } editor
+        ? editor.Value.ToString() + (issue.Byline == null ? "" : "/" + issue.Byline.Name) : EditionSignerCollective;
+
+    private string PrintedEditor(FanzineIssue issue) => issue.Byline?.Name ??
+        (issue.EditorId is { } editor ? CharacterName(editor) : OrganizationName(issue.OrganizationId));
+
+    private string EditionSignature(FanzineIssue issue) => issue.EditorId.HasValue
+        ? EditionUi("signed", PrintedEditor(issue)) : EditionUi("signed-collective");
 
     /// <summary>Date, print run and price of one edition, as its file card and the shelf's card both state them.</summary>
     private string EditionRun(FanzineIssue issue) =>
@@ -323,7 +329,7 @@ public partial class MainScene
         _editionSelected = id;
         _editionPeriod = 0;
         _editionQuery = "";
-        _editionSigner = issue.EditorId is { } editor ? editor.Value.ToString() : EditionSignerCollective;
+        _editionSigner = EditionSignerKey(issue);
         ShowWorkspace(Workspace.Museum);
         // Use the museum's actual reading page. Highlighting the tab alone
         // left the room summary and empty-collection prompts above the issue.

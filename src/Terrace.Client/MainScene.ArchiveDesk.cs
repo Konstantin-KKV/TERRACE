@@ -541,7 +541,7 @@ public partial class MainScene
         }
         if (_world.FanzineIssues.FirstOrDefault(issue => issue.OrganizationId == owner && issue.TransactionId == transaction) is { } edition)
         {
-            var editor = edition.EditorId is { } author ? CharacterName(author) : OrganizationName(owner);
+            var editor = PrintedEditor(edition);
             return new ReceiptPaper("print", _russian ? "Заказ в типографию" : "Printer’s invoice",
                 $"{edition.Title}\n{editor} · {edition.Copies} {(_russian ? "экз." : "copies")}")
             {

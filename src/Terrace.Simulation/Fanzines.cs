@@ -59,7 +59,7 @@ public sealed partial class CampaignSimulator
         return RecordFanzine(GetOrganization(organizationId), title, text, copies, editorId, quote.Cost, handout);
     }
 
-    private FanzineIssue RecordFanzine(Organization organization, string title, string text, int copies, CharacterId? editorId, decimal cost, FixtureId? handout)
+    private FanzineIssue RecordFanzine(Organization organization, string title, string text, int copies, CharacterId? editorId, decimal cost, FixtureId? handout, PrintedByline? byline = null)
     {
         if (editorId is { } editor && (!_world.Characters.ContainsKey(editor) ||
             !organization.Members.TryGetValue(editor, out var membership) || !WorldState.IsCurrentMember(membership)))
@@ -76,11 +76,11 @@ public sealed partial class CampaignSimulator
         _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -cost, organization.Id.Value.ToString(),
             cleanTitle, FanzineCatalog.LedgerCategory));
         var history = RecordInternal(organization, FanzineCatalog.HistoryType,
-            FormattableString.Invariant($"{organization.Name} printed {copies} copies of the fanzine \"{cleanTitle}\" ({cost:0.00} units)."),
+            FormattableString.Invariant($"{organization.Name} printed {copies} copies of the fanzine \"{cleanTitle}\" ({cost:0.00} units).") + byline?.Credit(),
             null, [id.Value, organization.Id.Value, transactionId,
                 .. editorId is { } credited ? new[] { credited.Value } : Array.Empty<Guid>(),
                 .. handout is { } match ? new[] { match.Value } : Array.Empty<Guid>()]);
-        var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, cost, transactionId, history.Id) { EditorId = editorId, Handout = handout };
+        var issue = new FanzineIssue(id, organization.Id, _world.CurrentDate, cleanTitle, cleanText, copies, cost, transactionId, history.Id) { EditorId = editorId, Handout = handout, Byline = byline };
         _world.FanzineIssues.Add(issue);
         OfferGroupService(organization.Id);
         return issue;

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `f45fde8944471ca975512c2faa7b67502ffd93aa`
+Through `578f2f45bfd635b1b22ba6acde6bff19d4a8dd1e`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 124 commits and 686 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 128 commits and 711 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -132,3 +132,7 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `3c030b6d9fbd4da9672a338d6733cf1402f1b98d` | Trace private artwork, type and embedded campaign sources through the Mac archive |
 | `7c15d77d6333f63a49dd6f63cc5e1f7d707f7516` | Protect weekly money in daily career offers without taking the choice away |
 | `f45fde8944471ca975512c2faa7b67502ffd93aa` | Show the household margin at both opportunities to pay for a city visit |
+| `89b4daf839c32e8ae1931c07feb07741d6207483` | Let a participant sign one group-only response and change a stand hearing |
+| `ecda73986aaa11ff0706c0fc40e49c2e74912abd` | Distinguish a changed spelling from a new private citizenship entry |
+| `6aee2427324d0da753ed54ffbd8807f006fdba3f` | Trace a stand hearing through both yearbooks and the season statement |
+| `578f2f45bfd635b1b22ba6acde6bff19d4a8dd1e` | Protect local world drafts across file changes and verify exported copies |

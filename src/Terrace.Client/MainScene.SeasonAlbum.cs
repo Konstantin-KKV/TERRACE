@@ -141,7 +141,7 @@ public partial class MainScene
             case AlbumPageKind.Issue:
                 var issue=_world.FanzineIssues.Single(i=>i.HistoryId==page.Source);
                 EditorialLabel(sheet,issue.Title,24,Ink);
-                OverviewLabel(sheet,(issue.EditorId is { } editor?CharacterName(editor):OrganizationName(issue.OrganizationId))+
+                OverviewLabel(sheet,PrintedEditor(issue)+
                     "   /   "+BiographyText("Copies printed","Тираж")+" · "+issue.Copies,17,Ink);
                 SeasonLink(sheet,BiographyText("Read issue","Читать выпуск"),key+"-issue",()=>OpenPrintedFanzine(issue.Id));
                 break;

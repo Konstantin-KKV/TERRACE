@@ -33,6 +33,10 @@ public sealed partial class JsonCampaignStore
                     && issue.PublishedOn.DayNumber - previous.DayNumber < 7)
                 throw new InvalidDataException("A printed fanzine has invalid identity, content, dates or terms.");
 
+            if (records[issue.HistoryId].Any(row => row.Description is null || (issue.Byline is { } byline
+                    ? !row.Description.EndsWith(byline.Credit(), StringComparison.Ordinal)
+                    : row.Description.EndsWith(PrintedByline.End, StringComparison.Ordinal))))
+                throw new InvalidDataException("A print receipt has lost its byline.");
             var payer = issue.OrganizationId.Value.ToString();
             if (transactions[issue.TransactionId].Count() != 1
                 || !transactions[issue.TransactionId].Any(item => item.Source == payer && item.Amount == -issue.Cost

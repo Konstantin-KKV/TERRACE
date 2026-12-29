@@ -283,6 +283,20 @@ public partial class MainScene
                     draft.Name = "career-duty-report";
                     body.TextChanged += () => draft.Disabled = !string.IsNullOrWhiteSpace(body.Text);
                 }
+                var byline = _simulator.PersonalIssueSignature();
+                OptionButton signature = null;
+                if (byline != null)
+                {
+                    signature = new OptionButton { Name = "career-duty-byline", FitToLongestItem = false,
+                        SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                        AccessibilityName = BiographyText("Signature on this issue", "Подпись на этом номере") };
+                    signature.AddItem(CharacterName(career.CharacterId), 0);
+                    signature.AddItem(byline.Name, 1);
+                    signature.Select(0);
+                    OrderField(details, BiographyText("Sign as", "Подпись"), signature);
+                    OverviewLabel(details, BiographyText("This issue keeps the printed name, even if you change it later.",
+                        "Даже после смены имени подпись на этом номере останется прежней."), 17, Ink);
+                }
                 var handout = NewHandoutPicker("career-duty-handout");
                 FillHandouts(handout, group);
                 OrderField(details, BiographyText("Hand out at", "Раздача на матче"), handout);
@@ -291,7 +305,8 @@ public partial class MainScene
                 foreach (var copies in FanzineCatalog.CopyChoices) run.AddItem(copies + BiographyText(" copies", " экз."), copies);
                 var print = RoomLink(details, "", () => RunCareerAction(() =>
                 {
-                    _simulator.EditPersonalIssue(group.Id, title.Text, body.Text, run.GetSelectedId(), HandoutChoice(handout));
+                    _simulator.EditPersonalIssue(group.Id, title.Text, body.Text, run.GetSelectedId(), HandoutChoice(handout),
+                        signature?.GetSelectedId() == 1 ? byline : null);
                     return BiographyText("Signed issue printed.", "Подписанный номер отпечатан.");
                 }));
                 print.Name = "career-duty-print";

@@ -1,5 +1,12 @@
 namespace Terrace.Core;
 
+/// <summary>A public name selected by this editor for one particular issue.</summary>
+public sealed record PrintedByline(string Name, EventId Permission)
+{
+    public const string End = " · signed edition";
+    public string Credit() => " · " + Name + End;
+}
+
 /// <summary>One printed fanzine issue of one organization.</summary>
 public readonly record struct FanzineIssueId(Guid Value);
 
@@ -21,6 +28,9 @@ public sealed record FanzineIssue(
     /// <summary>The named editor when the group signs an issue. Earlier and collectively signed editions omit this field.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CharacterId? EditorId { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PrintedByline? Byline { get; init; }
 
     /// <summary>A reserved matchday. Earlier editions and desk copies have no delivery appointment.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

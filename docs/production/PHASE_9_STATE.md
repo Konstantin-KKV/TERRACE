@@ -515,3 +515,7 @@ Two perspectives on the same recorded decision. Members can trace the reply to i
 ## Local files after 6aee2427
 
 A changed world file with the same name could discard someone’s unsaved draft. Reproduced the 457 to 300 change and addressed it in opening and merging. New local copies carry a checked companion, old plain worlds and authored JSON remain usable. Six native routes, 28 captures and 501 + 24 tests passed. See [local files](../qa/PHASE_9_LOCAL_FILES.md). The restored 89b4daf8 tree passed 3,540 tests with no skips. Next, check signed editorial issues against the author's dated public name.
+
+## Printed credits after 578f2f45
+
+P9-G01.04 continues the existing print and consent systems. [Printed name](../qa/PHASE_9_PRINTED_NAME.md) records the sealed duty, the paired ordinary print and the museum checks. Checkpoint and changed-file indexes now include 128 prior commits. Next follow the civic handover on a real delegated evening.
