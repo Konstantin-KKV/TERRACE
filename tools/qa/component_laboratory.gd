@@ -135,6 +135,7 @@ func specimens(parent: Control) -> void:
     body.add_child(controls)
     action = button(controls, t("Print proof", "Снять оттиск"), &"TerracePrimary")
     var inspect := button(controls, t("Inspect plates", "Осмотреть формы"))
+    inspect.name = "proof-inspect"
     inspect.toggle_mode = true
     inspect.tooltip_text = t("Keep this plate selected", "Оставить эту форму выбранной")
     var cancel := button(controls, t("Cancel order", "Отменить заказ"), &"TerraceDestructive")
@@ -188,11 +189,26 @@ func specimens(parent: Control) -> void:
             var example := specimen.get_child(1) as Button
             specimen.visible = query.is_empty() or example.text.to_lower().contains(query.to_lower()))
     var tools := MenuButton.new()
+    tools.flat = false
+    tools.name = "proof-tools"
+    tools.focus_mode = Control.FOCUS_ALL
     tools.text = t("Proof tools", "Инструменты пробной печати")
     settings_tools.add_child(tools)
     tools.get_popup().add_item(t("Inspect selected proof", "Осмотреть выбранный оттиск"), 1)
     var modal := AcceptDialog.new()
+    modal.name = "proof-modal"
     modal.title = t("Print inspection", "Проверка оттиска")
+    var panel := StyleBoxFlat.new()
+    var design := (campaign.find_child("campaign-navigation", true, false) as Control).theme
+    panel.bg_color = design.get_color("panel", "TerraceDesign")
+    for edge in [SIDE_LEFT, SIDE_RIGHT]: panel.set_content_margin(edge, 24)
+    for edge in [SIDE_TOP, SIDE_BOTTOM]: panel.set_content_margin(edge, 22)
+    modal.add_theme_stylebox_override("panel", panel)
+    modal.dialog_autowrap = true
+    modal.min_size = Vector2i(548, 216)
+    modal.get_label().add_theme_color_override("font_color", design.get_color("text", "TerraceDesign"))
+    modal.get_label().add_theme_font_override("font", load("res://fonts/PT_Serif-Web-Regular.ttf"))
+    modal.get_label().add_theme_font_size_override("font_size", 21)
     parent.add_child(modal)
     tools.get_popup().id_pressed.connect(func(_id: int):
         modal.dialog_text = state_text.text
@@ -278,8 +294,13 @@ func activate_samples() -> void:
     expect(state_menu.selected==3 and state_text.text==states[3].text and action.disabled,"Keyboard selection")
 
 func run() -> void:
+    await exercise_library()
+    if not OS.get_cmdline_user_args().has("--interactive") or failure:
+        quit(1 if failure else 0)
+
+func exercise_library() -> void:
     russian = OS.get_cmdline_user_args().has("--language=ru")
-    var isolated := "terrace-component-lab-" + str(OS.get_process_id())
+    var isolated := "terrace-component-lab-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
     ProjectSettings.set_setting("application/config/custom_user_dir_name", isolated)
     expect(ProjectSettings.globalize_path("user://campaign-save.json").get_base_dir().get_file() == isolated, "Unsafe test directory")
@@ -374,5 +395,3 @@ func run() -> void:
         expect(root.get_texture().get_image().save_png(target) == OK, "Could not capture laboratory")
     if not failure:
         print("GODOT COMPONENT LAB PASS: 17 bounded actions, four palettes, six field inks, nine live campaign controls, ", "RU" if russian else "EN")
-    if not OS.get_cmdline_user_args().has("--interactive") or failure:
-        quit(1 if failure else 0)

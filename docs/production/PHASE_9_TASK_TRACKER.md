@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-95 Planned · 112 Implemented-Unverified · 37 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+94 Planned · 111 Implemented-Unverified · 39 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -47,8 +47,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
 | P9-B04.09 | Newspaper | B02 B03 | Planned | evidence/P9-B04.09/ |
 | P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Collected empty, populated, low cash and 69-item states before changing the cashbook. Other family samples remain. |
-| P9-B05.01 | Native controls | B01 B02 | Planned | evidence/P9-B05.01/ |
-| P9-B05.02 | Input and comparison matrix | B01 B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Seventeen states, two inputs, 12 profile runs with live resize, plus one fallback. Further specimens and scene comparisons remain. |
+| P9-B05.01 | Native controls | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · The extended native lab spans both tabs and the named specimens, including real confirmation, tooltip and paged cash. Visual judgement separate. |
+| P9-B05.02 | Input and comparison matrix | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · 12 paired native configurations, 288 captures, real resizes, focus, empty/one/35 rows. Scroll assistance documented. Reviewer signoff pending separately. |
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
 | P9-C01.02 | Personal circumstances | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WEEK.md) · Real opening week, household dates, conditional dues, contacts, home, job, language and aim. 12 profiles and five roles. Missing full identity provenance and multi-club long text review. |
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Free group route with live council and paid artwork verified. Guided workshop and restart in LESSONS. Teaching council alternatives in context still open. |

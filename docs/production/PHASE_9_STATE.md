@@ -375,3 +375,7 @@ The inherited launch route previously ignored --large-ui when a child did not se
 ## Group cash and native typing
 
 Reconciled the 23rd clean restore at de054a65. The cashbook now separates actual cash, mandatory payments and the optional match estimate. Dated turnover leads to the correct receipts. Resolved two monetary discrepancies from the numeric step and Russian decimal entry. See PHASE_9_DAILY_CASH for 453 simulation and 262 focused persistence tests, thirteen final native routes and earlier controls. Continue the existing native specimen lab with the campaign tab and a full size and language matrix.
+
+## Native component comparison after c19bd018
+
+B05 now opens the real pilot through the same component lab. Paired 12-profile passes, 780 geometry probes and two native dialogs are covered in [the lab record](../qa/PHASE_9_COMPONENTS.md). A low-contrast specimen was corrected. S18 and independent visual review remain open. Next connect the existing club offer to actual paid display invoices.
