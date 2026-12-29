@@ -3013,6 +3013,9 @@ public partial class MainScene
             return "После выхода вернуться в эту группу нельзя.";
         if (reason.EndsWith(" after ExpelledMember status.", StringComparison.Ordinal))
             return "После исключения вернуться в эту группу нельзя.";
+        const string onRoad = "A family visit would fall on a travel day: ";
+        if (reason.StartsWith(onRoad, StringComparison.Ordinal))
+            return $"В этот день вы будете в дороге · {reason[onRoad.Length..]}";
         const string conflict = "A family visit conflicts with your commitments on ";
         if (reason.StartsWith(conflict, StringComparison.Ordinal))
             return $"На встречу с семьёй не хватает времени {reason[conflict.Length..]}";
@@ -3073,6 +3076,7 @@ public partial class MainScene
             "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
             "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
             "The first household bill has not settled yet." => "Сначала дождитесь первого расчёта за хозяйство.",
+            "In transit. This activity takes place back home." => "Вы в дороге. Это занятие доступно в родном городе.",
             "There are fewer than four weeks left on the calendar." => "В календаре осталось меньше четырёх недель.",
             "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",

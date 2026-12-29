@@ -265,3 +265,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following bf1664d5 · A volunteer's last departure
 
 [Group fares](../qa/PHASE_9_CREW.md) close a missed booking opportunity without charging a volunteer or granting authority. Both matched-seed comparisons saved one of the five lost group trips after ten years. Eight native routes, 85 targeted and 436 simulation tests passed. Next trace actual household and community decisions in the quieter periods.
+
+## Following 2b89d3ce · Travel days and home obligations
+
+[Home and road](../qa/PHASE_9_HOME_ROAD.md) addresses two reproducible conflicts. Six native passes and the focused regressions retained family prepayment and reopened the date after travel. The earlier bf1664d5 clean restore passed 3,338 tests. Next compare ordinary household, advance family visits and community work using the unmodified career starts.

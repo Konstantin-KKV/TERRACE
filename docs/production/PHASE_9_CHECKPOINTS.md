@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `e5ec2f1234d39f5104722d3819220311732c3652`
+Through `2b89d3ceea302e79448afc6182f2e23d250cf71d`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 64 commits and 332 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 66 commits and 350 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -72,3 +72,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `c2ecc2245e580d67c838d19319d49a6c3fa5cd83` | Record the exact Intel Mac archive and six relocated launches |
 | `2183ffd836c817013c15469ef7b34fcbc7bee624` | Preserve external manual edits and expose recoverable write failures |
 | `e5ec2f1234d39f5104722d3819220311732c3652` | Overlap independent file checks on large saves and test intact histories |
+| `bf1664d5cc00a60947aff3d88095dbd5b4c98515` | Tie private fanzine encounters to signed stock and new attendance |
+| `2b89d3ceea302e79448afc6182f2e23d250cf71d` | Protect the last affordable group departure after a personal sign-up |

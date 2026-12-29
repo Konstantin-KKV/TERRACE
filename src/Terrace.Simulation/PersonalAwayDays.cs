@@ -51,7 +51,9 @@ public sealed partial class CampaignSimulator
                 : group is { } groupId && GuestTickets(fixture.Id, groupId) is { Allocated: 0 } blockSeats
                     && blockSeats.Remaining <= blockSeats.TotalWaiting ? AwayDayBlock.SoldOut
                 : journey != null && journey.Stages(fixture.Date).Any(s => s.Day != fixture.Date &&
-                    (SportingCommitment(career,s.Day) || career.CityVisits?.Any(v => v.On == s.Day) == true ||
+                    (career.SundayBooking(s.Day) != null ||
+                        career.Activities.Any(a => a.On == s.Day && RequiresLocalDay(a.Kind)) ||
+                        SportingCommitment(career,s.Day) || career.CityVisits?.Any(v => v.On == s.Day) == true ||
                         career.OtherSportDay(s.Day) || InTransit(career,s.Day))) ? AwayDayBlock.LocalBooking
                 : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;

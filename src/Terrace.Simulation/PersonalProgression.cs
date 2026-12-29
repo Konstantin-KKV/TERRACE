@@ -224,6 +224,8 @@ public sealed partial class CampaignSimulator
         // when it is initiated from a skill example or a match report.
         bool conversation = kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor
             or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
+        if (conversation && InTransit(career, _world.CurrentDate))
+            return "In transit. This activity takes place back home.";
         if (conversation && other is { } readerToday && career.Commitments.Any(c =>
             c.On == _world.CurrentDate && c.Copy != null && c.Counterpart == readerToday))
             return "This is already on today's record.";

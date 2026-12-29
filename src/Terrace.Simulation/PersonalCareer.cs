@@ -422,10 +422,15 @@ public sealed partial class CampaignSimulator
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
         + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);
 
+    private static bool RequiresLocalDay(PersonalActionKind kind) =>
+        kind is PersonalActionKind.Family or PersonalActionKind.Volunteer or PersonalActionKind.Housework;
+
     public string? PersonalActivityUnavailableReason(PersonalActionKind kind)
     {
         var career = ActiveCareer();
         var (hours, cost) = ActivityTerms(kind);
+        if (RequiresLocalDay(kind) && InTransit(career, _world.CurrentDate))
+            return "In transit. This activity takes place back home.";
         if (kind == PersonalActionKind.FamilySundays)
         {
             if (career.FirstHouseholdBill is not { } first || first > _world.CurrentDate)
@@ -437,6 +442,8 @@ public sealed partial class CampaignSimulator
             for (int i = 0; i < PersonalCareer.SundayCount; i++)
             {
                 var day = sunday.AddDays(7 * i);
+                if (InTransit(career, day))
+                    return FormattableString.Invariant($"A family visit would fall on a travel day: {day:yyyy-MM-dd}.");
                 if (PersonalHoursBalance(day) < PersonalCareer.VisitHours)
                     return $"A family visit conflicts with your commitments on {day:yyyy-MM-dd}.";
             }
