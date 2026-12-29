@@ -24,7 +24,9 @@ using Godot;
 /// </summary>
 public partial class PresentationAudio : Node
 {
-    internal enum Channel { Interface, Environment, Stadium, Travel, Chants, Percussion, Atmosphere }
+    // Godot sends only to earlier buses. The two musical feeds share Music,
+    // while applause and the final whistle use a separate direct return.
+    internal enum Channel { Music, Interface, Environment, Stadium, Travel, Chants, Percussion, Atmosphere, Reactions }
 
     internal enum Context { Silence, Headquarters, Stadium, Travel, Workshop, Archive, Council, Publications, Road }
 
@@ -46,7 +48,7 @@ public partial class PresentationAudio : Node
     private const long MaxKitBytes = 24L * 1024 * 1024;
 
     private static readonly string[] BusNames = Enum.GetNames<Channel>();
-    private static readonly int[] DefaultGains = { 60, 80, 100, 80, 85, 75, 65 };
+    private static readonly int[] DefaultGains = { 100, 60, 80, 100, 80, 85, 75, 65, 65 };
 
     private static PresentationAudio _host;
     private static Context _context = Context.Silence;
@@ -81,6 +83,8 @@ public partial class PresentationAudio : Node
     internal static string CurrentSource =>
         _context == Context.Silence ? "none" : Beds.TryGetValue(_context, out var bed) ? (string)bed.GetMeta("source", "procedural") : "pending";
 
+    private static bool SendsToMusic(Channel channel) => channel is Channel.Chants or Channel.Percussion;
+
     internal static string BusName(Channel channel) => BusNames[(int)channel];
 
     internal static int DefaultGain(Channel channel) => DefaultGains[(int)channel];
@@ -101,7 +105,7 @@ public partial class PresentationAudio : Node
             var bus = AudioServer.GetBusCount();
             AudioServer.AddBus(bus);
             AudioServer.SetBusName(bus, BusNames[index]);
-            AudioServer.SetBusSend(bus, "Master");
+            AudioServer.SetBusSend(bus, SendsToMusic((Channel)index) ? BusName(Channel.Music) : "Master");
             AudioServer.SetBusMute(bus, false);
             AudioServer.SetBusVolumeDb(bus, Mathf.LinearToDb(DefaultGains[index] / 100f));
         }
@@ -131,6 +135,7 @@ public partial class PresentationAudio : Node
     /// <summary>True when sound sent to this channel can reach the speakers through Master.</summary>
     internal static bool IsAudible(Channel channel)
     {
+        if (SendsToMusic(channel) && !IsAudible(Channel.Music)) return false;
         if (AudioServer.IsBusMute(0) || AudioServer.GetBusVolumeDb(0) <= SilentDb) return false;
         var bus = AudioServer.GetBusIndex(BusName(channel));
         return bus < 0 || (!AudioServer.IsBusMute(bus) && AudioServer.GetBusVolumeDb(bus) > SilentDb);

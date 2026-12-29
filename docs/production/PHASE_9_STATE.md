@@ -467,3 +467,7 @@ Reproduced glow restarting at rest, including after reload. Separated cue lifeti
 ## Vehicles after 23f0771e
 
 Both audio mismatches reproduced and corrected. [Vehicle tests and staged source inventory](../qa/PHASE_9_VEHICLES.md) cover twelve native runs at 720p and 1080p, isolated reload, muted and full travel settings plus generated fallback. No change to a purchased trip or player save. Next separate reactions from display and percussion without changing the registered recordings or their rights, then assemble listening material.
+
+## Dedicated reactions after 7e23684a
+
+Preserved ten native [mixer feeds](../qa/PHASE_9_AUDIO_BUSES.md) while separating music, claps and the whistle from unrelated controls. The control route proved a false failure at an ordinary playback wrap. Restored test coverage with elapsed time and playback identity. Next align the review with actual recorded fixture time, check seek, pause and exit, then assemble private listening evidence.

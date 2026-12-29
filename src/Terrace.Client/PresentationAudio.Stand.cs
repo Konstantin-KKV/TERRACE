@@ -38,7 +38,8 @@ public partial class PresentationAudio
             {
                 Stem.Home or Stem.Visitors => Channel.Stadium,
                 Stem.Pulse or Stem.Echo => Channel.Chants,
-                Stem.Drums or Stem.Applause => Channel.Percussion,
+                Stem.Drums => Channel.Percussion,
+                Stem.Applause or Stem.Whistle => Channel.Reactions,
                 _ => Channel.Atmosphere
             };
             var player = new AudioStreamPlayer { Name = $"StandSound{stem}", Bus = BusName(channel), VolumeDb = SilentDb };
@@ -121,8 +122,7 @@ public partial class PresentationAudio
             float target = active ? Target(track.Stem) * (_ducked ? DuckGain : 1f) : 0f;
             if (target <= 0f && track.Gain == 0f) continue;
             bool beat = track.Stem is Stem.Pulse or Stem.Echo or Stem.Drums;
-            float music = beat ? PresentationSettingsDialog.MusicVolume / 100f : 1f;
-            if (music == 0 || PresentationSettingsDialog.MuteAmbience || !IsAudible(track.Channel))
+            if (PresentationSettingsDialog.MuteAmbience || !IsAudible(track.Channel))
             {
                 if (track.Gain > 0) player.Stop();
                 track.Gain = 0;
@@ -150,7 +150,7 @@ public partial class PresentationAudio
                 player.Stop();
                 continue;
             }
-            player.VolumeDb = track.Gain > .0001f ? Mathf.LinearToDb(track.Gain * music) : SilentDb;
+            player.VolumeDb = track.Gain > .0001f ? Mathf.LinearToDb(track.Gain) : SilentDb;
             _standPlaying = true;
         }
     }

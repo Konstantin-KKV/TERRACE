@@ -108,13 +108,21 @@ func reaction_probe() -> bool:
     var visitors := host().get_node("StandSoundVisitors") as AudioStreamPlayer
     var whistle := host().get_node("StandSoundWhistle") as AudioStreamPlayer
     current_scene.call("SoundTerrace",255,2,.75,1,false,80)
-    if not await wait_for("Stadium",{"Air":"Atmosphere","Paper":"Atmosphere","Cloth":"Atmosphere","Applause":"Percussion"}): return false
+    if not await wait_for("Stadium",{"Air":"Atmosphere","Paper":"Atmosphere","Cloth":"Atmosphere","Applause":"Reactions"}): return false
     await create_timer(.65).timeout
     if not check(home.volume_db > visitors.volume_db and chanting.playing,"Expected a louder home stand"): return false
+    var playing := home.get_stream_playback()
     var before := home.get_playback_position()
     current_scene.call("SoundTerrace",0,6,.5,.81,false,80)
     await create_timer(.7).timeout
-    if not check(visitors.volume_db > home.volume_db and not whistle.playing and home.get_playback_position() > before,
+    # The 7-second home loop can wrap during the reaction. Compare the
+    # actual playback handle and elapsed samples across that boundary.
+    var after := home.get_playback_position()
+    var elapsed := fposmod(after-before,home.stream.get_length())
+    print("MIX CONTINUITY ",before," -> ",after," elapsed=",elapsed," same=",home.get_stream_playback()==playing,
+        " home=",home.volume_db," visitors=",visitors.volume_db," whistle=",whistle.playing)
+    if not check(visitors.volume_db > home.volume_db and not whistle.playing and playing!=null and
+        home.get_stream_playback()==playing and elapsed>.33 and elapsed<1.6,
         "Expected opposite-end reaction without a restarted stadium"): return false
     current_scene.call("SoundTerrace",0,7,.5,.2,false,80)
     await create_timer(1.6).timeout
@@ -125,7 +133,7 @@ func reaction_probe() -> bool:
     if not check(visitors.volume_db > home.volume_db and chanting.playing,"Missing visiting supporters"): return false
     current_scene.call("SoundTerrace",0,9,.2,.6,true,80)
     await create_timer(.42).timeout
-    if not check(whistle.playing and whistle.bus == "Atmosphere", "No final whistle"): return false
+    if not check(whistle.playing and whistle.bus == "Reactions", "No final whistle"): return false
     await create_timer(1.15).timeout
     if not check(not whistle.playing,"Final whistle repeated"): return false
     current_scene.call("EndTerraceSound")
@@ -180,11 +188,11 @@ func run() -> void:
                 await process_frame
                 await process_frame
             if not check(root.size == target, "Requested %s but got %s" % [target,root.size]): return
-    for name in ["Stadium","Chants","Percussion","Atmosphere"]:
+    for name in ["Stadium","Chants","Percussion","Atmosphere","Reactions"]:
         var bus := AudioServer.get_bus_index(name)
         if not check(bus > 0 and AudioServer.is_bus_mute(bus), "Legacy mute lost for " + name): return
     if not await open_prefs(): return
-    for key in ["stadium","chants","percussion","atmosphere"]:
+    for key in ["stadium","chants","percussion","atmosphere","reactions"]:
         var slider := pref("volume-" + key) as HSlider
         if not await keypress(slider,KEY_END): return
         if not check(slider.value == 100,"Fader keyboard adjustment failed " + key): return

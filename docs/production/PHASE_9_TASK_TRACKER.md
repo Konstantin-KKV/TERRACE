@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-60 Planned · 133 Implemented-Unverified · 51 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+60 Planned · 132 Implemented-Unverified · 52 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
 | P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGISTER.md) · Attendance and roles from the result or diary without a second activation cost. Match stops, memories and visit receipts retained. Wider recap and media coverage still open. |
 | P9-E12.01 | Source review | A03 | Verified-Scenario | [Proof](../qa/PHASE_9_VEHICLES.md) · Three supplied internal-only WAVs matched the register, receipts, hashes and native playback. No additional recordings released. 51 legacy items unavailable. Generated fallback runs without any supplied audio. Rights remain pending. |
-| P9-E12.02 | Buses and settings | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · Native Travel, keyboard 80 to mute to 100, source stopped, surviving sliders and config verified. Independent music and match reaction routing still needed. |
+| P9-E12.02 | Buses and settings | A03 | Verified-Scenario | [Proof](../qa/PHASE_9_AUDIO_BUSES.md) · Native Music and Reactions, 8 settings profiles, start, pay, input, mute, cancellation, migration, reload and independent levels verified RU/EN. 10 PCM feeds unchanged. Hardware, listening and broader scene coverage open. |
 | P9-E12.03 | Contextual layers | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · 12 restored RU and EN launches. Paid rail and road differ, no vehicle on expired, cancelled or unpaid trips or a map link. Generated stereo road loop and cross-scene mix measured. Broader venues and weather remain open. |
 | P9-E12.04 | Listening kit | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · Two procedural loops, four private transport mix recordings, measured signal. Compile a source-identified kit across gameplay scenarios. No listening verdict. |
 | P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |

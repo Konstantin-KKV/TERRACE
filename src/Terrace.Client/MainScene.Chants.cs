@@ -505,7 +505,7 @@ public partial class MainScene
     private ChantPlan SelectedChant() =>
         _simulator.ChantsOf(GetSelectedOrganization().Id).SingleOrDefault(plan => plan.Id == _recordedChant);
 
-    private bool ChantSoundMuted => PresentationSettingsDialog.MusicVolume == 0 || _chantMute is null || _chantMute.ButtonPressed || _chantVolume.Value <= 0 ||
+    private bool ChantSoundMuted => _chantMute is null || _chantMute.ButtonPressed || _chantVolume.Value <= 0 ||
         !PresentationAudio.IsAudible(PresentationAudio.Channel.Chants);
 
     private void ShowChantAudioButton()
@@ -645,7 +645,7 @@ public partial class MainScene
 
     private void UpdateChantVolume()
     {
-        var linear = _chantVolume.Value / _chantVolume.MaxValue * PresentationSettingsDialog.MusicVolume / 100d;
+        var linear = _chantVolume.Value / _chantVolume.MaxValue;
         if (FindChild("programme-listen",true,false) is Button play) SetProgrammeAudio(play);
         var silent = ChantSoundMuted;
         _chantAudio.VolumeDb = silent ? -80f : (float)(20 * Math.Log10(linear));

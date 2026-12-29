@@ -55,14 +55,13 @@ internal static class PresentationSettingsDialog
     internal static bool NeutralSymbols => _access.NeutralSymbols;
     internal static bool BriefNotices => _access.BriefNotices;
 
-    // A musical submix, not an additional audio bus. In particular applause
-    // shares the percussion bus with drums but does not follow this fader.
-    internal static int MusicVolume { get; private set; } = 100;
     private readonly record struct Levels(int Interface, int Environment, int Stadium, int Travel, int Chants,
-        int Percussion, int Atmosphere, int Music)
+        int Percussion, int Atmosphere, int Music, int Reactions)
     {
         internal int For(PresentationAudio.Channel channel) => channel switch
         {
+            PresentationAudio.Channel.Music => Music,
+            PresentationAudio.Channel.Reactions => Reactions,
             PresentationAudio.Channel.Interface => Interface,
             PresentationAudio.Channel.Environment => Environment,
             PresentationAudio.Channel.Stadium => Stadium,
@@ -73,11 +72,12 @@ internal static class PresentationSettingsDialog
             _ => throw new ArgumentOutOfRangeException(nameof(channel))
         };
 
-        internal static Levels Read(Func<PresentationAudio.Channel, int> read, int music) =>
+        internal static Levels Read(Func<PresentationAudio.Channel, int> read) =>
             new(read(PresentationAudio.Channel.Interface), read(PresentationAudio.Channel.Environment),
                 read(PresentationAudio.Channel.Stadium), read(PresentationAudio.Channel.Travel),
                 read(PresentationAudio.Channel.Chants), read(PresentationAudio.Channel.Percussion),
-                read(PresentationAudio.Channel.Atmosphere),music);
+                read(PresentationAudio.Channel.Atmosphere), read(PresentationAudio.Channel.Music),
+                read(PresentationAudio.Channel.Reactions));
     }
 
     private readonly record struct Settings(int Volume, bool Fullscreen, int SizeId, bool Larger, Levels Mix, bool ReducedMotion, Access Access, WorkspaceKeys Keys);
@@ -233,26 +233,28 @@ internal static class PresentationSettingsDialog
             StyleFader(slider, level);
             return slider;
         }
-        var music = Fader("music", T("Music · stand", "Музыка трибуны"), initial.Mix.Music);
-        music.TooltipText = music.AccessibilityDescription = T(
-            "Singing, drums and recorded chants. Clapping and crowd noise stay on their own controls.",
-            "Пение, барабаны и записи зарядов. Хлопки и шум трибун регулируются отдельно.");
         var gains = new Dictionary<PresentationAudio.Channel, HSlider>();
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
         {
             var name = channel switch
             {
+                PresentationAudio.Channel.Music => T("Music · stand", "Музыка трибуны"),
                 PresentationAudio.Channel.Interface => T("Buttons and paper", "Кнопки и бумага"),
                 PresentationAudio.Channel.Environment => T("Room", "Помещение"),
                 PresentationAudio.Channel.Stadium => T("Stands", "Трибуны"),
                 PresentationAudio.Channel.Travel => T("Travel", "Дорога"),
                 PresentationAudio.Channel.Chants => T("Chants", "Заряды"),
-                PresentationAudio.Channel.Percussion => T("Drums and clapping", "Барабаны и хлопки"),
+                PresentationAudio.Channel.Percussion => T("Drums", "Барабаны"),
+                PresentationAudio.Channel.Reactions => T("Claps and whistle", "Хлопки и свисток"),
                 PresentationAudio.Channel.Atmosphere => T("Display effects", "Эффекты показа"),
                 _ => throw new ArgumentOutOfRangeException(nameof(channel))
             };
             gains.Add(channel,Fader(channel.ToString().ToLowerInvariant(),name,initial.Mix.For(channel)));
         }
+        var music = gains[PresentationAudio.Channel.Music];
+        music.TooltipText = music.AccessibilityDescription = T(
+            "Singing, drums and recorded chants. Clapping and crowd noise stay on their own controls.",
+            "Пение, барабаны и записи зарядов. Хлопки и шум трибун регулируются отдельно.");
         CheckButton Switch(Control host, string key, string label, bool active)
         {
             var toggle = new CheckButton { Name = "presentation-" + key, Text = label, AccessibilityName = label,
@@ -416,7 +418,7 @@ internal static class PresentationSettingsDialog
                 Math.Clamp((int)Math.Round(volume.Value), 0, 100),
                 mode.Selected == 1,
                 size.GetSelectedId(),
-                scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value,(int)music.Value), reducedMotion.ButtonPressed,
+                scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value), reducedMotion.ButtonPressed,
                 new Access(Preference(flashes), lighting.ButtonPressed, smoke.ButtonPressed, Preference(crowd),
                     Preference(shake), mute.ButtonPressed, neutral.ButtonPressed, brief.ButtonPressed), (WorkspaceKeys)keys.Selected);
             if (!Write(chosen))
@@ -456,7 +458,7 @@ internal static class PresentationSettingsDialog
         var volume = AudioServer.IsBusMute(MasterBus) ? 0
             : Math.Clamp((int)Math.Round(linear * 100f / VolumeStep) * VolumeStep, 0, 100);
         return new Settings(volume, IsFullscreen(window), 0, window.ContentScaleFactor >= (NormalScale + LargerScale) / 2f,
-            Levels.Read(PresentationAudio.Gain,MusicVolume), ReducedMotion, _access, Keys);
+            Levels.Read(PresentationAudio.Gain), ReducedMotion, _access, Keys);
     }
 
     private static void Apply(Window window, Settings settings)
@@ -466,7 +468,6 @@ internal static class PresentationSettingsDialog
             _access.ReducedLighting != settings.Access.ReducedLighting ||
             _access.ReducedSmoke != settings.Access.ReducedSmoke ||
             _access.ReducedCrowdMotion != settings.Access.ReducedCrowdMotion;
-        MusicVolume = settings.Mix.Music;
         Keys = settings.Keys;
         ReducedMotion = settings.ReducedMotion;
         var refresh = _access.NeutralSymbols != settings.Access.NeutralSymbols;
@@ -547,8 +548,16 @@ internal static class PresentationSettingsDialog
         int Default(PresentationAudio.Channel channel) => channel is PresentationAudio.Channel.Chants
             or PresentationAudio.Channel.Percussion or PresentationAudio.Channel.Atmosphere
                 ? Math.Min(oldStand, PresentationAudio.DefaultGain(channel)) : PresentationAudio.DefaultGain(channel);
-        var mix = Levels.Read(channel => Math.Clamp(ReadInt(config, ChannelKey(channel), Default(channel)), 0, 100),
-            Math.Clamp(ReadInt(config,"music_volume",100),0,100));
+        // A pre-split profile may have silenced applause, the whistle or both.
+        // Inherit the quieter of their two previous sends until explicitly set.
+        int ReadLevel(PresentationAudio.Channel channel)
+        {
+            var fallback = channel == PresentationAudio.Channel.Reactions
+                ? Math.Min(ReadLevel(PresentationAudio.Channel.Percussion), ReadLevel(PresentationAudio.Channel.Atmosphere))
+                : Default(channel);
+            return Math.Clamp(ReadInt(config, ChannelKey(channel), fallback), 0, 100);
+        }
+        var mix = Levels.Read(ReadLevel);
         bool On(string key) => ReadInt(config, key, 0) == 1;
         settings = new Settings(volume, fullscreen, sizeId, larger, mix, On("reduced_motion"),
             new Access(On("disable_flashes"), On("reduced_lighting"), On("reduced_smoke"), On("reduced_crowd_motion"),
@@ -592,7 +601,6 @@ internal static class PresentationSettingsDialog
         config.SetValue(Section, "reduced_motion", settings.ReducedMotion ? 1 : 0);
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
             config.SetValue(Section, ChannelKey(channel), settings.Mix.For(channel));
-        config.SetValue(Section, "music_volume", settings.Mix.Music);
         config.SetValue(Section, "master_volume", settings.Volume);
         config.SetValue(Section, "mode", settings.Fullscreen ? "fullscreen" : "windowed");
         config.SetValue(Section, "window_width", chosen.X);
