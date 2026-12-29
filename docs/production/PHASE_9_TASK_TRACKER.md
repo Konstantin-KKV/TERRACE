@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-225 Planned · 14 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+221 Planned · 16 Implemented-Unverified · 9 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -16,12 +16,12 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
 | P9-AG | Baseline gate | A01 A02 A03 A08 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Restored full history, crosswalk and clean regression. A04–07 still open. |
-| P9-B01.01 | Reference crosscheck | AG | Planned | evidence/P9-B01.01/ |
+| P9-B01.01 | Reference crosscheck | AG | Verified-Scenario | [Proof](../qa/PHASE_9_TYPE.md) · Reconciled local design kits, transferred Figma notes and inspected installed type in the art direction document. No live edits. |
 | P9-B01.02 | Editorial character | AG | Planned | evidence/P9-B01.02/ |
 | P9-B01.03 | Material use | AG | Planned | evidence/P9-B01.03/ |
 | P9-B01.04 | Optical hierarchy | AG | Planned | evidence/P9-B01.04/ |
-| P9-B01.05 | Font coverage | AG | Planned | evidence/P9-B01.05/ |
-| P9-B01.06 | Semantic inks | AG | Planned | evidence/P9-B01.06/ |
+| P9-B01.05 | Font coverage | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Both locales and extended Latin on installed and fallback fonts. Full regional scripts and legal clearance remain. |
+| P9-B01.06 | Semantic inks | AG | Verified-Scenario | [Proof](../qa/PHASE_9_TYPE.md) · Eight semantic inks, four palettes and six field inks on the nominal runtime backgrounds. Image composites still need per-scene review. |
 | P9-B01.07 | Spatial tokens | AG | Planned | evidence/P9-B01.07/ |
 | P9-B02.01 | Identity and clock | AG | Planned | evidence/P9-B02.01/ |
 | P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
@@ -48,7 +48,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.09 | Newspaper | B02 B03 | Planned | evidence/P9-B04.09/ |
 | P9-B04.10 | State samples | B02 B03 | Planned | evidence/P9-B04.10/ |
 | P9-B05.01 | Native controls | B01 B02 | Planned | evidence/P9-B05.01/ |
-| P9-B05.02 | Input and comparison matrix | B01 B02 | Planned | evidence/P9-B05.02/ |
+| P9-B05.02 | Input and comparison matrix | B01 B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Seventeen states, two inputs, 12 profile runs with live resize, plus one fallback. Further specimens and scene comparisons remain. |
 | P9-C01.01 | Campaign selection | B02 | Planned | evidence/P9-C01.01/ |
 | P9-C01.02 | Personal circumstances | B02 | Planned | evidence/P9-C01.02/ |
 | P9-C02.01 | Group opening | C01 | Planned | evidence/P9-C02.01/ |

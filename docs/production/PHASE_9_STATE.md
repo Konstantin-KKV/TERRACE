@@ -45,3 +45,7 @@ GitHub confirmed e5cdf558. A verified bundle restored this revision into a separ
 ## Admission P0 after 3ce28a54
 
 [Reproduction and fix](../qa/PHASE_9_BALLOT.md). The same unmodified v266 file now opens in both locales. Continue the extended horizon runs and native component checks. Keep release and independent evaluation gates separate.
+
+## Type and signals after a900f77f
+
+GitHub confirmed a900f77f. [Native rehearsal](../qa/PHASE_9_TYPE.md) and [production art direction](PHASE_9_ART_DIRECTION.md) preserve actual visual sources. Continue C01 and the horizon report. The clean a900f77f control is running independently.

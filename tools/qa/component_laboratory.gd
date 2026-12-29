@@ -41,6 +41,7 @@ var action: Button
 var reading: ProgressBar
 var campaign: Control
 var failure := false
+var states:Array[Button]=[]
 
 func _initialize() -> void:
     run.call_deferred()
@@ -113,7 +114,7 @@ func specimens(parent: Control) -> void:
     ink_menu.item_selected.connect(apply_ink)
     state_menu = OptionButton.new()
     state_menu.fit_to_longest_item = false
-    state_menu.custom_minimum_size.x = 345
+    state_menu.custom_minimum_size.x = 600
     settings.add_child(state_menu)
     for entry in STATES:
         state_menu.add_item(entry[2 if russian else 1])
@@ -169,7 +170,8 @@ func specimens(parent: Control) -> void:
         specimen.add_child(stripe)
         var sample := Button.new()
         sample.text = entry[2 if russian else 1]
-        sample.clip_text = true
+        sample.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        states.append(sample)
         sample.tooltip_text = sample.text
         sample.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         specimen.add_child(sample)
@@ -197,6 +199,83 @@ func specimens(parent: Control) -> void:
         modal.popup_centered())
     apply_ink(0)
     apply_state(0)
+
+# Test the fonts that this client actually resolved, with and without its local art catalog.
+func reading_proof() -> void:
+    var alphabet:="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    alphabet+="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+    var regional:="ČćĐđŽžŠšŁłĽľÉéĞğİıÑñÁáãõÜüØøŐő"
+    var fonts:={}
+    for file in ["IBMPlexSans.ttf","RobotoCondensed.ttf","PT_Sans-Web-Regular.ttf","PT_Serif-Web-Regular.ttf"]:
+        var bundled:=load("res://fonts/"+file) as Font
+        expect(bundled!=null,"Missing face "+file)
+        fonts[file]=bundled
+    for target in campaign.find_children("*","Control",true,false):
+        if not (target is Button or target is Label):continue
+        var face:Font=target.get_theme_font("font")
+        if face==null:continue
+        var family:=face.get_font_name()
+        if family.is_empty() or fonts.has(family):continue
+        fonts[family]=face
+    for role in fonts:
+        var face:Font=fonts[role]
+        if face==null:continue
+        var missing:=""
+        var extra:=""
+        for letter in alphabet:
+            if not face.has_char(letter.unicode_at(0)):missing+=letter
+        for letter in regional:
+            if not face.has_char(letter.unicode_at(0)):extra+=letter
+        var en:=face.get_string_size("Łódź · Niš · Jović · West stand",HORIZONTAL_ALIGNMENT_LEFT,-1,19)
+        var ru:=face.get_string_size("Выезд · Нижний Новгород · 29 сентября",HORIZONTAL_ALIGNMENT_LEFT,-1,19)
+        print("READING ",role," missing=[",missing,"] regional=[",extra,"] EN=",en," RU=",ru)
+        expect(missing.is_empty() and extra.is_empty() and en.x>0 and ru.x>0,"Incomplete reading coverage for "+str(role))
+    expect(fonts.size()>4,"No resolved campaign font")
+    if "--require-kit-visuals" in OS.get_cmdline_user_args():
+        for family in ["Oswald SemiBold","IBM Plex Sans SemiBold","IBM Plex Mono Medium"]:
+            expect(fonts.has(family),"Expected local face "+family)
+    if "--bundled-faces" in OS.get_cmdline_user_args():
+        expect(fonts.has("Roboto Condensed") and fonts.has("IBM Plex Sans") and not fonts.has("Oswald SemiBold"),
+            "Local type has masked the bundled test")
+
+func bounded_samples() -> void:
+    for frame in 5:await process_frame
+    var wrapped:=0
+    for sample in states:
+        var plate:=sample.get_theme_stylebox("normal")
+        var face:=sample.get_theme_font("font")
+        var size:=sample.get_theme_font_size("font_size")
+        var content:=sample.size-plate.get_minimum_size()
+        var single:=face.get_string_size(sample.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size)
+        if single.x>content.x+1:
+            wrapped+=1
+            expect(not sample.clip_text and content.y>=single.y*2-2,"Lost line: "+sample.text)
+        expect(sample.get_global_rect().end.x<=root.get_visible_rect().end.x+1,"Horizontal overflow: "+sample.text)
+    print("PROOF SIZE ",root.size," scale=",root.content_scale_factor," wrapped=",wrapped)
+
+func activate_samples() -> void:
+    var hit:=states[0].get_global_rect().get_center()
+    expect(root.get_visible_rect().has_point(hit),"First state is not reachable")
+    var hover:=InputEventMouseMotion.new()
+    hover.position=hit
+    root.push_input(hover,true)
+    await process_frame
+    for down in [true,false]:
+        var pointer:=InputEventMouseButton.new()
+        pointer.button_index=MOUSE_BUTTON_LEFT
+        pointer.position=hit
+        pointer.pressed=down
+        root.push_input(pointer,true)
+        await process_frame
+    expect(state_menu.selected==0 and state_text.text==states[0].text and not action.disabled,"Pointer selection")
+    states[3].grab_focus()
+    for down in [true,false]:
+        var key:=InputEventKey.new()
+        key.keycode=KEY_SPACE
+        key.pressed=down
+        root.push_input(key)
+        await process_frame
+    expect(state_menu.selected==3 and state_text.text==states[3].text and action.disabled,"Keyboard selection")
 
 func run() -> void:
     russian = OS.get_cmdline_user_args().has("--language=ru")
@@ -226,6 +305,7 @@ func run() -> void:
             expect(theme.has_stylebox(slot, role), "Missing control surface " + role + "/" + slot)
         var outline := theme.get_stylebox("focus", role) as StyleBoxFlat
         expect(outline != null and not outline.draw_center, "Opaque keyboard focus " + role)
+    reading_proof()
     var frame := nav.theme
     for surface in ["TerraceState","TerracePaperState"]:
         var bg := frame.get_color("panel" if surface=="TerraceState" else "paper","TerraceDesign").srgb_to_linear().get_luminance()
@@ -254,6 +334,14 @@ func run() -> void:
     specimens(samples)
     tabs.current_tab = 0
     await process_frame
+    if "--large-ui" in OS.get_cmdline_user_args():root.content_scale_factor=1.25
+    await bounded_samples()
+    if "--live-resize" in OS.get_cmdline_user_args():
+        var previous:=root.size
+        for size in [Vector2i(1280,720),Vector2i(1920,1080),previous]:
+            root.size=size
+            await bounded_samples()
+            expect(root.size==size,"Live resize failed")
     for i in STATES.size():
         apply_state(i)
         await process_frame
@@ -272,10 +360,12 @@ func run() -> void:
         expect(theme.has_color(INKS[i][0], "TerraceClub"), "Missing club ink " + INKS[i][0])
     for n in ["campaign-club-identity", "design-name-input", "world-atlas", "assembly-governance-kind", "workshop-tabs", "nav-matchday", "nav-museum", "nav-relationships", "nav-records"]:
         expect(campaign.find_child(n, true, false) != null, "Missing campaign specimen " + n)
+    if "--exercise" in OS.get_cmdline_user_args():await activate_samples()
     apply_ink(5)
     ink_menu.select(5)
     state_menu.select(7)
     apply_state(7)
+    states[7].grab_focus()
     await process_frame
     var capture_dir := OS.get_environment("TERRACE_CAPTURE_DIR")
     if not capture_dir.is_empty() and DisplayServer.get_name() != "headless":
