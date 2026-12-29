@@ -15,10 +15,15 @@ public sealed partial class JsonCampaignStore
 
         var index = IndexFor(world);
         var order = world.History.Select((h, i) => (h, i))
-            .Where(x => x.h.Type is "PolicySettled" or "CandidateNominated" or "CandidateAdmitted")
+            .Where(x => x.h.Type is "PolicySettled" or "CandidateNominated" or "CandidateAdmitted" or "PersonalGroupDuty")
             .ToLookup(x => x.h.Id, x => x.i);
         var rules = world.PolicyDisputes.Where(q => q.PolicyId == AdmissionArticle.Policy &&
             q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId != null).ToLookup(q => q.OrganizationId);
+        var ballots = (world.Career?.Duties ?? []).Where(d => d.Kind == CareerDutyKind.CouncilBallot &&
+            d.Ballot?.Decision != null).ToLookup(d => d.Subject);
+        var agreements = world.LeadershipDecisions.Where(d => d.DisputeId != null &&
+            d.Outcome is { Approach: LeadershipApproach.Negotiate, Terms: { PolicyCommitment: not null } })
+            .ToLookup(d => d.DisputeId!.Value.Value);
         var seats = world.History.Where(h => h.Type == "CandidateAdmitted" && h.RelatedEntityIds.Count >= 4)
             .ToLookup(h => (h.RelatedEntityIds.ElementAt(1), h.RelatedEntityIds.ElementAt(3)));
         var words = world.History.Select((h, i) => (h, i))
@@ -39,9 +44,24 @@ public sealed partial class JsonCampaignStore
             var active = rules[group].Select(q => (q, at: order[q.SettledHistoryId!.Value].FirstOrDefault(-1)))
                 .Where(x => x.at >= 0 && x.at < filed).MaxBy(x => x.at).q;
             if (active == null || active.SettledHistoryId != motion.Id || active.SettledOn != motion.Date ||
-                active.SettledPosition != terms.Rule || motion.RelatedEntityIds.Count != 3 ||
+                active.SettledPosition != terms.Rule ||
                 !motion.RelatedEntityIds.Take(2).SequenceEqual([active.Id.Value, group.Value]))
                 throw new InvalidDataException("The admission article was not in force at nomination.");
+            // The two writers have different evidence. A members' resolution is followed
+            // by the deciding duty receipt. A leadership settlement cites the agreement.
+            var votes = ballots[active.Id.Value].ToArray();
+            var deals = agreements[active.Id.Value].ToArray();
+            bool byMembers = votes is [var vote] && deals.Length == 0 &&
+                motion.RelatedEntityIds.Count == 2 && vote.Group == group && vote.Day == motion.Date &&
+                vote.Ballot!.Decision == terms.Rule && order[vote.Record].ToArray() is [var receipt] &&
+                order[motion.Id].Single() < receipt && receipt < filed;
+            bool byAgreement = deals is [var deal] && votes.Length == 0 &&
+                motion.RelatedEntityIds.SequenceEqual([active.Id.Value, group.Value, deal.Id.Value]) &&
+                deal.OrganizationId == group && deal.Outcome!.ConcludedOn == motion.Date &&
+                deal.Outcome.Terms!.PolicyCommitment == terms.Rule;
+            if (!byMembers && !byAgreement)
+                throw new InvalidDataException("An admission rule requires its deciding ballot or leadership agreement.");
+
             bool Signature(EventId source, string action, DateOnly day, CharacterId signer) =>
                 index.History[source] is [var note] && note.Type == action && Private(note) &&
                 note.Date == day && day >= entry.Date && day <= (bid.ResolvedOn ?? world.CurrentDate) &&

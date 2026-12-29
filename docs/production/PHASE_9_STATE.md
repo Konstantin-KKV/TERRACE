@@ -41,3 +41,7 @@ GitHub confirmed e5cdf558. A verified bundle restored this revision into a separ
 ## Quiet days after 36f9d6fd
 
 [Day route](../qa/PHASE_9_DAY.md) passed for a nonmember and a veteran. GitHub confirmed 36f9d6fd. New P0 from the expanded cadence matrix on both the clean control and the diagnostic build. Seed 99 council at year 5 rejects a personal assembly admission settlement. Preserve both failing files and repair provenance validation before broader work.
+
+## Admission P0 after 3ce28a54
+
+[Reproduction and fix](../qa/PHASE_9_BALLOT.md). The same unmodified v266 file now opens in both locales. Continue the extended horizon runs and native component checks. Keep release and independent evaluation gates separate.

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-227 Planned · 12 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+225 Planned · 14 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -173,7 +173,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F11.03 | Unique social history | A05 D05 F02 F10 | Planned | evidence/P9-F11.03/ |
 | P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Planned | evidence/P9-F11.04/ |
 | P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Planned | evidence/P9-F11.05/ |
-| P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Planned | evidence/P9-F11.06/ |
+| P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Corrected the 2030 assembly settlement blocking 2031 legacy load. Exact votes and nomination survive decisions across reloads. Other rule changes remain. |
 | P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Planned | evidence/P9-F11.07/ |
 | P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Four 50-year runs. All 10 fortnight save checks exact against the control. Offset, fixture-aligned, alternative goals and other seeds in progress. |
 | P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Planned | evidence/P9-F11.09/ |
@@ -192,7 +192,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.03 | Reproducibility | AG | Planned | evidence/P9-H01.03/ |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
 | P9-H01.05 | Platform builds | AG | Planned | evidence/P9-H01.05/ |
-| P9-H01.06 | Failure handling | AG | Planned | evidence/P9-H01.06/ |
+| P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Real earlier file recovered unchanged, seven bad provenance cases rejected, plus backup tests. Additional fault and recovery scenarios remain. |
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
 | P9-H02.02 | Package hashes | A01 | Planned | evidence/P9-H02.02/ |
 | P9-H02.03 | Local creations | A01 | Planned | evidence/P9-H02.03/ |
