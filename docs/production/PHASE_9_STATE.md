@@ -533,3 +533,8 @@ P9-G01.04 continues the existing print and consent systems. [Printed name](../qa
 - [Fewer close repeats](../qa/PHASE_9_CUTOUTS.md) on the real proof, cold control, first trial and final, summer observation, four normal return journeys. All 12 night cases passed 16.67 ms p95. Preserve individual spikes and unresolved external pointer interference. No simulation or new asset change.
 - Restored 5f9c06a5 passed the complete 3,559-test solution in 837.80 s. It precedes the return stamp and crowd changes. Updated source checkpoint index through 679dec3d.
 - Next work covers the scope of regional starts, remaining native paths and a refreshed private build. Preserve the existing fixtures and the 40 percent usage stop.
+
+## Regional availability after 337b4bda
+
+- [Opening calendar, reference ground or research plan](../qa/PHASE_9_REGION_BOOK.md). The shortlist and the world factory now use the same mapping. No save or jurisdiction change. Six native routes and four prior checks, 102 focused and 501 simulation checks.
+- Continue E21.05 with a real long gap between two supporter meetings. Keep the 550-day price rule and require evidence of both parties before attributing a joint memory. No change to public release boundaries.

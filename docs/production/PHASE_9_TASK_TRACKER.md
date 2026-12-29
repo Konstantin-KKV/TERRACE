@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-46 Planned · 140 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+45 Planned · 140 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · Before/after on first visit, single booking, two cups and a decade of programmes, plus cashbook live states. Continue other families. |
 | P9-B05.01 | Native controls | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · The extended native lab spans both tabs and the named specimens, including real confirmation, tooltip and paged cash. Visual judgement separate. |
 | P9-B05.02 | Input and comparison matrix | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · 12 paired native configurations, 288 captures, real resizes, focus, empty/one/35 rows. Scroll assistance documented. Reviewer signoff pending separately. |
-| P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
+| P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGION_BOOK.md) · See also SHORTLIST for random start, undo and confirmation. Current choices lead into the original shortlist. Six group seasons advanced a week and resumed. Broader onboarding and personal starter context remain. |
 | P9-C01.02 | Personal circumstances | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WEEK.md) · Real opening week, household dates, conditional dues, contacts, home, job, language and aim. 12 profiles and five roles. Missing full identity provenance and multi-club long text review. |
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Free group route with live council and paid artwork verified. Guided workshop and restart in LESSONS. Teaching council alternatives in context still open. |
 | P9-C02.02 | Personal opening | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Personal tutorial through a voluntary next goal, interrupted twice. Nonmember live route with meeting, study, ticket, diary, passport and one-hour note. Indefinite play still under long horizon review. |
@@ -247,7 +247,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-R016 | P8-016 Expand selected North African and other global football regions using research-backed content rather than uniform stereotypes. | F03 | Planned | Incomplete · V011 · 8a5b444, 135ddc1 |
 | P9-R017 | P8-017 Provide two or three divisions for major priority football countries where appropriate, and at least an authentic top-tier ecosystem for smaller supported countries. | F01 | Planned | Incomplete · V011 · 3ab41f8, 37e7bbc, e78d0ce, 4117235, 8a5b444 |
 | P9-R018 | P8-018 Keep each expansion wave independently playable, validated and performance-tested before treating coverage as complete. | F11 | Planned | Incomplete · V011 · 3ab41f8, d9ff18b, 86baf2d, e78d0ce, 4117235, 8a5b444 |
-| P9-R019 | P8-019 Clearly label playable, background-only, partially researched and planned regions. do not misrepresent unfinished packs. | C01 | Planned | Regression required · V011 · f2bef78, 3ab41f8, 4117235, 8a5b444 |
+| P9-R019 | P8-019 Clearly label playable, background-only, partially researched and planned regions. do not misrepresent unfinished packs. | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_REGION_BOOK.md) · 45 entries, 18 playable choices with limits, nine browsable reference grounds and 18 named plans. Six RU/EN native runs checked every row, three starts through resume and four prior routes. No claim of complete league coverage. |
 | P9-R020 | P8-020 Choose actual starting club and city data from verified season records. do not presume current divisional membership from older lists. | F01 | Planned | Incomplete · V011 · c2a5954 |
 | P9-R021 | P8-021 Maintain real city and country geography where verified. use an original map style with labels and appropriate flags beside cities. | F01 | Planned | Incomplete · V021 · b4a056f |
 | P9-R027 | P8-027 Use regionally diverse portrait assets, including broad variation within every country and people with mixed origins. never make appearance determine citizenship or behavior. | C03 | Planned | Incomplete · V021 · 5ec905d, 02073ca, 2ce5b6d, fd6d0b6, 3cae87d |

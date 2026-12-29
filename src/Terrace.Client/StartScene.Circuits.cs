@@ -27,8 +27,9 @@ public partial class StartScene
 
     private void DescribeHomeEnd()
     {
-        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea or CampaignFormat.Zellij;
         var format = (CampaignFormat)_format.GetSelectedId();
+        _homeEnd.Visible = format is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid
+            or CampaignFormat.Linked || CampaignRegions.Singles.ContainsKey(format);
         _regionalCivic.Visible = _homeEnd.Visible && (ChosenStand != null ||
             format is not (CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid));
         if (!_homeEnd.Visible) return;
@@ -58,22 +59,7 @@ public partial class StartScene
             all = format switch
             {
                 CampaignFormat.Linked => CircuitStarts.LinkedOptions(),
-                CampaignFormat.Ibai => CircuitStarts.CountryOptions(CircuitStarts.Spain),
-                CampaignFormat.Firth => CircuitStarts.CountryOptions(CircuitStarts.Scotland),
-                CampaignFormat.Lough => CircuitStarts.CountryOptions(CircuitStarts.NorthernIreland),
-                CampaignFormat.Drini => CircuitStarts.CountryOptions(CircuitStarts.Kosovo),
-                CampaignFormat.Lana => CircuitStarts.CountryOptions(CircuitStarts.Albania),
-                CampaignFormat.Mesaoria => CircuitStarts.CountryOptions(CircuitStarts.Cyprus),
-                CampaignFormat.Turna => CircuitStarts.CountryOptions(CircuitStarts.Turkiye),
-                CampaignFormat.Vatra => CircuitStarts.CountryOptions(CircuitStarts.Ukraine),
-                CampaignFormat.Filigrana => CircuitStarts.CountryOptions(CircuitStarts.Italy),
-                CampaignFormat.Carmel => CircuitStarts.CountryOptions(CircuitStarts.Israel),
-                CampaignFormat.Varzea => CircuitStarts.CountryOptions(CircuitStarts.Brazil),
-                CampaignFormat.Zellij => CircuitStarts.CountryOptions(CircuitStarts.Morocco),
-                CampaignFormat.Neretva => CircuitStarts.CountryOptions(CircuitStarts.Bosnia),
-                CampaignFormat.Berezina => CircuitStarts.CountryOptions(CircuitStarts.Belarus),
-                CampaignFormat.Danube => CircuitStarts.CountryOptions("terrace-danube"),
-                CampaignFormat.Rhine => CircuitStarts.CountryOptions("terrace-rhine"),
+                var regional when CampaignRegions.Singles.TryGetValue(regional, out var pack) => CircuitStarts.CountryOptions(pack),
                 _ => CircuitStarts.Options(inland)
             };
         }
@@ -268,7 +254,7 @@ public partial class StartScene
             foreach (var item in candidates)
             {
                 var place = _russian ? item.Region.Cities[item.City.Id.Value] : item.City.Name;
-                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea or CampaignFormat.Zellij
+                list.AddItem(format == CampaignFormat.Linked || CampaignRegions.Singles.ContainsKey(format)
                     ? $"{place}   /   {item.GroupName}" : place);
             }
             count.Text = format == CampaignFormat.Linked

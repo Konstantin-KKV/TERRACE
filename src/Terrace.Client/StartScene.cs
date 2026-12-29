@@ -165,7 +165,7 @@ public partial class StartScene : Control
     private Button _new = null!;
     private Button _supporterStart = null!;
     private FoldableContainer _setup = null!;
-    private Label _formatLabel = null!;
+    private Button _regionBook = null!;
     private TextureRect _formatPlate;
     private Label _formatTitle = null!;
     private Label _formatDetail = null!;
@@ -443,10 +443,10 @@ public partial class StartScene : Control
         var formatRow = new HBoxContainer();
         formatRow.AddThemeConstantOverride("separation", 16);
         setupFields.AddChild(formatRow);
-        _formatLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.Text);
-        _formatLabel.AddThemeFontSizeOverride("font_size", 20);
-        formatRow.AddChild(_formatLabel);
+        _regionBook = new Button { Name = "start-regions", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        TerraceDesign.Command(_regionBook,"secondary",12,8);
+        _regionBook.Pressed += OpenRegionBook;
+        formatRow.AddChild(_regionBook);
         _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
         StyleField(_format);
         _format.AddItem(string.Empty, 0);
@@ -545,7 +545,6 @@ public partial class StartScene : Control
         _error.AddThemeColorOverride("font_color", new Color("ffac8d"));
         _error.AddThemeFontSizeOverride("font_size", 20);
         dossier.AddChild(_error);
-        _formatLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _seedLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         _setup.FoldingChanged += _ => LinkFocus();
     }
@@ -661,7 +660,11 @@ public partial class StartScene : Control
             : "Build your own league and play it. Its saves carry a sandbox label.";
         _setup.Title = _russian ? "Настроить новую кампанию" : "Set up a new campaign";
         _setup.AccessibilityName = _setup.Title;
-        _formatLabel.Text = T("format");
+        _format.AccessibilityName = T("format");
+        _regionBook.Text = _russian ? "Страны  →" : "Regions  →";
+        _regionBook.AccessibilityDescription = _regionBook.TooltipText = _russian
+            ? "Где можно начать карьеру и какие данные собраны по каждой стране"
+            : "Find a playable start and check the coverage of each region";
         _format.SetItemText(0, T("format-classic"));
         _format.SetItemText(1, T("format-two-divisions"));
         _format.SetItemText((int)CampaignFormat.Veyland, T("format-veyland"));
@@ -755,6 +758,12 @@ public partial class StartScene : Control
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;
         _civicControls.Visible = _civicPace.Visible;
         _coastStart.Visible = _civicPace.Visible;
+        var mode = (CampaignFormat)_format.GetSelectedId();
+        _format.AccessibilityDescription = _format.TooltipText =
+            mode is CampaignFormat.Classic or CampaignFormat.Linked || CampaignRegions.Singles.ContainsKey(mode)
+                ? (_russian ? "Доступно для игры. Клубы и календарь вымышлены. Подробнее в разделе «Страны»."
+                    : "Playable with fictional clubs and fixtures. Open Regions for coverage.")
+                : T(key);
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
         DescribeHomeEnd();
@@ -777,6 +786,7 @@ public partial class StartScene : Control
         chain.Add(_setup);
         if (!_setup.Folded)
         {
+            chain.Add(_regionBook);
             chain.Add(_format);
             if (_civicPace.Visible) { chain.Add(_civicPace); chain.Add(_reformRate); chain.Add(_swings); }
             if (_coastStart.Visible) chain.Add(_coastStart);
