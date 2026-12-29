@@ -345,6 +345,7 @@ public partial class MainScene
             DecisionTopic.MembershipReview => BiographyText("Application review closes", "Конец рассмотрения заявки"),
             DecisionTopic.Admission => BiographyText("Application accepted", "Заявка одобрена"),
             DecisionTopic.Refusal => BiographyText("Application declined", "Заявка отклонена"),
+            DecisionTopic.StandResponse => BiographyText("A voice on reopening group orders", "Голос по общим заказам"),
             DecisionTopic.TraineeReference when entry.Learner is { } applicant =>
                 BiographyText($"Reference for {CharacterName(applicant.Person)} · {applicant.Hours}h",
                     $"Поручиться за {CharacterName(applicant.Person)} · {applicant.Hours}\u00a0ч"),
@@ -364,7 +365,7 @@ public partial class MainScene
         if (entry.Fixture is { } fixture && _world.Fixtures.FirstOrDefault(f => f.Id == fixture) is { } game)
             title += " · " + FixtureLabel(game);
         else if (entry.Group is { } group && _world.Career?.IsPersonalMode == true) title += " · " + OrganizationName(group);
-        if (entry.Learner != null && entry.Due is { } lastDay)
+        if ((entry.Learner != null || entry.Topic == DecisionTopic.StandResponse) && entry.Due is { } lastDay)
             title += lastDay == entry.On ? BiographyText(" · last day"," · последний день")
                 : BiographyText(" · through "," · до ") + OverviewDate(lastDay);
         else if (entry.Due is { } due && due != entry.On) title += " · " + OverviewDate(due);
@@ -401,7 +402,12 @@ public partial class MainScene
         if (_world.Career?.IsPersonalMode == true)
         {
             CloseReading();
-            if (entry.Topic == DecisionTopic.CrewBooking && entry.Crew is { } crew)
+            if (entry.Topic == DecisionTopic.StandResponse && entry.Group is { } ballotGroup)
+            {
+                ReadPaper(_journalDesk,"day");
+                FocusCareer(StandPicker(ballotGroup));
+            }
+            else if (entry.Topic == DecisionTopic.CrewBooking && entry.Crew is { } crew)
                 ReadCrewFare(crew);
             else if (entry.Topic==DecisionTopic.Court && entry.Court is { } session)
                 ReviewCourtPlan(session);

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-55 Planned · 132 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+54 Planned · 133 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -148,13 +148,13 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F01.03 | Independent identities | A03 | Planned | evidence/P9-F01.03/ |
 | P9-F01.04 | Flag history | A03 | Planned | evidence/P9-F01.04/ |
 | P9-F01.05 | Sensitive artwork | A03 | Planned | evidence/P9-F01.05/ |
-| P9-F01.06 | Plural perspectives | A03 | Planned | evidence/P9-F01.06/ |
+| P9-F01.06 | Plural perspectives | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_STAND_BALLOT.md) · One participant can disagree in the same fictional Belarusian movement, decline or abstain. A signed 2–2 preserves the pause while an unsigned 2–1 starts recovery. Wider contexts and review remain. |
 | P9-F01.07 | Playable local distinctions | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOLD.md) · Local travel, lead time and mandate. Three purchases, a hold with grounded alternative and return after two meetings. Regional economic and cultural breadth open. |
 | P9-F02.01 | Dated policies | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic pilot case and inquiry sources, paired choices, multiple dates, save replay. Other institutions still need separate proofs. |
 | P9-F02.02 | Access lifecycle | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_DATED_ENTRY.md) · Dated application, individual ticket, combined budget, weekly warning, signed terms and real attendance compared. See RULINGS and HOME_CLOCK. Stakeholder coverage and other countries remain. |
 | P9-F02.03 | Diverging paths | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 54 pairs, 18 seeds in three settings, different durations including unchanged, suspended, repealed and restored. Calibrated access, no permanent rule. |
 | P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
-| P9-F02.05 | Private positions | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Public, on-request and private positions survive ordinary work together. An art vote does not alter political opinions. Broader personal evolution remains open. |
+| P9-F02.05 | Private positions | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_STAND_BALLOT.md) · See also SHARED_PRINT. A signed meeting response changes one count independently of private marks and personal ticketing. Broader opinion evolution remains open. |
 | P9-F02.06 | Voluntary cooperation | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Cooperation after two shared shows changes an actual vote, deadline and performance. See also REVIEW_DAY for mediation. Wider membership and leadership effects remain open. |
 | P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |
 | P9-F02.08 | Source-linked news | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEWSROOM.md) · Frozen paper and separate dated public discussion. The source and archive target survive later issues. Also see RULINGS for policy records. Broader institutional comparison still open. |

@@ -351,6 +351,9 @@ public partial class MainScene
         var original=last.Motion==StandMotion.Opening && _world.ActivityAtStand(group.Id)?.Position!=last.Result;
         BoldLabel(sheet,(original ? BiographyText("At the opening · ","На старте · ") : "")+
             StandMinuteText(last),21,Burgundy).Name="stand-verdict";
+        var discussion = _simulator.CompactEvening(group.Id)?.Id ?? last.Source;
+        if (discussion is { } meeting && _world.StandBallotFor(meeting) is { } signedAnswer)
+            ShowSignedStandAnswer(sheet, signedAnswer);
         EditorialHistory(sheet,group.Id);
         StandAttendance(sheet,group);
         string Names(StandVoice voice) => string.Join(", ",Enumerable.Range(0,4).Select(charter.Founder)

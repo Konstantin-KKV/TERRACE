@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess, TraineeReference, ReturnShift, CrewBooking
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess, TraineeReference, ReturnShift, CrewBooking, StandResponse
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -95,7 +95,12 @@ public sealed partial class CampaignSimulator
         // Voluntary contacts must never interrupt a time jump. Only compute
         // them for a displayed plan, with today's time and willingness.
         if (end > today)
+        {
             foreach (var invitation in LearnerDates(career, today)) yield return invitation;
+            foreach (var hearing in StandQuestions().Where(question => question.Filed == null))
+                yield return new(DecisionTopic.StandResponse, DecisionPriority.Opportunity, today,
+                    hearing.Closes, Group: hearing.Group);
+        }
 
         // Sports settle before Monday pay. An ordinary booking is a plan.
         // On the last day to withdraw only stop for an observed shortfall.

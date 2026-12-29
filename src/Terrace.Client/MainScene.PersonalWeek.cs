@@ -275,7 +275,8 @@ public partial class MainScene
             var notice = DecisionLine(decision);
             if (decision.On==today || decision.Fixture.HasValue || decision.Court!=null)
             {
-                var key = decision.Learner is { } invitation ? $"week-{decision.Topic}-{invitation.Person.Value}"
+                var key = decision.Topic == DecisionTopic.StandResponse ? "week-stand-response-"+decision.Group?.Value
+                    : decision.Learner is { } invitation ? $"week-{decision.Topic}-{invitation.Person.Value}"
                     : decision.Court!=null ? "week-court" : "week-decision-"+index++;
                 var link=SeasonLink(body,notice,key,() =>
                 {

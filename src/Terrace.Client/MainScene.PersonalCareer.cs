@@ -977,6 +977,7 @@ public partial class MainScene
         dayHealth.HorizontalAlignment = HorizontalAlignment.Right;
         HourStrip(page, booked, free);
         int weekPosition=page.GetChildCount();
+        PersonalStandQuestions(page);
         var festival=PersonalFestivalCalls(page,career);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);

@@ -17,7 +17,7 @@ public sealed partial record StandMinute
             world.CommunityEvents.Find(e=>e.Id==prior) is not { Outcome:{ } earlier } ||
             meeting.Outcome is not { } current || meeting.EventDate<=On ||
             today.DayNumber-On.DayNumber>365 || !world.Organizations.TryGetValue(Group,out var group)) return null;
-        var baseline=Review(meeting,today,StandMotion.Volunteers,restricted);
+        var baseline=Review(meeting,today,StandMotion.Volunteers,restricted,world.StandBallotFor(meeting.Id));
         if (baseline.Result!=Result) return null;
         var charter=StandCompact.Charters[Group];
         var repeat=current.Participants.Intersect(earlier.Participants).OrderBy(id=>id.Value).ToList();

@@ -36,16 +36,23 @@ public sealed partial record StandMinute(OrganizationId Group,DateOnly On,StandM
 
     // All contributors speak for themselves. A recorder joins a second, voluntary call
     // only after a recovery period. Ties leave the original decision in force.
-    public StandMinute Review(CommunityEvent meeting,DateOnly on,StandMotion motion,bool restricted)
+    public StandMinute Review(CommunityEvent meeting,DateOnly on,StandMotion motion,bool restricted,
+        StandBallot? reply=null)
     {
         var charter=StandCompact.Charters[Group];
-        var voices=meeting.Outcome!.Participants.Select(charter.Voice).ToList();
+        var present = meeting.Outcome!.Participants;
+        if (reply != null && (reply.Group != Group || reply.Meeting != meeting.Id ||
+            !present.Contains(reply.Member) || reply.Signed > on || !Enum.IsDefined(reply.Answer)))
+            throw new InvalidOperationException("The response belongs to a different hearing.");
+        var voices=present.Where(member => member != reply?.Member).Select(charter.Voice).ToList();
         var yes=voices.Count(v=>v==StandVoice.Return ||
             v==StandVoice.Document && Result==StandPosition.Recovering && !restricted);
         var no=voices.Count(v=>v==StandVoice.Hold);
+        if (reply?.Answer == StandOpinion.Reopen) yes++;
+        if (reply?.Answer == StandOpinion.Wait) no++;
         var agreed=motion==StandMotion.Volunteers && yes>no && yes>=(restricted ? 3 : 2);
         var result=agreed ? Result==StandPosition.Recovering ? StandPosition.Active : StandPosition.Recovering : Result;
-        return new(Group,on,motion,result,meeting.Id,yes,no,restricted);
+        return new(Group,on,motion,result,meeting.Id,yes,no,restricted) { Reply = reply?.Evidence().Id };
     }
 
     public HistoricalEvent Evidence()
@@ -61,6 +68,11 @@ public sealed partial record StandMinute(OrganizationId Group,DateOnly On,StandM
         {
             refs.AddRange([pair.Founder.Value,pair.Volunteer.Value,pair.Arrival.Value,pair.Earlier.Value]);
             text+=$" · {pair.Founder.Value:N} + {pair.Volunteer.Value:N} · {pair.Arrival.Value:N} · {pair.Earlier.Value:N}";
+        }
+        if (Reply is { } signed)
+        {
+            refs.Add(signed.Value);
+            text += $" · signed {signed.Value:N}";
         }
         var input=FormattableString.Invariant($"Berezina/1/{On:yyyy-MM-dd}/{Group.Value}/{Source?.Value}/{text}");
         var id=new EventId(new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(input)).AsSpan(0,16)));

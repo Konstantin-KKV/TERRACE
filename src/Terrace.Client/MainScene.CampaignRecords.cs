@@ -1314,6 +1314,7 @@ public partial class MainScene
         ProgrammeReturn.Chosen => BiographyText("Who leads next","Кто ведёт следующую встречу"),
         ProgrammeReturn.Met or ProgrammeReturn.Missed => BiographyText("Returning hosts","Снова вместе"),
         CommunityHosting.Learned => BiographyText("A new host", "Новый организатор встречи"),
+        StandBallot.Record => BiographyText("Signed response to the stand council","Подписанный ответ совету"),
         StandMinute.Record => BiographyText("Stand council minutes","Протокол о возвращении на трибуну"),
         "CommunityEventScheduled" => BiographyText("Community event booked", "Встреча запланирована"),
         "MemberRecruited" => BiographyText("Direct recruitment","Приём в группу"),
@@ -1693,6 +1694,8 @@ public partial class MainScene
             _world.CommunityEvents.FirstOrDefault(e=>e.Id==trophy.SourceEventId) is {Kind:CommunityEventKind.Tournament} played)
             return $"{OrganizationName(trophy.OwnerId)} · {CommunityEventName(played.Kind)} · {MatchDate(played.EventDate)}\nВ музей передали памятный предмет с турнира."+
                 (played.Outcome?.TournamentPlace is { } rank ? " "+CommunityUi("place",rank) : "");
+        if (entry.Type == StandBallot.Record && _world.Career?.StandBallots?.Find(b => b.Evidence().Id == entry.Id) is { } ballot)
+            return StandSignature(ballot);
         if(entry.Type==StandMinute.Record && _world.StandMinutes.FirstOrDefault(m=>m.Evidence().Id==entry.Id) is { } compact)
             return StandMinuteText(compact);
         if (StandRelief.IsRecord(entry.Type) && _world.StandBreaks.FirstOrDefault(b=>

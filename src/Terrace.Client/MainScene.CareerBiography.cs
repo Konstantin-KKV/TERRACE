@@ -700,6 +700,8 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == StandBallot.Record && career.StandBallots?.Find(b => b.Evidence().Id == record.Id) is { } ballot)
+            return OrganizationName(ballot.Group) + " · " + StandSignature(ballot);
         if (record.Type==ScarfMend.Receipt &&
             career.Trips.Find(t=>t.Scarf?.Repair!=null && record.RelatedEntityIds.Contains(t.Id.Value))?.Scarf is { } fixedScarf)
             return MendReceipt(fixedScarf.Item,fixedScarf.Repair);

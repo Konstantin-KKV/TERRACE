@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `82bd23c5d1425f6b2611e01b884b6899d3ffd816`
+Through `f45fde8944471ca975512c2faa7b67502ffd93aa`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 118 commits and 660 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 124 commits and 686 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -126,3 +126,9 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `7e23684aba0530de3bc9ce72fbd825cce472a837` | Follow booked vehicles in match programmes and keep train noise off the atlas |
 | `d6c17357624c65eeae4e8000e2ec69cc369a02a7` | Separate match reactions from music and effects on native buses |
 | `82bd23c5d1425f6b2611e01b884b6899d3ffd816` | Anchor stand voices and the cloth handoff to the saved playhead |
+| `8257fb2b863ccc8876cf7b640601439946170d33` | Package verified native room, travel and stand mixes for private listening |
+| `e302f2f3efd00032b6901e60b3f842f5355fb17e` | Isolate fresh and pinned review careers in the internal macOS client |
+| `0274a62b743e9f2de0ed7c7970a5181b2f765297` | Exercise 26 isolated Mac branches and prepare private playtest tasks in both languages |
+| `3c030b6d9fbd4da9672a338d6733cf1402f1b98d` | Trace private artwork, type and embedded campaign sources through the Mac archive |
+| `7c15d77d6333f63a49dd6f63cc5e1f7d707f7516` | Protect weekly money in daily career offers without taking the choice away |
+| `f45fde8944471ca975512c2faa7b67502ffd93aa` | Show the household margin at both opportunities to pay for a city visit |

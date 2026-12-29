@@ -21,7 +21,7 @@ public sealed partial class CampaignSimulator
             group.Cash<60 || !VotingMembers(group).ToHashSet().IsSupersetOf(meeting.Outcome!.Participants))) return null;
         var prior=_world.Compact(id)!;
         bool restricted=_world.ThirdWitness(id,_world.CurrentDate);
-        if(request!=StandMotion.JointCall) return prior.Review(meeting,_world.CurrentDate,request,restricted);
+        if(request!=StandMotion.JointCall) return prior.Review(meeting,_world.CurrentDate,request,restricted,_world.StandBallotFor(meeting.Id));
         var offer=prior.ReviewWithPair(_world,meeting,_world.CurrentDate,restricted);
         if (offer?.Pair is not { } pair || _world.Career?.CharacterId==pair.Volunteer ||
             _world.Career?.CharacterId==pair.Founder) return null;

@@ -144,6 +144,7 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var reply in career.StandBallots ?? []) yield return reply.Evidence().Id;
         foreach(var note in _world.SeasonNotes.Where(n=>n.Personal && n.Owner==career.CharacterId.Value))
             yield return note.Paper().Id;
         foreach (var run in _world.GoodsRuns)

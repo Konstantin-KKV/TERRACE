@@ -499,3 +499,7 @@ The 34-unit Thursday now exposes the real tradeoff between six hours of cooking 
 ## Court before Monday after 7c15d77d
 
 Studio374 exposed missing guidance on two direct routes. Corrected both and replayed the actual cost 5 with 2 spare, 3 short. Studio375 and studio376 passed 14 routes, 480 positions and 192 focus checks. Next audit individual participation in a standing group decision.
+
+## One hearing after f45fde89
+
+A participating member can now sign a group-only answer in the personal week. The council minute and private diary trace the same source. Optional v319, older unsigned campaigns retain their prior format. Independent Wednesday and council-mode comparisons confirmed the different outcomes. All 501 simulation and 155 selected persistence tests passed. Eight 125% RU/EN native runs in studio382 with 24 captures. See [the ballot](../qa/PHASE_9_STAND_BALLOT.md). The source index covers the previous 124 commits. Continue with citizenship labels and dated archive evidence.

@@ -6,6 +6,7 @@ public sealed partial class JsonCampaignStore
 {
     private static void RestoreStandMinutes(CampaignSnapshot snapshot,WorldState world)
     {
+        ValidateStandBallots(snapshot, world);
         var papers=world.History.Where(h=>h.Type==StandMinute.Record).ToList();
         if(snapshot.StandMinutes is not { } entries)
         {
@@ -41,7 +42,7 @@ public sealed partial class JsonCampaignStore
                 session.EventDate<=prior.On || m.On.DayNumber-session.EventDate.DayNumber is <14 or >42 ||
                 (m.Motion==StandMotion.JointCall
                     ? prior.ReviewWithPair(world,session,m.On,world.ThirdWitness(m.Group,m.On))
-                    : prior.Review(session,m.On,m.Motion,world.ThirdWitness(m.Group,m.On)))!=m)
+                    : prior.Review(session,m.On,m.Motion,world.ThirdWitness(m.Group,m.On),world.StandBallotFor(session.Id)))!=m)
                 throw new InvalidDataException("Unsubstantiated council review.");
             var proof=m.Evidence();
             var paper=papers[i];
