@@ -1,4 +1,5 @@
 using Godot;
+using Space = TerraceDesign.Space;
 using System;
 
 public partial class MainScene
@@ -56,10 +57,10 @@ public partial class MainScene
         return line;
     }
 
-    private static HBoxContainer Columns(Container page, int gutter = 14)
+    private static HBoxContainer Columns(Container page, int gutter = Space.Action)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", gutter);
+        Space.Row(row, gutter);
         page.AddChild(row);
         return row;
     }
@@ -95,6 +96,7 @@ public partial class MainScene
     private static VBoxContainer ColumnBody(Container row, float weight = 1)
     {
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = weight };
+        Space.Stack(body, Space.Action);
         row.AddChild(body);
         return body;
     }

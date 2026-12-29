@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Godot;
+using Space = TerraceDesign.Space;
 using Terrace.Application;
 using Terrace.Core;
 using Terrace.Persistence;
@@ -238,23 +239,19 @@ public partial class MainScene : Control
         var background = new ColorRect { Color = TerraceDesign.Base, MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
-        var margin = new MarginContainer();
+        var margin = new MarginContainer { ThemeTypeVariation = Space.Frame };
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 22);
-        margin.AddThemeConstantOverride("margin_top", 4);
-        margin.AddThemeConstantOverride("margin_right", 22);
-        margin.AddThemeConstantOverride("margin_bottom", 10);
         AddChild(margin);
 
         var page = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        page.AddThemeConstantOverride("separation", 3);
+        Space.Stack(page, Space.Fact);
         margin.AddChild(page);
         BuildCampaignHeader(page);
         BuildWorkspaceNavigation(page);
         BuildStudyBar(page);
 
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 32);
+        Space.Row(body, Space.Spread);
         page.AddChild(body);
 
         _paperSurface = null;
@@ -291,7 +288,7 @@ public partial class MainScene : Control
         BuildAssemblyFront(group);
         BuildOrganizationRegister(group);
         var assemblySpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        assemblySpread.AddThemeConstantOverride("separation", 20);
+        Space.Row(assemblySpread, Space.Column);
         var assemblyFiles = BuildAssemblyAdministration(group);
         assemblyFiles.AddChild(assemblySpread);
         var minutes = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };

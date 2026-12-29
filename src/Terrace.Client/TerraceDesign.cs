@@ -46,9 +46,55 @@ internal static partial class TerraceDesign
     internal static readonly IReadOnlyList<ClubPalette> Palettes =
         new[] { BluePalette, RedPalette, ChalkPalette, GreenPalette };
 
+    // Logical units from the print kit. Flush joins two pieces of the same
+    // object (a label and its value, or two bands of the masthead).
+    internal static class Space
+    {
+        internal const int Flush = 0, Fact = 4, Inline = 8, Action = 12,
+            Column = 16, Page = 24, Spread = 32, Section = 48;
+        internal const string Frame = "TerracePageEdges";
+        private static readonly int[] Steps = [Flush, Fact, Inline, Action, Column, Page, Spread, Section];
+
+        internal static void Register(Theme theme)
+        {
+            theme.SetConstant("separation", "VBoxContainer", Action);
+            theme.SetConstant("separation", "HBoxContainer", Inline);
+            foreach (var size in Steps)
+            {
+                Add("TerraceRow" + size, "HBoxContainer", size);
+                Add("TerraceStack" + size, "VBoxContainer", size);
+            }
+            theme.SetTypeVariation(Frame, "MarginContainer");
+            theme.SetConstant("margin_left", Frame, Page);
+            theme.SetConstant("margin_right", Frame, Page);
+            theme.SetConstant("margin_top", Frame, Fact);
+            theme.SetConstant("margin_bottom", Frame, Inline);
+
+            void Add(string name, string kind, int size)
+            {
+                theme.SetTypeVariation(name, kind);
+                theme.SetConstant("separation", name, size);
+            }
+        }
+
+        // Applied as each box is constructed. Printed intersections, badge
+        // overlap and exact cut dimensions may still require an optical inset.
+        internal static void Row(HBoxContainer box, int size) => Set(box, "TerraceRow", size);
+        internal static void Stack(VBoxContainer box, int size) => Set(box, "TerraceStack", size);
+
+        private static void Set(BoxContainer box, string prefix, int size)
+        {
+            if (Array.IndexOf(Steps, size) >= 0)
+                box.ThemeTypeVariation = prefix + size;
+            else
+                box.AddThemeConstantOverride("separation", size);
+        }
+    }
+
     internal static void RegisterTokens(Theme theme)
     {
         if (theme is null) return;
+        Space.Register(theme);
         theme.SetColor("base", "TerraceDesign", Base);
         theme.SetColor("panel", "TerraceDesign", Panel);
         theme.SetColor("panel_hover", "TerraceDesign", PanelHover);

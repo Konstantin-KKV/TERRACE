@@ -443,3 +443,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## Group register after 1e0e4757
 
 [Atlas and group receipts](../qa/PHASE_9_ATLAS_VISITS.md) preserves 57 dated matches and traces old bookings without changing the campaign. Ten successful native routes. Investigate intermittent ObjectDB warnings on two legacy exits. The e6cad52d restored regression passed all 3465 tests. Next measure the campaign theme on real native controls and consolidate shared spacing.
+
+## Shared scale after 103568e9
+
+[Spacing](../qa/PHASE_9_SPACING.md) and its paired measurements cover both native themes. 24 matched runs across languages, sizes and zoom, 336 captures, 648 inputs and 960 bounds. 85 Python QA tests passed. The two verbose map reruns completed without reproducing the earlier ObjectDB warning. Its cause is still open. Next protect cash entry on Enter, focus loss and repeated submission. Both languages reproduced silent reinterpretation of all six invalid drafts in separate controls.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Space = TerraceDesign.Space;
 using Terrace.Core;
 
 public partial class MainScene
@@ -75,8 +76,7 @@ public partial class MainScene
         TerracePresentation.UseStyle(theme, "panel", "PanelContainer", PaperStyle(Sheet, RuleInk, 24, 19));
         TerracePresentation.UseStyle(theme, "separator", "HSeparator", PaperStyle(RuleInk, RuleInk, 0, 0));
         TerracePresentation.UseStyle(theme, "panel", "TabContainer", PaperStyle(Sheet, RuleInk, 18, 12));
-        theme.SetConstant("separation", "VBoxContainer", 12);
-        theme.SetConstant("separation", "HBoxContainer", 10);
+        Space.Register(theme);
         TerraceDesign.PrintedControls(theme, _labelFont, false);
         return theme;
     }
@@ -144,10 +144,10 @@ public partial class MainScene
         TerracePresentation.UseStyle(rail, "panel", TerraceDesign.WayfindingStyle(TerraceDesign.Panel, TerraceDesign.Rule, 0, 1, 0, 0));
         page.AddChild(rail);
         var bands = new VBoxContainer();
-        bands.AddThemeConstantOverride("separation", 0);
+        Space.Stack(bands, Space.Flush);
         rail.AddChild(bands);
         _masthead = new HBoxContainer { Name = "campaign-masthead" };
-        _masthead.AddThemeConstantOverride("separation", 8);
+        Space.Row(_masthead, Space.Inline);
         bands.AddChild(_masthead);
         BuildCampaignIdentity(_masthead);
         BuildMatchClock(_masthead);
@@ -157,7 +157,7 @@ public partial class MainScene
         _clockDetail.Visible = false;
 
         _fileBar = new HBoxContainer { Name = "campaign-files", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        _fileBar.AddThemeConstantOverride("separation", 0);
+        Space.Row(_fileBar, Space.Flush);
         _masthead.AddChild(_fileBar);
         var saveCommand = AddButton(_fileBar, Ui("save"), SaveCampaign);
         var loadCommand = AddButton(_fileBar, Ui("load"), LoadCampaign);
@@ -175,7 +175,7 @@ public partial class MainScene
         {
             Name = "campaign-system", Visible = false, Alignment = BoxContainer.AlignmentMode.End
         };
-        system.AddThemeConstantOverride("separation", 10);
+        Space.Row(system, Space.Inline);
         bands.AddChild(system);
         var note = ClockKicker(system, destination);
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -243,7 +243,7 @@ public partial class MainScene
             Name = "campaign-identity", SizeFlagsVertical = SizeFlags.ShrinkCenter,
             CustomMinimumSize = new Vector2(465, 0)
         };
-        identity.AddThemeConstantOverride("separation", 9);
+        Space.Row(identity, Space.Inline);
         masthead.AddChild(identity);
         _campaignIdentity = identity;
         _campaignAccent = new TerraceDesign.AngularStripe
@@ -259,10 +259,10 @@ public partial class MainScene
         };
         identity.AddChild(_clubBadge);
         var names = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        names.AddThemeConstantOverride("separation", 0);
+        Space.Stack(names, Space.Flush);
         identity.AddChild(names);
         var context = new HBoxContainer();
-        context.AddThemeConstantOverride("separation", 10);
+        Space.Row(context, Space.Inline);
         names.AddChild(context);
         _organizationHeader = ClockKicker(context, string.Empty);
         _organizationHeader.Name = "campaign-club-identity";
@@ -795,7 +795,7 @@ public partial class MainScene
     private void BuildWorkspaceNavigation(VBoxContainer page)
     {
         var navigation = new HBoxContainer { Name = "campaign-navigation", Theme = _campaignFrame };
-        navigation.AddThemeConstantOverride("separation", 0);
+        Space.Row(navigation, Space.Flush);
         page.AddChild(navigation);
         _workspaceNavigation = navigation;
         page.MoveChild(navigation, 0);

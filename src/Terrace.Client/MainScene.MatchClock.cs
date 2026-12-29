@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Space = TerraceDesign.Space;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -68,11 +69,11 @@ public partial class MainScene
         rail.AddChild(_clockPanel);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 7);
+        Space.Row(row, Space.Inline);
         _clockPanel.AddChild(row);
 
         var date = new VBoxContainer { Name = "campaign-game-date", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        date.AddThemeConstantOverride("separation", 0);
+        Space.Stack(date, Space.Flush);
         var stub = new PanelContainer { Name = "calendar-stub", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(stub);
         TerracePresentation.UseStyle(stub, "panel", TerraceDesign.Binding("document", 11, 0, new Color("dfd1b3"), Ink));
@@ -118,14 +119,14 @@ public partial class MainScene
             Name = "campaign-fixture-strip", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Pass
         };
-        _clockStrip.AddThemeConstantOverride("separation", 12);
+        Space.Row(_clockStrip, Space.Action);
         row.AddChild(_clockStrip);
         _clockStrip.Resized += FitMatchClock;
 
         row.AddChild(VerticalRule());
 
         var advance = new HBoxContainer { Name = "campaign-advance", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        advance.AddThemeConstantOverride("separation", 6);
+        Space.Row(advance, Space.Fact);
         row.AddChild(advance);
         var day = _advanceDay = AddButton(advance, Ui("one-day"), () => AdvanceTime(1));
         var week = _advanceWeek = AddButton(advance, Ui("one-week"), () => AdvanceTime(7));
@@ -515,7 +516,7 @@ public partial class MainScene
         string shortKicker = null, string shortValue = null)
     {
         var segment = new VBoxContainer { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
-        segment.AddThemeConstantOverride("separation", 0);
+        Space.Stack(segment, Space.Flush);
         _clockStrip.AddChild(segment);
         segment.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         segment.SizeFlagsStretchRatio = name switch

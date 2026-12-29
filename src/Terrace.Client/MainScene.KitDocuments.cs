@@ -1,4 +1,5 @@
 using Godot;
+using Space = TerraceDesign.Space;
 
 public partial class MainScene
 {
@@ -39,7 +40,7 @@ public partial class MainScene
 
     // These are individual kit materials and art-only crops. Their captions and controls stay native.
     private static VBoxContainer DocumentSurface(Container parent, string key, Color fallback, float ratio = 1,
-        int marginX = 17, int marginY = 12)
+        int marginX = Space.Column, int marginY = Space.Action)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = ratio };
         panel.SetMeta("printed_paper", TerraceDesign.RelativeLuminance(fallback) > .3f);
@@ -52,7 +53,7 @@ public partial class MainScene
         TerracePresentation.UseStyle(panel, "panel", skin);
         parent.AddChild(panel);
         var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 6);
+        Space.Stack(body, Space.Fact);
         if (key is "receipt" or "document" or "archive_folder" or "membership_card" or "fanzine" or "ticket" or "museum_label")
         {
             var surface = new Control { MouseFilter = MouseFilterEnum.Ignore, Name = "paper-grain" };

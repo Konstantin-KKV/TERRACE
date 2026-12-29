@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `9739dd6268641fe4dcf2cdf53941d226d8c79209`
+Through `103568e931e0a88cb6a7b5f0f371d9fffa15adce`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 102 commits and 570 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 110 commits and 602 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -110,3 +110,11 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `d668967e8ae420bfabf837730c745a17ef1bdcdc` | Keep decisions beside the application and show consequences for the actual sponsor |
 | `e2c49089e8f4a0f2a7f828cab2a5ca683b091060` | Let the original delegates move a review once for a paid calendar clash |
 | `9739dd6268641fe4dcf2cdf53941d226d8c79209` | Restore dated reader correspondence in earlier newspaper issues |
+| `6cb0e3028c155f9059066be40727e26355ec8a8f` | Show headquarters crew forecasts and warn before manually passing a live deadline |
+| `ed07a5b3dcb0addfcd6fdf360e32febdac04be76` | Preserve original exhibit condition and keep the same cloth off two assignments |
+| `e6cad52dc7a20349a0f451d1b399e817622a2bf6` | Let exhibition volunteers cut one lining and trace its use to the next repair |
+| `cdbf9cc167653c57b463a20dc004a8cfe8cd8b98` | Keep the replay clock outside the pinned stand mixer |
+| `867c9a6c8c32770c37ee4ea1ffbbd8344064dd69` | Track the Godot resource identity generated for the council materials sheet |
+| `3e46e53688fc3956b1629b7874f71ffe556d457a` | Verify two private Mac builds against the same fresh campaign |
+| `1e0e47574cf71a3f2fb7652cdb0167d65b2ee6b6` | Trace stamped journeys to their own fares and count a shared pass once |
+| `103568e931e0a88cb6a7b5f0f371d9fffa15adce` | Count dated group visits by fixture and open the correct archived trip and receipt |
