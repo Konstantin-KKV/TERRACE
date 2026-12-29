@@ -151,10 +151,10 @@ public partial class MainScene
         bands.AddChild(_masthead);
         BuildCampaignIdentity(_masthead);
         BuildMatchClock(_masthead);
-        _personalMatchDetail = OverviewLabel(bands, string.Empty, 18, TerracePresentation.Text);
-        _personalMatchDetail.Name = "clock-personal-detail";
-        _personalMatchDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _personalMatchDetail.Visible = false;
+        _clockDetail = OverviewLabel(bands, string.Empty, 18, TerracePresentation.Text);
+        _clockDetail.Name = "clock-personal-detail";
+        _clockDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _clockDetail.Visible = false;
 
         _fileBar = new HBoxContainer { Name = "campaign-files", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _fileBar.AddThemeConstantOverride("separation", 0);

@@ -10,12 +10,13 @@ Local private source bundles under Local-TERRACE/p9/checkpoint/<short>/TERRACE-<
 | 3899f94a | c8964ef2a6bd6614d5154c8edc9d376cd4bd1349667be4dd7b4ae141d6696aa0 | 433 + 2809 | 769.44 |
 | 47a6f295 | 655cece4b47064a6d0e8385b338e0ff25a7ec9b9b273628c0b7a4e53ab610276 | 434 + 2809 | 760.17 |
 | 1994d4fb | af3713f51ecf5cecd66bde509558d51a5e807c2397168fdbb39983055a151e1c | Clean build and native stand profiles only | — |
+| 7547eada | 37980f143f5982438f710f3d0d1e4eaed2b817f8e91bfdebb6d6426293ada261 | Restore, full object check and exact HEAD only | — |
 
 The five complete runs had zero failures and zero skipped tests. Do not extrapolate their counts to later revisions. For local recovery use the installed .NET SDK, Godot .NET and approved internal library described in [control](../qa/PHASE_9_CONTROL.md). Never use a user's slot as an input to QA.
 
 ```sh
 set -eu
-h=1994d4fb
+h=7547eada
 d="$PWD/Local-TERRACE/p9/checkpoint/$h"
 bundle="$d/TERRACE-$h.bundle"
 (cd "$d" && shasum -a 256 -c sha256.txt)

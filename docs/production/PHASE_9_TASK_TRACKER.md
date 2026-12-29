@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-185 Planned · 45 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+184 Planned · 46 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -23,12 +23,12 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B01.05 | Font coverage | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Both locales and extended Latin on installed and fallback fonts. Full regional scripts and legal clearance remain. |
 | P9-B01.06 | Semantic inks | AG | Verified-Scenario | [Proof](../qa/PHASE_9_TYPE.md) · Eight semantic inks, four palettes and six field inks on the nominal runtime backgrounds. Image composites still need per-scene review. |
 | P9-B01.07 | Spatial tokens | AG | Planned | evidence/P9-B01.07/ |
-| P9-B02.01 | Identity and clock | AG | Planned | evidence/P9-B02.01/ |
+| P9-B02.01 | Identity and clock | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Group date disclosure, source routing, post-payment update, Escape and mode switch verified in four native runs. Additional states pending. |
 | P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
 | P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
 | P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
-| P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_CLOCK.md) · Nikita, four native configurations passed. Long names, empty calendar and live resize pending |
+| P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Personal summary in CLOCK and group disclosure in GROUP_CLOCK. Live resize and RU/EN widths, event, match and order states. Long rivals, no games and year change open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
 | P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |

@@ -2216,10 +2216,10 @@ public partial class MainScene : Control
             OpenHandbook();
         }
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
-            && _personalMatchDetail?.IsVisibleInTree() == true && _personalMatchButton?.HasFocus() == true)
+            && _clockDetail?.IsVisibleInTree() == true && _summaryToggle?.HasFocus() == true)
         {
             GetViewport().SetInputAsHandled();
-            _personalMatchButton.ButtonPressed = false;
+            _summaryToggle.ButtonPressed = false;
         }
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && _toolSwitch?.ButtonPressed == true)
         {

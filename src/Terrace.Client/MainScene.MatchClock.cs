@@ -16,8 +16,9 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private PanelContainer _clockPanel;
-    private Label _personalMatchDetail;
-    private Button _personalMatchButton;
+    private Label _clockDetail;
+    private Button _summaryToggle;
+    private Button _dateToggle;
     private Label _clockWeekday;
     private Label _clockDate;
     private HBoxContainer _clockStrip;
@@ -89,6 +90,26 @@ public partial class MainScene
         // The campaign keeps writing the record-format date into the legacy label; it stays in the tree but out of sight.
         _dateLabel = new Label { Name = "campaign-date-record", Visible = false };
         date.AddChild(_dateLabel);
+
+        // A single, marked stub opens the entire group report. Calendar and
+        // match links keep their own actions and tab stops.
+        _dateToggle = new Button
+        {
+            Name = "clock-group-summary", Flat = true, ToggleMode = true, Visible = false,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+            AccessibilityName = BiographyText("Match and booking details", "Матч и сроки брони")
+        };
+        stub.AddChild(_dateToggle);
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            TerracePresentation.UseStyle(_dateToggle, state, TerraceDesign.WayfindingStyle(Colors.Transparent,
+                Burgundy, 0, state == "normal" ? 0 : 2, 0, 0));
+        TerracePresentation.UseStyle(_dateToggle, "focus", TerraceDesign.FocusStyle(Burgundy, 2));
+        _dateToggle.Toggled += opened =>
+        {
+            if (_summaryToggle != _dateToggle) return;
+            _clockDetail.Visible = opened;
+            SetDateKicker();
+        };
 
         row.AddChild(VerticalRule());
 
@@ -365,10 +386,24 @@ public partial class MainScene
             "clock-next-match" => 1.22f, "clock-fixture" => 2.33f, "clock-competition" => 1.62f,
             "clock-agenda" => .87f, "clock-arrangement" => 1.5f, _ => 1.2f
         };
-        LimitClockLabel(ClockKicker(segment, kicker), shortKicker);
+        var compact = name switch
+        {
+            "clock-agenda" => BiographyText("To do", "Дела"),
+            "clock-arrangement" => BiographyText("File", "Запись"),
+            "clock-deadline" => BiographyText("Due", "Срок"),
+            "clock-fixture" => BiographyText("Game", "Матч"),
+            "clock-competition" => BiographyText("Event", "Турнир"),
+            _ => null
+        };
+        LimitClockLabel(ClockKicker(segment, kicker), shortKicker, compact);
         var line = OverviewLabel(segment, value, 18, ink ?? TerracePresentation.Text);
         line.AutowrapMode = TextServer.AutowrapMode.Off;
-        LimitClockLabel(line, shortValue);
+        LimitClockLabel(line, shortValue, name switch
+        {
+            "clock-fixture" => BiographyText("Matchday", "День матча"),
+            "clock-arrangement" or "clock-competition" => BiographyText("Details", "Сводка"),
+            _ => null
+        });
     }
 
     private void ClockLink(string id, string hint, Action action)
@@ -392,7 +427,7 @@ public partial class MainScene
         open.Pressed += action;
     }
 
-    private void LimitClockLabel(Label line, string shortText)
+    private void LimitClockLabel(Label line, string shortText, string compact)
     {
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         line.ClipText = true;
@@ -417,6 +452,8 @@ public partial class MainScene
             while (size > floor && !Fits(shown, size)) size--;
             if (!Fits(shown, size) && !string.IsNullOrEmpty(shortText) && Fits(shortText, size))
                 shown = shortText;
+            if (!Fits(shown, size) && !string.IsNullOrEmpty(compact) && Fits(compact, size))
+                shown = compact;
             FitType(line, size);
             if (line.Text != shown) line.Text = shown;
         }
@@ -456,6 +493,13 @@ public partial class MainScene
         return date.ToString(format, UiCulture);
     }
 
+    private void SetDateKicker()
+    {
+        var day = _world.CurrentDate;
+        var mark = !_dateToggle.Visible ? "" : _dateToggle.ButtonPressed ? " ▴" : " ▾";
+        _clockWeekday.Text = $"{day.ToString("ddd", UiCulture)} · {day.Year.ToString(UiCulture)}{mark}";
+    }
+
     /// <summary>Refreshes the clock from the live campaign. Safe to call at any time after the header exists.</summary>
     private void RefreshMatchClock()
     {
@@ -464,18 +508,22 @@ public partial class MainScene
         _decisionAdvance.Visible = _decisionMenu.Visible = !_choosingCareer;
         // Weekday and year sit in the kicker, day and month in display type. The full "d MMMM yyyy" form stays reserved for the
         // dated records (payments, plans) so the header never stands in for, or masks, a record's own date.
-        _clockWeekday.Text = $"{today.ToString("ddd", UiCulture)} · {today.Year.ToString(UiCulture)}";
+        var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
+        _dateToggle.Visible = !personal && !_choosingCareer;
+        _dateToggle.SetPressedNoSignal(false);
+        _dateToggle.AccessibilityDescription = _dateToggle.TooltipText = string.Empty;
+        SetDateKicker();
         _clockDate.Text = today.ToString("d MMMM", UiCulture);
         var nextWorldMatch = _simulator.NextFixtureDate();
         _nextFixtureButton.TooltipText = nextWorldMatch.HasValue ? ClockUi("advance-league", ClockFixtureDate(nextWorldMatch.Value)) : Ui("no-next-fixture");
         _nextFixtureButton.AccessibilityDescription = _nextFixtureButton.TooltipText;
         _fitClockCaptions.Clear();
-        _personalMatchButton = null;
-        _personalMatchDetail.Visible = false;
-        _personalMatchDetail.Text = string.Empty;
+        _summaryToggle = null;
+        _clockDetail.Visible = false;
+        _clockDetail.Text = string.Empty;
         ClearChildren(_clockStrip);
 
-        var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
+        _clockDetail.Name = personal ? "clock-personal-detail" : "clock-group-detail";
         var summary = ClockUi("summary-date", MatchDate(today));
         if (personal)
         {
@@ -503,8 +551,16 @@ public partial class MainScene
             if (next is not null) summary += " " + AddArrangementSegment(organization, next);
             var waiting = _simulator.PendingPlayerEvents().Count;
             var agenda = waiting > 0 ? waiting.ToString(UiCulture) : ClockUi("agenda-clear");
-            ClockSegment("clock-agenda", ClockUi("agenda"), agenda, waiting > 0 ? TerracePresentation.Focus : TerracePresentation.QuietText);
+            ClockSegment("clock-agenda", ClockUi("agenda"), agenda,
+                waiting > 0 ? TerracePresentation.Focus : TerracePresentation.QuietText,
+                shortValue: waiting.ToString(UiCulture));
             summary += $" {ClockUi("agenda")}: {agenda}.";
+        }
+        if (_dateToggle.Visible)
+        {
+            _summaryToggle = _dateToggle;
+            _clockDetail.Text = summary;
+            _dateToggle.AccessibilityDescription = _dateToggle.TooltipText = summary;
         }
         SetClockSummary(summary);
     }
@@ -513,9 +569,9 @@ public partial class MainScene
     // remaining column. The expanded line always reads the same dated fixture.
     private void BuildPersonalMatchSummary(Fixture fixture, ClubId club, string report)
     {
-        var detail = _personalMatchDetail;
+        var detail = _clockDetail;
         detail.Text = report;
-        var open = _personalMatchButton = new Button
+        var open = _summaryToggle = new Button
         {
             Name = "clock-personal-summary", ToggleMode = true, ClipText = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left,
@@ -654,17 +710,26 @@ public partial class MainScene
             return $"{ClockUi("closed")}: {ClockUi("cancelled")}.";
         }
 
-        var leads = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).Select(option => option.BookingDays).ToList();
-        if (leads.Count == 0) return string.Empty;
-        var lastDay = fixture.Date.AddDays(-leads.Min());
-        if (lastDay >= _world.CurrentDate)
+        var offers = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id);
+        if (offers.Count == 0) return string.Empty;
+        var leads = offers.Where(option => option.UnavailableReason == null).Select(option => option.BookingDays);
+        if (leads.Any())
         {
+            var lastDay = fixture.Date.AddDays(-leads.Min());
             var value = lastDay == _world.CurrentDate ? ClockUi("book-by-today") : ClockFixtureDate(lastDay);
             ClockSegment("clock-deadline", ClockUi("book-by"), lastDay == _world.CurrentDate
                 ? ClockUi("today") : BriefFixtureDate(lastDay), TerracePresentation.Focus,
                 shortKicker: BiographyText("Book by", "Бронь до"),
                 shortValue: lastDay == _world.CurrentDate ? ClockUi("today") : NumericFixtureDate(lastDay));
             return $"{ClockUi("book-by")}: {value}.";
+        }
+        if (offers.Any(option => fixture.Date.DayNumber - option.BookingDays >= _world.CurrentDate.DayNumber))
+        {
+            // Access or funding can change while the sales window is open.
+            var unavailable = BiographyText("No option available now", "Пока нет доступных вариантов");
+            ClockSegment("clock-deadline", ClockUi("closed"), unavailable, TerracePresentation.QuietText,
+                shortValue: BiographyText("On hold", "Пауза"));
+            return $"{ClockUi("closed")}: {unavailable}.";
         }
         ClockSegment("clock-deadline", ClockUi("closed"), ClockUi("closed-value"), TerracePresentation.QuietText,
             shortValue: BiographyText("Closed", "Закрыто"));

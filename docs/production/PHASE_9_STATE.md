@@ -101,3 +101,7 @@ C01.02. See [Week](../qa/PHASE_9_WEEK.md). Conditional forecasts share career ru
 ## Personal crossings after 0786d49a
 
 D01.02. [Passage](../qa/PHASE_9_PASSAGE.md). Reproduced and closed two late reminders. Six native routes, 436 simulation and 21 focused persistence cases passed. Next measure group header widths at actual zoom and check the remaining multi-stop booking conflicts.
+
+## Date and order details after 7547eada
+
+B02.01 / B02.06. [Group clock](../qa/PHASE_9_GROUP_CLOCK.md). Four native group profiles with live resize, two repeated personal profiles and 20 targeted cases passed. [Source manifest](PHASE_9_FILES.csv) and [restore points](PHASE_9_RECOVERY_POINTS.md) updated through 7547eada. The two-leg journey test exposed a separate lost day, 16 July instead of 15 July for a transfer. Continue on that simulation path.

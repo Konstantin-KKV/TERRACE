@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `1994d4fb5030bd051d38dc07fc8620e23a7a1ae2`
+Through `7547eadaf6c7c02b95973ddee6028c98570d1a76`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 22 commits and 118 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 25 commits and 134 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -30,3 +30,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `5114b2da37905803874f1a27e7d6711915c9f961` | Keep the chosen PNG on refresh and protect staged player content from packaging |
 | `acc61e0b243169f0c196ff055d2ed8b679e8d66b` | Batch stadium roof lighting and verify native replay frame distributions |
 | `1994d4fb5030bd051d38dc07fc8620e23a7a1ae2` | Tie deployed cloth to the terrace at each actual upper seam |
+| `e12dee9dceaf1c3939074fff4eac5b49a722e836` | Record restore checks and generate a reproducible Phase 9 source inventory |
+| `0786d49a5e2b95a4670ec9df607b1a97190f0d0d` | Preview the first week and chargeable memberships before a supporter starts |
+| `7547eadaf6c7c02b95973ddee6028c98570d1a76` | Stop the personal clock before an available fare or visitor permit expires |
