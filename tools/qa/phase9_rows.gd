@@ -9,6 +9,9 @@ func check_empty_plates(proof:Control,picker:OptionButton,expected:int)->bool:
     var log:=FileAccess.open(folder.path_join("ordinary.csv"),FileAccess.WRITE)
     if not need(log!=null,"Cannot write the plate register"):return false
     log.store_line("plate,seed,people,wide,study,total,upper,feet")
+    var dress:=FileAccess.open(folder.path_join("poses.csv"),FileAccess.WRITE)
+    if not need(dress!=null,"Cannot write the silhouette register"):return false
+    dress.store_line("plate,seed,people,wide,study,total,upper,poses")
     var previous:=picker.selected
     var amount:float=proof.get_meta("public_fraction",-1.0)
     var closed:bool=proof.get_meta("public_closed",false)
@@ -29,32 +32,40 @@ func check_empty_plates(proof:Control,picker:OptionButton,expected:int)->bool:
                 for wide in [true,false]:
                     proof.call("SetWide",wide)
                     var dense:=PackedVector2Array()
+                    var first:=PackedVector4Array()
                     for value in [100,22,0,100]:
                         proof.call("SetPublicOccupancy",float(value)*.01,value==0)
                         await process_frame
                         await present_frame()
                         var drawn:PackedVector2Array=proof.get_meta("audit_markers")
                         var upper:int=proof.get_meta("audit_gallery",-1)
+                        var poses:PackedVector4Array=proof.get_meta("audit_wardrobe")
+                        if not need(poses.size()==drawn.size(),"Missing sprite identity"):return false
                         if not need(proof.get_meta("rendered_people",-1)==people and
                             proof.get_meta("background_marks",-1)==drawn.size() and upper>=0 and upper<=drawn.size() and
                             (not drawn.is_empty() if value else drawn.is_empty()) and (wide or upper==0),
                             "Wrong mark count in "+key+" "+str([people,wide,value,upper,drawn.size()])):return false
                         if value==100:
                             if not dense.is_empty():
-                                if not need(dense==drawn,"Reopening the bank changed places"):return false
+                                if not need(dense==drawn and first==poses,"Reopening the bank changed places or poses"):return false
                                 continue
                             dense=drawn
+                            first=poses
                         if wide and people==3 and seed==11 and value>0:
                             tag.text=local("Render test","Проверка отрисовки")+" · "+key+" · "+str(value)+"%"
                             if not await shot("ordinary-"+key+"-"+str(value),proof,.1):return false
                         var points:=PackedStringArray()
                         for foot in drawn:points.append("%.2f:%.2f"%[foot.x,foot.y])
                         log.store_line("%s,%d,%d,%d,%d,%d,%d,%s"%[key,seed,people,int(wide),value,drawn.size(),upper," ".join(points)])
+                        var figures:=PackedStringArray()
+                        for cut in poses:figures.append("%.3f:%d:%d:%d"%[cut.x,int(cut.y),int(cut.z),int(cut.w)])
+                        dress.store_line("%s,%d,%d,%d,%d,%d,%d,%s"%[key,seed,people,int(wide),value,drawn.size(),upper," ".join(figures)])
                         samples+=1
                         marks+=drawn.size()
             proof.call("EndAudienceStudy")
         print("GALLERY ",key," samples ",samples," figures ",marks)
     log.close()
+    dress.close()
     tag.queue_free()
     picker.select(previous)
     picker.item_selected.emit(previous)

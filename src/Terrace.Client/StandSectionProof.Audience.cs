@@ -9,7 +9,7 @@ public partial class StandSectionProof
     // Optional source coordinates for the internal geometry study. Calls
     // are elided by C# when the study is absent.
     partial void StudyProjection(Vector2 origin,float scale);
-    partial void StudySpectator(Vector2 feet);
+    partial void StudySpectator(Vector2 feet, float height, int silhouette, int garment, bool mirror);
     partial void StudyBoundary(bool gallery);
 
     private Texture2D _cutouts;
@@ -97,29 +97,54 @@ public partial class StandSectionProof
         ? (_cutoutCount > 12 ? Mild : Summer)
         : (_cutoutCount > 12 ? Cold : Winter);
 
-    // Three alternating rows cover the widest bank including both side blocks.
+    private static ulong PaletteMask(int[] palette)
+    {
+        ulong mask=0;
+        foreach (var body in palette) mask |= 1UL << body;
+        return mask;
+    }
+
+    private static readonly ulong SummerBodies = PaletteMask(Mild);
+    private static readonly ulong WinterBodies = PaletteMask(Cold);
+
+    // Keep four rows behind the current rank for the steepest viewing angle.
     // This scratch space is cleared between banks, never per spectator.
     private const int BankWidth = 128;
-    private readonly ulong[] _rankPoses = new ulong[BankWidth * 3];
+    private readonly ulong[] _rankPoses = new ulong[BankWidth * 5];
     private void StartRow(int row, bool first = false)
     {
         if (row == 0 || first) Array.Clear(_rankPoses);
-        else Array.Clear(_rankPoses,(row % 3)*BankWidth, BankWidth);
+        else Array.Clear(_rankPoses,(row % 5)*BankWidth, BankWidth);
     }
 
-    private ulong Nearby(int row, int seat)
+    private ulong Nearby(int row, int seat, ulong palette = 0)
     {
-        int site = (row % 3)*BankWidth + seat + 4;
-        int behind = ((row+2) % 3)*BankWidth + seat + 4;
-        int high = ((row+1) % 3)*BankWidth + seat + 4;
-        return _rankPoses[site-1] | _rankPoses[site-2] | _rankPoses[site-3] | _rankPoses[site-4] |
+        int site = (row % 5)*BankWidth + seat + 4;
+        int behind = ((row+4) % 5)*BankWidth + seat + 4;
+        int high = ((row+3) % 5)*BankWidth + seat + 4;
+        ulong close = _rankPoses[site-1] | _rankPoses[site-2] | _rankPoses[site-3] | _rankPoses[site-4] |
             _rankPoses[behind-2] | _rankPoses[behind-1] | _rankPoses[behind] | _rankPoses[behind+1] | _rankPoses[behind+2] |
             _rankPoses[high-1] | _rankPoses[high] | _rankPoses[high+1];
+        // At the survey pitch, a standing person spans more than two risers.
+        // Reserve silhouettes across that diagonal as well. The full seasonal
+        // sheets have at least 21 distinct bodies for these 19 neighbours.
+        if (palette == 0) return close;
+        int far = ((row+2) % 5)*BankWidth + seat + 4;
+        int back = ((row+1) % 5)*BankWidth + seat + 4;
+        var inner = close | _rankPoses[behind-3] | _rankPoses[behind+3] |
+            _rankPoses[high-2] | _rankPoses[high+2] |
+            _rankPoses[far-1] | _rankPoses[far] | _rankPoses[far+1];
+        var middle = inner | _rankPoses[high-3] | _rankPoses[high+3] |
+            _rankPoses[far-2] | _rankPoses[far+2] | _rankPoses[back];
+        if ((palette & ~middle) == 0) return inner;
+        var outer = middle | _rankPoses[behind-4] | _rankPoses[behind+4] |
+            _rankPoses[far-3] | _rankPoses[far+3] | _rankPoses[back-1] | _rankPoses[back+1];
+        return (palette & ~outer) == 0 ? middle : outer;
     }
 
     private int Remember(int row, int seat, int pose)
     {
-        _rankPoses[(row % 3)*BankWidth + seat + 4] = 1UL << pose;
+        _rankPoses[(row % 5)*BankWidth + seat + 4] = 1UL << pose;
         return pose;
     }
 
@@ -137,6 +162,9 @@ public partial class StandSectionProof
         return EndAtmosphere.SelectPose(palette, choice, occupied);
     }
 
+    private ulong AvailableBodies => _cutoutCount <= 12 ? 0 :
+        _seasonMonth is >= 5 and <= 9 ? SummerBodies : WinterBodies;
+
     private int _streetCount, _lastStreetCount = -1;
 
     // Choose the garment after reserving the silhouette. Changing the lens,
@@ -150,13 +178,13 @@ public partial class StandSectionProof
 
     private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
     {
-        StudySpectator(feet);
         int garment = pose - 36;
         if (garment >= 0)
         {
             pose = StreetPoses[garment];
             _streetCount++;
         }
+        StudySpectator(feet,scale,pose,garment,mirror);
         _seenPoses |= 1UL << pose;
         Rect2 uv;
         float ratio, sole;
@@ -277,7 +305,7 @@ public partial class StandSectionProof
                 float offset = (2 * (c+.29f+(bits&31)/85f)/seats-1)*span*(.94f + t*.06f);
                 if (!GalleryTread(offset,t,out var y)) continue;
                 var feet=new Vector2(middle+offset*width,top+y*height/941);
-                var pose = Remember(r,c,ChooseFigure(array,bits,Nearby(r,c)));
+                var pose = Remember(r,c,ChooseFigure(array,bits,Nearby(r,c,AvailableBodies)));
                 if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
                 Spectator(feet,pitch * (1.47f + t * .32f + (bits>>16&15)*.024f), Dressed(pose,bits),
@@ -435,12 +463,13 @@ public partial class StandSectionProof
                 // Choose identity before occupancy and visibility. A neighbour
                 // standing or sitting must never change this person's clothes.
                 int slot = c + seats/2;
-                ulong adjacent = Nearby(r,slot);
+                ulong adjacent = Nearby(r,slot,AvailableBodies);
                 int pose = ChooseFigure(array,publicView.Site(r,seat,6),adjacent);
                 if (seated && (bits & 7) < (IsResult ? 1 : 3))
                 {
                     int rest = 34 + (int)(bits >> 8 & 1);
                     if ((adjacent & (1UL << rest)) == 0) pose = rest;
+                    else if ((adjacent & (1UL << (rest ^ 1))) == 0) pose = rest ^ 1;
                 }
                 Remember(r,slot,pose);
                 // Resolve one ordinary place outside the group blocks.

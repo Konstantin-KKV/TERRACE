@@ -91,7 +91,8 @@ func pointer_action(target: Button) -> bool:
     motion.position = centre
     motion.global_position = centre
     root.push_input(motion, true)
-    await process_frame
+    # Read the native hit before the next OS mouse event can replace our injected motion.
+    # The button must still receive both events and emit pressed.
     var hit:=root.gui_get_hovered_control()
     print("ORDER POINTER ",target.name," ",centre," hit=",hit.name if hit else "<none>"," bounds=",target.get_global_rect())
     if not need(hit==target and target.get_global_rect().has_point(centre),"Pointer missed "+target.name):

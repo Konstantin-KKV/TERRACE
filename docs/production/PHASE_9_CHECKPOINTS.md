@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `578f2f45bfd635b1b22ba6acde6bff19d4a8dd1e`
+Through `679dec3d35e20f047a5d87187cd1d8b840205d18`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 128 commits and 711 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 131 commits and 733 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -136,3 +136,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `ecda73986aaa11ff0706c0fc40e49c2e74912abd` | Distinguish a changed spelling from a new private citizenship entry |
 | `6aee2427324d0da753ed54ffbd8807f006fdba3f` | Trace a stand hearing through both yearbooks and the season statement |
 | `578f2f45bfd635b1b22ba6acde6bff19d4a8dd1e` | Protect local world drafts across file changes and verify exported copies |
+| `9e88119a2b358711a112e9ca6909e680a107adb5` | Keep the editor’s chosen public name on each individual paid print |
+| `5f9c06a59cab9b12b660d670d660d6f7da418a6e` | Let a volunteer move one public reading only if the new filing rules require it |
+| `679dec3d35e20f047a5d87187cd1d8b840205d18` | Link a returning traveller’s private note to both actual admissions |

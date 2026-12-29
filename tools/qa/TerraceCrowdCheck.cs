@@ -7,14 +7,18 @@ using Terrace.Application;
 public partial class StandSectionProof
 {
     private bool _study, _during;
+    private int _priorMonth;
     private readonly List<Vector2> _marks=new(2500);
     private readonly Dictionary<int,Vector2> _party=new();
+    private readonly List<Vector4> _studyDresses=new(2500);
     private Vector2 _cropOrigin;
     private float _cropScale;
 
     internal bool StartAudienceStudy(int seed)
     {
         if (_study || IsResult || _audience!=null || Name!="design-sector-proof") return false;
+        _priorMonth=_seasonMonth;
+        _seasonMonth=System.Array.IndexOf(OS.GetCmdlineUserArgs(),"--july")>=0 ? 7 : 1;
         _study=true;
         IsResult=true;
         _audience=new EndAtmosphere(seed,null,null,null,null);
@@ -41,8 +45,10 @@ public partial class StandSectionProof
         if (!_study) return;
         StudyGroupRail(false);
         _study=_during=IsResult=false;
+        _seasonMonth=_priorMonth;
         _audience=null;
         RemoveMeta("audit_markers");
+        RemoveMeta("audit_wardrobe");
         RemoveMeta("audit_gallery");
         if (HasMeta("audit_party")) RemoveMeta("audit_party");
         QueueRedraw();
@@ -55,12 +61,15 @@ public partial class StandSectionProof
         _cropScale=scale;
         _during=true;
         _marks.Clear();
+        _studyDresses.Clear();
         _party.Clear();
     }
 
-    partial void StudySpectator(Vector2 feet)
+    partial void StudySpectator(Vector2 feet, float height, int silhouette, int garment, bool mirror)
     {
-        if (_during) _marks.Add(feet/_cropScale+_cropOrigin);
+        if (!_during) return;
+        _marks.Add(feet/_cropScale+_cropOrigin);
+        _studyDresses.Add(new(height/_cropScale,silhouette,garment,mirror ? 1 : 0));
     }
 
     partial void StudyTicket(Vector2 feet,int rank)
@@ -84,6 +93,7 @@ public partial class StandSectionProof
         {
             _during=false;
             SetMeta("audit_markers",_marks.ToArray());
+            SetMeta("audit_wardrobe",_studyDresses.ToArray());
         }
     }
 }
