@@ -67,6 +67,18 @@ if (args.FirstOrDefault() == "--tradition-project-slot")
 if (args.FirstOrDefault() == "--away-story-slot")
     return args.Length == 2 ? AwayStorySlot.Run(args[1]) : Fail("Use --away-story-slot <new save file>.");
 
+if (args.FirstOrDefault() == "--career-cadence")
+{
+    if (args.Length != 6 || !int.TryParse(args[1],out var yearsToObserve) || yearsToObserve is not (1 or 5 or 10 or 25 or 50)
+        || !int.TryParse(args[2],out var observedSeed) || args[4] is not ("travel" or "crew" or "regular" or "council")
+        || args[5] is not ("fortnight" or "week" or "fixture" or "offset"))
+        return Fail("Use --career-cadence <1|5|10|25|50> <seed> <fresh directory> <travel|crew|regular|council> <fortnight|week|fixture|offset>.");
+    if (new[] { "TERRACE_QA_CONTRIBUTIONS", "TERRACE_QA_REFERRALS", "TERRACE_QA_WITNESS" }
+        .Any(key => Environment.GetEnvironmentVariable(key) != null))
+        return Fail("Run cadence without other decision probes.");
+    return CareerHorizon.Run(yearsToObserve, observedSeed, args[3], args[4], args[5]);
+}
+
 if (args.FirstOrDefault() == "--career-horizon")
 {
     if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (1 or 5 or 10 or 25 or 50)

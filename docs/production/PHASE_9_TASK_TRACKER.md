@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-235 Planned · 4 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+232 Planned · 7 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-A02 | Clean runtime | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · c223eb4e · 433 + 2783 passed, 0 skipped · two Dresden starts and 36 profiles |
 | P9-A03 | P8 crosswalk | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · 790 historical rows, 29 linked open cases, current route sampling tracked in A04 |
 | P9-A04 | Route census | A02 | Planned | evidence/P9-A04/ |
-| P9-A05 | Measurement | A02 | Planned | evidence/P9-A05/ |
+| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily observations, load phases, save size, memory, throughput and event recurrence in pilot. Native first-use and other profiles pending. |
 | P9-A06 | Reproducibility | A02 | Planned | evidence/P9-A06/ |
 | P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
@@ -169,13 +169,13 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
 | P9-F10.05 | Forecast and settlement | D10 E02 E20 | Planned | evidence/P9-F10.05/ |
 | P9-F11.01 | Run matrix | A05 D05 F02 F10 | Planned | evidence/P9-F11.01/ |
-| P9-F11.02 | Action droughts | A05 D05 F02 F10 | Planned | evidence/P9-F11.02/ |
+| P9-F11.02 | Action droughts | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily gaps and ticket reasons for actual calendar days in two travel paths. Need other profiles and cause attribution. |
 | P9-F11.03 | Unique social history | A05 D05 F02 F10 | Planned | evidence/P9-F11.03/ |
 | P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Planned | evidence/P9-F11.04/ |
 | P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Planned | evidence/P9-F11.05/ |
 | P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Planned | evidence/P9-F11.06/ |
 | P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Planned | evidence/P9-F11.07/ |
-| P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Planned | evidence/P9-F11.08/ |
+| P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Four 50-year runs. All 10 fortnight save checks exact against the control. Offset, fixture-aligned, alternative goals and other seeds in progress. |
 | P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Planned | evidence/P9-F11.09/ |
 | P9-F11.10 | Life arcs | A05 D05 F02 F10 | Planned | evidence/P9-F11.10/ |
 | P9-F11.11 | Large archives | A05 D05 F02 F10 | Planned | evidence/P9-F11.11/ |

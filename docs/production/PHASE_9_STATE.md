@@ -29,3 +29,7 @@ Control A02 completed. 3,216 passed with zero failures and skips. The isolated I
 ## Save guard following 88f318e6
 
 [Format change and recovery](../qa/PHASE_9_RECOVERY.md). Current focus A05/A06 and F11. Recheck the 50-year travel baseline and separate sampling gaps from actual opportunity. A04 still requires wider route evidence. Compare P9 edits with the preserved source and keep external reviews open.
+
+## Calendar controls after e5cdf558
+
+GitHub confirmed e5cdf558. A verified bundle restored this revision into a separate QA tree. [Daily measurements](../qa/PHASE_9_CADENCE.md) reproduce the old travel ratio and isolate 408 calendar misses. Continue the extended matrix, route comparison and playable quiet-season decisions. Never equate the priority rule with all playable opportunities.

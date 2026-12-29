@@ -16,19 +16,20 @@ internal static class CareerHorizon
     private static readonly CharacterId Actor = new(Guid.Parse("30000000-0000-0000-0000-000000000004"));
     private static readonly OrganizationId Group = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
 
-    public static int Run(int years, int seed, string directory, string? strategy)
+    public static int Run(int years, int seed, string directory, string? strategy, string? cadence = null)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         try
         {
             if (Path.Exists(directory)) throw new IOException("Use a fresh output directory for this experiment.");
             Directory.CreateDirectory(directory);
-            Console.WriteLine($"Career horizon | pilot | {years} years | seed {seed} | sample every 14 days from 1 July");
+            var sampling = cadence == null ? "sample every 14 days from 1 July" : $"daily observation, {cadence} decisions";
+            Console.WriteLine($"Career horizon | pilot | {years} years | seed {seed} | {sampling}");
             Console.WriteLine("Interval counts. Membership, leadership and balances sampled on visits and at checkpoints.");
             Console.WriteLine("Primary options count available action kinds tested here. Preferred includes only this route's priorities at its chosen cadence.");
             Console.WriteLine("Trips grouped by booking interval and status at the checkpoint. Passport counts are cumulative.");
             foreach (string route in strategy == null ? new[] { "travel", "council" } : new[] { strategy })
-                Play(years, seed, directory, route);
+                Play(years, seed, directory, route, cadence);
             Console.WriteLine("CAREER HORIZON PASS");
             return 0;
         }
@@ -39,8 +40,9 @@ internal static class CareerHorizon
         }
     }
 
-    private static void Play(int years, int seed, string directory, string route)
+    private static void Play(int years, int seed, string directory, string route, string? cadence)
     {
+        using var probe = cadence == null ? null : new CadenceProbe(directory, seed, route, cadence);
         var world = CampaignFactory.CreateNewCampaign(seed);
         world.SelectOrganization(Group);
         var game = CampaignSimulator.ForLivePilot(world);
@@ -91,9 +93,11 @@ internal static class CareerHorizon
             var observations = world.Organizations.Values.Select(o => new Roster(o)).ToArray();
             while (world.CurrentDate < end)
             {
-                if (day % 14 == 0) Act(world, game, identity ? "handover" : route, day / 14, samples,
+                if (probe != null)
+                    Act(world, game, route, probe.Visits, samples, null, firstSeen, null, probe, probe.Due(day, world, game));
+                else if (day % 14 == 0) Act(world, game, identity ? "handover" : route, day / 14, samples,
                     world.CurrentDate >= recent ? trace : null,firstSeen,teaching);
-                int span = Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
+                int span = probe != null ? 1 : Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
                 day += span;
                 samples.Low = Math.Min(samples.Low, world.PersonalBalance(Actor));
@@ -170,14 +174,17 @@ internal static class CareerHorizon
                 game.RecordCareerPortrait(266);
             }
             var slot = Path.Combine(directory, $"{route}-{target}.json");
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
             store.Save(world, slot, compress: true);
+            var saved = System.Diagnostics.Stopwatch.GetElapsedTime(began);
             string hash = Digest(slot);
-            world = store.Load(slot);
+            world = store.Load(slot, out var loaded);
             game = CampaignSimulator.ForLivePilot(world);
             var copy = Path.Combine(directory, "reload.json");
             store.Save(world, copy, compress: true);
             if (Digest(copy) != hash || world.CurrentDate != end || world.Career?.CharacterId != Actor)
                 throw new InvalidDataException($"Save/reload mismatch at {key}.");
+            probe?.Check(target, day, saved, loaded, hash);
             Console.WriteLine($"{key} | reload=identical bytes={new FileInfo(slot).Length} sha256={hash}");
             if (identity)
             {
@@ -227,7 +234,8 @@ internal static class CareerHorizon
     }
 
     private static void Act(WorldState world, CampaignSimulator game, string path, int tick, Samples s,
-        string? trace, HashSet<(CharacterId,ContributionKind,bool)> firstSeen, TeachingProbe? teaching)
+        string? trace, HashSet<(CharacterId,ContributionKind,bool)> firstSeen, TeachingProbe? teaching,
+        CadenceProbe? probe = null, bool execute = true)
     {
         var career = world.Career!;
         bool travel = path is "travel" or "crew";
@@ -240,13 +248,13 @@ internal static class CareerHorizon
         // rebuilds income through actual work. The editor keeps the placement.
         if (path == "press") job = PersonalEmployment.PartTime;
         if (path == "recovery" && tick < 6) job = PersonalEmployment.Unemployed;
-        if (!passive && job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
+        if (execute && !passive && job != career.Employment && game.PersonalEmploymentUnavailableReason(job) == null
             && game.PreviewPersonalEmployment(job).ConflictDay == null)
         {
             game.ChangePersonalEmployment(job);
             s.Actions.Add(job.ToString());
         }
-        if (path is "household" or "recovery" or "specialist")
+        if (execute && path is ("household" or "recovery" or "specialist"))
         {
             var room = cash < 150 ? LivingArrangement.SharedRoom : LivingArrangement.NearWork;
             if ((cash < 150 || path == "specialist" && job == PersonalEmployment.FullTime)
@@ -369,6 +377,8 @@ internal static class CareerHorizon
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
+        probe?.Observe(world, game, execute, tick, options.Keys, priority, selected);
+        if (!execute) return;
         s.Record(options.Keys, selected);
         if (teaching?.VisitArchive(world,game) == true) s.Actions.Add("ArchiveReturn");
         else if (teaching?.Visit(world,game,Group) == true) s.Actions.Add("TeachingReferral");
