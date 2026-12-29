@@ -13,7 +13,7 @@ public partial class StandSectionProof : Control
     internal static Sightline ForFixture(Guid? id) =>
         id is { } key && StadiumPlan.Assigned(new VenueId(key)) is { } plan ? CameraFor(plan) : null;
 
-    private static Sightline CameraFor(StadiumPlan plan) =>
+    internal static Sightline CameraFor(StadiumPlan plan) =>
         Array.Find(Venues, plate => plate.Key == plan.Plate);
 
     internal sealed record Sightline(string Key, string English, string Russian, string Digest,

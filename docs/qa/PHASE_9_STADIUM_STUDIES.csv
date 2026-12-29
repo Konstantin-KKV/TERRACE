@@ -1,0 +1,17 @@
+circuit,groups,distinct_fixtures,distinct_grounds,compact-english,modern-arena,eastern-europe,balkan-terrace,italian-curved,south-american,native_pair_fixture,missing_kit_locale
+terrace-berezina,12,12,9,1,3,0,2,3,3,8d000000-0001-0003-07ea-000000000004,
+terrace-carmel,30,30,26,5,4,6,4,4,7,,
+terrace-danube,19,18,15,5,2,1,1,6,4,8d000000-0001-0001-07ea-00000000000a,
+terrace-drini,14,14,11,2,1,4,2,2,3,,
+terrace-filigrana,40,40,36,8,7,5,6,7,7,,
+terrace-firth,16,16,13,2,4,1,4,4,1,,
+terrace-ibai,16,16,13,2,4,4,2,3,1,,
+terrace-lana,14,14,11,0,5,4,2,2,1,,
+terrace-lough,16,16,13,0,2,5,3,4,2,,
+terrace-mesaoria,20,20,16,4,2,6,2,3,3,,
+terrace-neretva,14,14,11,4,2,3,1,1,3,,
+terrace-rhine,48,36,32,12,8,4,5,8,11,8d000000-0002-0002-07ea-000000000010,EN
+terrace-turna,38,38,34,7,7,5,5,7,7,,
+terrace-varzea,40,40,36,7,5,7,7,6,8,8d000000-0001-000f-07ea-00000000000a,
+terrace-vatra,32,32,28,6,6,4,4,6,6,,
+terrace-zellij,32,32,28,8,4,1,7,7,5,,

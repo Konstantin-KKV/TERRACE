@@ -345,6 +345,24 @@ public partial class MainScene
         }
     }
 
+    private string JourneyLegend(RegionalAwayJourney journey)
+    {
+        var path = AtlasCityLabel(journey.Origin) + " → " + AtlasCityLabel(journey.Destination);
+        return path + "   /   " + BiographyText($"{journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way",
+            $"{journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону");
+    }
+
+    // Only the architectural study used by the game plan may stand in for
+    // an unassigned venue. It is never a photograph of an actual away day.
+    private (Texture2D Print, string Label, string Key) TravelStudy(Fixture fixture)
+    {
+        if (StadiumPlan.At(_world, _world.GroundIdOf(fixture)) is { } plan &&
+            StandSectionProof.CameraFor(plan) is { EmptyBank: true } view &&
+            StandSectionProof.GroundPhoto(view) is { } image)
+            return (image, BiographyText($"STUDY  /  TIERS {plan.Decks}", $"ЭСКИЗ  /  ЯРУСОВ {plan.Decks}"), view.Key);
+        return (null, BiographyText("ARRIVAL", "ПРИБЫТИЕ"), "");
+    }
+
     private Action<MatchdayPlanPreview> BuildTravelHeading(VBoxContainer board, Organization group, Fixture fixture, MatchdayPlanPreview[] fares)
     {
         var venue = _world.VenueOf(fixture);
@@ -358,6 +376,7 @@ public partial class MainScene
         photos.SizeFlagsStretchRatio = 3.35f;
         Control departure = null;
         Label departureCaption = null;
+        var study = TravelStudy(fixture);
         var coach = CoachPrint();
         var station = TerraceKitArt.Photo("world_station_platform") ?? TerraceKitArt.Photo("world_station_hall");
         Texture2D departurePhoto = null;
@@ -403,6 +422,11 @@ public partial class MainScene
             var tag = BoldLabel(block, legend, 16, new Color("ffdb9a"));
             tag.AddThemeFontOverride("font", _figureFont);
             if (origin) departureCaption = tag;
+            else
+            {
+                tag.Name = "travel-study-legend";
+                frame.SetMeta("arrival_plate", study.Key);
+            }
             var title = BoldLabel(block, AtlasCityLabel(city).ToUpper(UiCulture), 36, Sheet);
             title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             title.AddThemeColorOverride("font_shadow_color", Ink);
@@ -426,11 +450,9 @@ public partial class MainScene
         }
         City(FixtureLabel(fixture), journey?.Origin ?? club.City, BiographyText("DEPARTURE", "ОТПРАВЛЕНИЕ"),
             null, club, true);
-        var sight = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value);
-        var stadium = StandSectionProof.GroundPhoto(sight) ?? TerraceKitArt.Photo("world_ground_gate");
         _world.Clubs.TryGetValue(fixture.HomeClubId, out var host);
-        City(venue.Ground, journey?.Destination ?? venue.City, BiographyText("ARRIVAL", "ПРИБЫТИЕ"),
-            stadium, fixture.Kind == FootballFixtureKind.NationalFriendly ? null : host, false);
+        City(venue.Ground, journey?.Destination ?? venue.City, study.Label,
+            study.Print, fixture.Kind == FootballFixtureKind.NationalFriendly ? null : host, false);
         var stub = DocumentSurface(header, "ticket", new Color("dbceb4"), 1, 16, 8);
         stub.GetParent<PanelContainer>().Name = "matchday-ticket-paper";
         stub.AddThemeConstantOverride("separation", 2);
@@ -465,10 +487,7 @@ public partial class MainScene
         };
         if (journey is not null)
         {
-            var path = AtlasCityLabel(journey.Origin) + " → " + AtlasCityLabel(journey.Destination);
-            var route = BiographyText($"{journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way",
-                $"{journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону");
-            OverviewLabel(board, path + "   /   " + route, 18, TerraceDesign.Text).Name = "serrandia-journey";
+            OverviewLabel(board, JourneyLegend(journey), 18, TerraceDesign.Text).Name = "serrandia-journey";
         }
         return quote =>
         {
@@ -645,13 +664,25 @@ public partial class MainScene
                 : TravelOrStandName(booking.OptionId).ToUpper(UiCulture) + "  ·  " + Money(booking.Cost)
                     + "   /   " + MatchDate(booking.ConfirmedOn);
             Caption(contact.GetChild<Control>(0), stamp);
-            if (StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)) is { } ground)
+            var study = TravelStudy(fixture);
+            if (study.Print is { } ground)
             {
                 var plate = TerraceKitArt.Plate(ground, "travel-arrival-print", 213);
+                plate.SetMeta("arrival_plate", study.Key);
                 plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-                plate.AccessibilityName = _world.VenueOf(fixture).Ground;
+                plate.AccessibilityName = study.Label + " · " + _world.VenueOf(fixture).Ground;
                 contact.AddChild(plate);
-                Caption(plate, fixture.Date.ToString("dd.MM", UiCulture) + "   /   " + _world.VenueOf(fixture).Ground);
+                if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var home))
+                {
+                    var binding = new Control { MouseFilter = MouseFilterEnum.Ignore };
+                    plate.AddChild(binding);
+                    binding.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+                    binding.OffsetBottom = 8;
+                    binding.Resized += binding.QueueRedraw;
+                    binding.Draw += () => DrawClubBinding(binding, home, new Rect2(Vector2.Zero, binding.Size));
+                }
+                Caption(plate, BiographyText("Study", "Эскиз") + "   /   " + fixture.Date.ToString("dd.MM", UiCulture)
+                    + "   /   " + _world.VenueOf(fixture).Ground);
             }
         }
         else

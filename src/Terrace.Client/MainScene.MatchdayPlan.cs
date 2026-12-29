@@ -1055,6 +1055,8 @@ public partial class MainScene
                 away ? "Вымышленная схема: группа стоит на гостевой стороне." : "Вымышленная схема: группа стоит на домашней стороне.")
         };
         locator.SetMeta("phase", reading.Phase.ToString());
+        locator.SetMeta("layout_plate", plan?.Plate ?? "");
+        locator.SetMeta("layout_tiers", plan?.Decks ?? 0);
         var lowerSpread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         lowerSpread.AddThemeConstantOverride("separation", 13);
         ground.AddChild(lowerSpread);
@@ -1548,10 +1550,12 @@ public partial class MainScene
         if (!played && booking!=null) ShowCarrierShortage(ticket,organization,fixture);
         if (_simulator.RegionalJourneyFor(organization.Id, fixture.Id) is { } journey)
         {
-            var deadline = MatchDate(fixture.Date.AddDays(-journey.BookingDays));
-            var route = _russian
-                ? $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону · последний день брони — {deadline}"
-                : $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way · book by {deadline}";
+            var route = JourneyLegend(journey);
+            if (!played && booking == null && withdrawn == null && !closedAway && quote.Any(q => q.UnavailableReason == null))
+            {
+                var deadline = MatchDate(fixture.Date.AddDays(-journey.BookingDays));
+                route += BiographyText($" · book by {deadline}", $" · последний день брони — {deadline}");
+            }
             OverviewLabel(ticket, route, 18, TerracePlanView.Pencil).Name = "serrandia-journey";
         }
 

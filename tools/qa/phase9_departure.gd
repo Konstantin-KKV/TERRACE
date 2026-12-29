@@ -1,5 +1,23 @@
 extends "phase9_shortlist.gd"
 
+func arrival(fixture:String)->String:
+    var scene:=named_control("travel-arrival-print")
+    var study:=named_control("travel-study-legend") as Label
+    var locator:=named_control("matchday-ground-locator")
+    if not check(scene and study and locator,"Missing travel panel or plan"):return ""
+    var plate:=str(scene.get_meta("arrival_plate"))
+    var tiers:=int(locator.get_meta("layout_tiers"))
+    var expected:=str(locator.get_meta("layout_plate"))
+    print("ARRIVAL ",fixture," ",expected," ",tiers," image=",plate," label=",study.text)
+    if OS.get_cmdline_user_args().has("--without-local-kit"):
+        if not check(plate.is_empty() and not expected.is_empty() and study.text==choose("ARRIVAL","ПРИБЫТИЕ"),
+            "Missing plate changed ground or retained a false illustration"):return ""
+        return "fallback"
+    if not check(plate!="" and plate==expected and tiers>0 and study.text.begins_with(choose("STUDY","ЭСКИЗ")) and
+        study.text.ends_with(str(tiers)) and scene.get_global_rect().encloses(study.get_global_rect()),
+        "Illustration differs from the ground plan"):return ""
+    return plate
+
 func run()->void:
     var profile:="terrace-departure-"+Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir",true)
@@ -63,7 +81,7 @@ func run()->void:
         if not check(status and reason in status.text,"No explanation on the calendar"):return
         if not await capture_folio("03-atlas.png",action) or not await click_button(action):return
         for i in 6:await process_frame
-        if not await capture("04-hold.png"):return
+        if not await capture("04-hold.png") or arrival(fixture)=="":return
         if not check(not current_scene.find_children("travel-pay-*","Button",true,false).any(
             func(b):return b.is_visible_in_tree() and not b.disabled) and await read_pointer_save()==start,"A mandate was bypassed"):return
         var when:=named_control("travel-booking-date") as Label
@@ -100,6 +118,10 @@ func run()->void:
     if not await capture_folio("03-atlas.png",action) or not await click_button(action) or not await click("room-open-fixture-plan",true):return
     var route:=named_control("serrandia-journey") as Label
     if not check(route and distance in route.text,"Wrong distance in match programme "+distance):return
+    if not await capture_folio("03a-departure.png",named_control("fixture-poster")):return
+    var before_booking:=route.text
+    var plate:=arrival(fixture)
+    if plate=="":return
     var selection:Button
     for item in current_scene.find_children("travel-preview-*","Button",true,false):
         if item.is_visible_in_tree() and item.button_pressed and not item.disabled:
@@ -130,6 +152,16 @@ func run()->void:
     action=find_button("season-away-action",true)
     if not check(action and action.get_meta("fixture_id","")==fixture and not action.get_meta("booking_open",true),
         "Reload offered a duplicate booking"):return
-    if not await capture_folio("05-receipt.png",action):return
+    if not await capture_folio("05-receipt.png",action) or not await click_button(action):return
+    for i in 6:await process_frame
+    var filed:=named_control("serrandia-journey") as Label
+    if not check(filed and filed.text==before_booking,"Filing changed the city names or still asked to book"):return
+    var receipt:=named_control("travel-arrival-print") as TextureRect
+    if plate!="fallback":
+        if not check(receipt and receipt.texture and receipt.get_meta("arrival_plate","")==plate and
+            choose("STUDY","ЭСКИЗ") in receipt.accessibility_name,"Paid receipt changed the illustrated ground"):return
+        if not await capture_folio("06-filed.png",named_control("travel-departure-board")):return
+    elif not check(receipt==null,"Unexpected photograph on fallback receipt"):return
+    if not check(await read_pointer_save()==paid,"Inspecting filed ticket changed payment"):return
     print("GODOT DEPARTURE PASS ",choose("EN","RU")," ",code," ",distance," ",option," paid=",plans[0].Cost," reload=1")
     root.close_requested.emit()

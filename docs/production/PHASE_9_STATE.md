@@ -237,3 +237,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following 2c3536a6 · Council restrictions on the calendar
 
 Verified the full restore of 48f3d51d with 3,305 passing tests. [Trip on hold](../qa/PHASE_9_HOLD.md) preserves local fares, protects the personal ticket distinction and places the opening verdict in the reader's viewport. Step 107 bilingual mandate and return scenarios pass. Continue the regional comparison using the stadium layout already attached to the fixture and keep illustrative material explicit.
+
+## Following 74825c6f · Ground studies with real trip terms
+
+[Native study matrix](../qa/PHASE_9_STADIUM_STUDIES.md) includes the missing-kit control and both halves of paid journeys. The register identifies repeated plates explicitly. Keep the existing fictional layouts. Next verify the standalone Intel Mac export on the current tree with a clean asset path and actual routed window input.

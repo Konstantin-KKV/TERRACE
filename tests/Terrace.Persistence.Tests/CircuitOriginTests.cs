@@ -90,6 +90,11 @@ public sealed class CircuitOriginTests
             var trip = Assert.IsType<OpeningDeparture>(item.Departure);
             Assert.Equal(live.CollectivePaused(item.Group),trip.Paused);
             Assert.Equal(next.Id,trip.Match);
+            var ground = Assert.IsType<VenueId>(live.GroundIdOf(next));
+            var layout = Assert.IsType<StadiumPlan>(StadiumPlan.At(live,ground));
+            Assert.Contains(layout, StadiumPlan.Templates);
+            Assert.Equal(layout,StadiumPlan.Assigned(ground) ?? StadiumPlan.Illustrative(ground.Value.ToString("N")));
+            Console.WriteLine($"OPENING-GROUND {country} {item.Group.Value:N} {next.Id.Value:N} {ground.Value:N} {layout.Plate} {layout.Decks} {layout.Capacity}");
             Assert.Equal(next.Date,trip.Day);
             Assert.Equal(expected,trip.Route);
             Assert.False(string.IsNullOrWhiteSpace(trip.DestinationRu));
