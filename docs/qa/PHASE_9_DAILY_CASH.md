@@ -1,0 +1,20 @@
+# Group cash, estimates and the daily book
+
+The audit calls for separate spendable funds, commitments, monthly movement and underlying evidence. The first review of empty, rent, low cash, 69-entry, dues, filtered and two-debit display cases was fit233, five runs and thirteen images. A player saw two different balances called “left”, a second anonymous strip of squares and a monthly plot where offsetting receipts resembled a day without any postings.
+
+## Money and navigation
+
+The first page now identifies current ordinary cash, the balance after bills, and the optional scenario if the selected matches are booked. Restricted funds still have a separate line. An estimate is neither a reservation nor a debit. The existing controls retain the rent agreement, split funding, refund and exact paper links. The opening amount is shown when the book reconciles. The monthly statement remains independent of the text filter.
+
+The day view reconciles the actual posting order. Focusing or pointing at a day shows its inflow, outflow and opening to closing balance. Zero net with activity has both marks, the amounts are available as text, and the same receipts remain reachable by keyboard. Unverified balances are withheld. A single receipt opens directly. A longer day opens its ten-row breakdown with links into the original receipt register. The controlled list of 69 expenses still pages 32 at a time in the full index. Scrolling inside the register and to the monthly analysis is intentional.
+
+The expense field previously had a native minimum of 1 and step of 10. Assigning either 20 or 17.35 produced 21 before the command. The new field uses hundredths and keeps a ten-unit arrow increment. A quote beyond available cash blocks the action. A positive expense leaving too little for the next rent remains a deliberate risk with a shortfall warning. The forecast and purpose come into view together. Invalid amounts, a dissolved group and a blank purpose cannot publish an expense.
+
+## Reproduction and corrections
+
+* Solution build and 453 simulation tests including four new statement cases. 262 focused persistence tests for cash, reserves, rent, receipts and budget. The 23rd independent restoration of an earlier checkpoint, de054a65, passed 3,423 tests. This is separate evidence from the current daily statement.
+* The first client run in fit235 wrapped a short daily equation one character per line inside a flow container. The corrected equation moves as a unit. The original lease route and the 720p large-type review both recovered. fit236 recorded the incorrect 21 before payment. fit237 then exposed a forecast outside the screen at 125% and led to a focus correction.
+* fit238 retained 25 images and nine logs. Run phase9_daybook.gd in RU and EN with and without --precise, including 125% at 1280×720. The deposit of 120 and weekly rent of 15 leave 865. The next 15 leaves 850, and the proposed 60 and 90 leave 700. Booking nothing and instead spending 20 or 17.35 leaves 845 or 847.65. The two dates, breakdown, deposit balance of 880 and the new receipt survive save/load. Additional runs used cashbook_museum_route.gd --low-cash, cashbook_history_route.gd, cashbook_decisions_route.gd and phase73_finance_route.gd.
+* Directly assigning a SpinBox value did not catch the Russian decimal bug. In fit239 the keyboard input 17,35 became 17 on Enter, while 17.35 worked. After normalizing the separator before evaluation, phase9_cash_input.gd in fit240 sent native key events in both languages and both sizes. All four passed with eight retained pictures. The amount is visible while editing, submission without a purpose spends nothing, the real posting is exactly −17.35 and the reopened day has the expected 982.65 from 1000.
+
+The native tests use disposable campaigns. Dates, balances and command effects are checked separately from final optical acceptance. The equal-credit-and-debit case has automated coverage. A natural zero-net day and all region-specific funds have not been independently reviewed visually.

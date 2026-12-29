@@ -371,3 +371,7 @@ Reproduced the home attendance gap. Kept all admission rules and the player's ch
 ## Check the scale of isolated native saves
 
 The inherited launch route previously ignored --large-ui when a child did not set it directly. Corrected the evidence notes for SENIORS and LATER_VOLUNTEER and centralised application, measurement and a final assertion after playing. Repeated twelve paths at 125% in studio234 and studio234b including the two previously unscaled ones, transfer to a younger chair, calendar entry and refund. Default-scale and live resize coverage remain separate.
+
+## Group cash and native typing
+
+Reconciled the 23rd clean restore at de054a65. The cashbook now separates actual cash, mandatory payments and the optional match estimate. Dated turnover leads to the correct receipts. Resolved two monetary discrepancies from the numeric step and Russian decimal entry. See PHASE_9_DAILY_CASH for 453 simulation and 262 focused persistence tests, thirteen final native routes and earlier controls. Continue the existing native specimen lab with the campaign tab and a full size and language matrix.

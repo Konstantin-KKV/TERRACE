@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -18,6 +19,9 @@ public partial class MainScene
     private Control _cashbookPlot;
     private decimal[] _cashDays = Array.Empty<decimal>();
     private int _postedThrough;
+    private HashSet<int> _markedCashDays = [];
+    private int _activeCashDay;
+    private Label _cashbookDayReview;
     private Guid? _cashbookLatestTransaction;
 
     private void BuildCashbookOpening(VBoxContainer records)
@@ -72,6 +76,15 @@ public partial class MainScene
             if (_cashbookLatestTransaction is { } id) FocusPayment(id);
         });
         _cashbookLatest.Name = "cashbook-latest-posting";
+        bookmarks.AddThemeConstantOverride("h_separation", 12);
+        _cashbookDayReview = BoldLabel(bookmarks, "", 18, TerraceDesign.Text);
+        _cashbookDayReview.Name = "cashbook-day-review";
+        // Flow controls give wrapping text its minimum glyph width. Treat this
+        // short equation as one line so it moves intact at larger UI scales.
+        _cashbookDayReview.AutowrapMode = TextServer.AutowrapMode.Off;
+        _cashbookDayReview.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _cashbookDayReview.AddThemeFontOverride("font", _figureFont);
+        _cashbookDayReview.MouseFilter = MouseFilterEnum.Pass;
     }
 
     private void DrawDailyPostings()
@@ -88,7 +101,14 @@ public partial class MainScene
         for (int i = 0; i < _cashDays.Length; i++)
         {
             float x = pitch*i, h = (float)(_cashDays[i]/peak) * (mid - 4);
+            if (_activeCashDay == i + 1)
+                paper.DrawRect(new Rect2(x, 0, pitch, paper.Size.Y), new Color("e6af4944"));
             paper.DrawLine(new Vector2(x,0), new Vector2(x,paper.Size.Y), RuleInk);
+            if (h == 0 && _markedCashDays.Contains(i + 1))
+            {
+                paper.DrawRect(new Rect2(x + pitch*.23f, mid - 5, pitch*.54f, 4), new Color("28564c"));
+                paper.DrawRect(new Rect2(x + pitch*.23f, mid + 1, pitch*.54f, 4), Burgundy);
+            }
             if (h != 0) paper.DrawRect(new Rect2(x + pitch*.23f, mid - Math.Max(0,h), pitch*.54f, Math.Abs(h)),
                 h > 0 ? new Color("28564c") : Burgundy);
             paper.DrawString(_figureFont, new Vector2(x,paper.Size.Y-3), (i+1).ToString("00", UiCulture),
@@ -130,19 +150,40 @@ public partial class MainScene
             .Where(e => LedgerCashEffect(e) != 0m).ToArray();
         _cashDays = new decimal[DateTime.DaysInMonth(today.Year, today.Month)];
         _postedThrough = today.Day;
-        foreach (var posting in postings) _cashDays[posting.Date.Day-1] += LedgerCashEffect(posting);
+        var daily = CashbookDay.FromBook(postings, LedgerCashEffect, _ledgerCashReconciled ? _ledgerCashAfter : null).ToArray();
+        _markedCashDays = daily.Select(d => d.Date.Day).ToHashSet();
+        _activeCashDay = 0;
+        foreach (var line in daily) _cashDays[line.Date.Day - 1] = line.Net;
         _cashbookPlot.Visible = postings.Length > 0;
-        var heading = BiographyText("Net daily movement in spendable cash · above zero is income", "Изменение свободной кассы за день · выше нуля прирост");
-        var days = postings.Select(p => p.Date).Distinct().Order().Select(date =>
-            $"{MatchDate(date)}   {Signed(_cashDays[date.Day-1])}");
-        _cashbookPlot.TooltipText = _cashbookPlot.AccessibilityDescription = heading + "\n" + string.Join("\n", days);
+        string ReadDay(CashbookDay line)
+        {
+            var day = line.Date.ToString("dd.MM", UiCulture);
+            var totals = $"+{Money(line.Inflow)}  −{Money(line.Outflow)}";
+            var cash = line.Opening is { } start && line.Closing is { } end
+                ? $"{Money(start)} → {Money(end)}"
+                : BiographyText("Balance unconfirmed", "Остаток не подтверждён");
+            return $"{day}   {totals}   /   {cash}";
+        }
+        var heading = BiographyText("Daily cash · in, out, opening and closing balances",
+            "Касса за день · приход, расход, начало и конец дня");
+        _cashbookPlot.TooltipText = _cashbookPlot.AccessibilityDescription = heading + "\n" + string.Join("\n", daily.Select(ReadDay));
         _cashbookPlot.AccessibilityName = heading;
+        _cashbookDayReview.Visible = daily.Length > 0;
+        void Inspect(CashbookDay line)
+        {
+            _activeCashDay = line.Date.Day;
+            _cashbookDayReview.Text = ReadDay(line);
+            _cashbookDayReview.TooltipText = _cashbookDayReview.AccessibilityDescription = heading + "\n" + _cashbookDayReview.Text;
+            _cashbookDayReview.SetMeta("date", line.Date.ToString("yyyy-MM-dd", UiCulture));
+            _cashbookPlot.QueueRedraw();
+        }
+        if (daily.Length > 0) Inspect(daily[^1]);
         ClearChildren(_cashbookPlot);
         // Keep the entire accounting day clickable even if receipts cancel out to zero.
-        foreach (var group in postings.GroupBy(x => x.Date).OrderBy(x => x.Key))
+        foreach (var line in daily)
         {
-            var date = group.Key;
-            var links = group.ToArray();
+            var date = line.Date;
+            var links = line.Entries.ToArray();
             var tab = new Button { Flat = true, Name = $"cash-day-{date:yyyy-MM-dd}",
                 MouseDefaultCursorShape = CursorShape.PointingHand, AccessibilityName = LongDate(date),
                 TooltipText = LongDate(date) + "\n" + string.Join("\n", links.Take(6).Select(p =>
@@ -156,8 +197,12 @@ public partial class MainScene
                 TerracePresentation.UseStyle(tab, state, TerraceDesign.FlatStyle(
                     state == "normal" ? Colors.Transparent : new Color("a96d2844"), Ink, 0, 0, 0));
             TerracePresentation.UseStyle(tab, "focus", TerraceDesign.FocusStyle(Burgundy, 2));
+            tab.AccessibilityDescription = ReadDay(line);
+            tab.FocusEntered += () => Inspect(line);
+            tab.MouseEntered += () => Inspect(line);
             tab.Pressed += () =>
             {
+                Inspect(line);
                 if (links.Length == 1) { FocusPayment(links[0].Id); return; }
                 ClearChildren(_cashbookMovements);
                 _cashbookMovements.SetMeta("column", tab.Name.ToString());
@@ -219,37 +264,23 @@ public partial class MainScene
         var due = _simulator.CashbookPaymentsOf(organization.Id);
         var committed = due.Sum(p => p.Amount);
         _cashbookReserve.Visible = committed > 0;
-        _cashbookReserve.Text = BiographyText($"Due {Money(committed)}   /   ", $"К оплате {Money(committed)}   /   ")
-            + CashbookRemainder(organization.Cash - committed);
+        _cashbookReserve.Text = BiographyText("After bills  ", "После обязательств  ") +
+            (organization.Cash >= committed ? Money(organization.Cash - committed) : CashbookRemainder(organization.Cash - committed));
         RefreshCashbookEstimate(organization, organization.Cash - committed);
         if (due.Count == 0)
         {
             EditorialLabel(_cashbookDue, _russian ? "Назначенных платежей нет" : "No payments due", 25, Ink)
                 .Name = "cashbook-no-payment";
             Rule(_cashbookDue, RuleInk, 1);
-            var paidDays = postings.Select(p => p.Date).Distinct().Count();
-            var count = BiographyText($"Days with entries   {paidDays} / {today.Day}",
-                $"Дней с проводками   {paidDays} / {today.Day}");
-            OverviewLabel(_cashbookDue, count, 18, MutedInk).AddThemeFontOverride("font", _figureFont);
-            var activeDays = postings.Select(p => p.Date.Day).ToHashSet();
-            // The account tape marks days with postings, including days whose net change was zero.
-            var tape = new Control { Name = "cashbook-posted-days", CustomMinimumSize = new Vector2(0, 29),
-                SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-            _cashbookDue.AddChild(tape);
-            tape.Resized += tape.QueueRedraw;
-            tape.Draw += () =>
+            if (_ledgerCashReconciled)
             {
-                var pitch = tape.Size.X / _cashDays.Length;
-                for (int day = 1; day <= _cashDays.Length; day++)
-                {
-                    var x = (day - 1) * pitch;
-                    var dye = activeDays.Contains(day) ? Burgundy : day <= today.Day ? Ink : RuleInk;
-                    var mark = new Rect2(x, 4, Math.Max(1f, pitch - 3), 14);
-                    if (day <= today.Day) tape.DrawRect(mark, dye);
-                    else tape.DrawRect(mark, dye, false, 1);
-                    if (day == today.Day) tape.DrawLine(new Vector2(x, 24), new Vector2(x + pitch - 3, 24), Burgundy, 3);
-                }
-            };
+                var opening = Money(organization.Cash - net);
+                var carry = BiographyText("At month start  ", "На начало месяца  ") + opening;
+                OverviewLabel(_cashbookDue, carry, 18, Ink).Name = "cashbook-month-opening";
+            }
+            var count = BiographyText($"Cash movements  {postings.Length} · days  {daily.Length}",
+                $"Проводок по кассе  {postings.Length} · дней  {daily.Length}");
+            OverviewLabel(_cashbookDue, count, 18, MutedInk).Name = "cashbook-day-count";
             if (postings.Length > 0)
             {
                 var last = postings.OrderByDescending(p => p.Date).First();
@@ -330,7 +361,7 @@ public partial class MainScene
         var sheet = _cashbookPlan;
         ClearChildren(sheet);
         var head = Columns(sheet, 8);
-        var title = BoldLabel(head, BiographyText("MATCH ESTIMATE", "СМЕТА НА МАТЧИ"), 23, Burgundy);
+        var title = BoldLabel(head, BiographyText("IF BOOKED", "ПО СМЕТЕ"), 23, Burgundy);
         title.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var total = BoldLabel(head, "", 24, Ink);

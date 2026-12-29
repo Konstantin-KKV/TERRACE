@@ -51,6 +51,8 @@ public partial class MainScene : Control
     private Label _memberProfile = null!;
     private Label _balanceLabel = null!;
     private SpinBox _spendingAmount = null!;
+    private Button _spendingSubmit = null!;
+    private Label _spendingForecast = null!;
     private LineEdit _spendingPurpose = null!;
     private ItemList _pendingEventList = null!;
     private Control _assemblyAgenda = null!;
@@ -500,11 +502,24 @@ public partial class MainScene : Control
         var financeSection = BuildLedgerSheet(records);
         var spendingRow = new HBoxContainer();
         financeSection.AddChild(spendingRow);
-        _spendingAmount = new SpinBox { MinValue = 1, MaxValue = 1000, Step = 10, Value = 100, CustomMinimumSize = new Vector2(120, 0) };
+        // A step of ten also rounds typed entries (20 became 21 with a minimum
+        // of one). Keep the arrows fast without changing the amount submitted.
+        _spendingAmount = new SpinBox { Name = "cashbook-expense-amount", MinValue = .01, MaxValue = 1000,
+            Step = .01, CustomArrowStep = 10, CustomArrowRound = false, AllowGreater = true, AllowLesser = true,
+            Value = 100, CustomMinimumSize = new Vector2(150, 0),
+            AccessibilityName = BiographyText("Expense amount", "Сумма расхода") };
         spendingRow.AddChild(_spendingAmount);
         _spendingPurpose = new LineEdit { PlaceholderText = Ui("expense-purpose"), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spendingRow.AddChild(_spendingPurpose);
-        AddButton(spendingRow, Ui("spend"), SpendFunds);
+        _spendingSubmit = AddButton(spendingRow, Ui("spend"), SpendFunds);
+        _spendingSubmit.Name = "cashbook-spend";
+        _spendingForecast = OverviewLabel(financeSection, "", 18, Ink);
+        _spendingForecast.Name = "cashbook-expense-preview";
+        _spendingAmount.ValueChanged += _ => PreviewExpense();
+        _spendingSubmit.FocusEntered += RevealExpenseTerms;
+        _spendingPurpose.FocusEntered += RevealExpenseTerms;
+        _spendingAmount.GetLineEdit().FocusEntered += RevealExpenseTerms;
+        _spendingAmount.GetLineEdit().TextChanged += EditExpense;
         var budget = AddSection(records, Ui("budget"));
         BuildBudgetSection(budget);
         CouncilPages(group, SectionFrame(organizationSection), SectionFrame(membersSection),
@@ -1901,8 +1916,9 @@ public partial class MainScene : Control
     {
         var organization = GetSelectedOrganization();
         _balanceLabel.Text = Money(organization.Cash);
-        _spendingAmount.MaxValue = Math.Max(1, (double)organization.Cash);
-        _spendingAmount.Editable = organization.Cash >= 1;
+        _spendingAmount.MaxValue = Math.Max(.01, (double)organization.Cash);
+        _spendingAmount.Editable = organization.Cash >= .01m && !_world.IsDissolved(organization.Id);
+        PreviewExpense();
         _transactionList.Clear();
 
         var organizationId = organization.Id.Value.ToString();
@@ -2074,22 +2090,82 @@ public partial class MainScene : Control
         }
     }
 
+    private void EditExpense(string text)
+    {
+        // SpinBox accepts mathematical expressions. In particular "17,35" can
+        // be evaluated as 17. Normalize the decimal separator before it parses.
+        var line = _spendingAmount.GetLineEdit();
+        var numeric = text.Trim().Replace(',', '.');
+        if (numeric != text && numeric.Count(c => c == '.') <= 1)
+        {
+            var caret = line.CaretColumn;
+            line.Text = numeric;
+            line.CaretColumn = Math.Min(caret, numeric.Length);
+        }
+        var valid = decimal.TryParse(numeric, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out var draft) && draft > 0 && decimal.Round(draft, 2) == draft;
+        PreviewExpense(valid ? draft : 0m);
+    }
+
+    private decimal ExpenseAmount()
+    {
+        var amount = _spendingAmount.Value;
+        return double.IsFinite(amount) && amount > 0 && amount < (double)decimal.MaxValue
+            ? decimal.Round((decimal)amount, 2) : 0;
+    }
+
+    private void PreviewExpense(decimal? draft = null)
+    {
+        var group = GetSelectedOrganization();
+        var amount = draft ?? ExpenseAmount();
+        var remaining = group.Cash - amount;
+        var bills = _simulator.CashbookPaymentsOf(group.Id).Sum(p => p.Amount);
+        var issue = _world.IsDissolved(group.Id) ? BiographyText("The association has dissolved.", "Объединение распущено.")
+            : amount <= 0 ? BiographyText("Enter a positive amount.", "Введите сумму больше нуля.")
+            : remaining < 0 ? CashbookRemainder(remaining) : null;
+        var text = issue ?? BiographyText("After expense  ", "После расхода  ") + Money(remaining);
+        if (issue == null && bills > 0)
+            text += remaining < bills
+                ? BiographyText("   /   Bills · ", "   /   Обязательства · ") + CashbookRemainder(remaining - bills)
+                : BiographyText("   /   after bills  ", "   /   после обязательств  ") + Money(remaining - bills);
+        _spendingForecast.Text = _spendingSubmit.AccessibilityDescription = text;
+        _spendingForecast.AddThemeColorOverride("font_color", issue != null || remaining < bills ? Burgundy : Ink);
+        SetAvailability(_spendingSubmit, issue);
+    }
+
+    private async void RevealExpenseTerms()
+    {
+        var sheet = _spendingForecast.GetParent<Control>();
+        for (int i = 0; i < 3; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInsideTree() || !IsInstanceValid(sheet) || !sheet.IsVisibleInTree() ||
+                !_campaignScroll.IsAncestorOf(sheet) || GetViewport().GuiGetFocusOwner() is not { } focus ||
+                !sheet.IsAncestorOf(focus)) return;
+        }
+        if (sheet.Size.Y <= _campaignScroll.Size.Y) _campaignScroll.EnsureControlVisible(sheet);
+    }
+
     private void SpendFunds()
     {
         var organization = GetSelectedOrganization();
+        if (string.IsNullOrWhiteSpace(_spendingPurpose.Text))
+        {
+            _statusLabel.Text = BiographyText("Enter the spending purpose first.", "Укажите назначение расхода.");
+            _spendingPurpose.GrabFocus();
+            return;
+        }
         try
         {
-            _simulator.Execute(new SpendCommand(organization.Id, (decimal)_spendingAmount.Value, _spendingPurpose.Text));
+            _simulator.Execute(new SpendCommand(organization.Id, ExpenseAmount(), _spendingPurpose.Text));
             RefreshAll();
             _statusLabel.Text = Ui("expense-recorded", organization.Name);
         }
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
-            _statusLabel.Text = $"Expense not recorded: {exception.Message}";
-        }
-        catch (InvalidOperationException exception)
-        {
-            _statusLabel.Text = $"Expense not recorded: {exception.Message}";
+            PreviewExpense();
+            _statusLabel.Text = BiographyText("Expense not recorded. Check the amount and available cash.",
+                "Расход не проведён. Проверьте сумму и остаток в кассе.");
         }
     }
 

@@ -40,3 +40,38 @@ public sealed record CashbookMonth(DateOnly Month, decimal Inflow, decimal Outfl
         return months;
     }
 }
+
+/// <summary>One accounting day in newest-first order. A zero net movement can still have receipts.</summary>
+public sealed record CashbookDay(DateOnly Date, decimal Inflow, decimal Outflow, decimal? Opening,
+    decimal? Closing, IReadOnlyList<FinancialTransaction> Entries)
+{
+    public decimal Net => Inflow - Outflow;
+
+    public static IEnumerable<CashbookDay> FromBook(IEnumerable<FinancialTransaction> newestFirst,
+        Func<FinancialTransaction, decimal> effect, IReadOnlyDictionary<Guid, decimal>? balanceAfter)
+    {
+        foreach (var day in newestFirst.GroupBy(t => t.Date).OrderBy(g => g.Key))
+        {
+            decimal incoming = 0, outgoing = 0;
+            decimal? closing = null, running = null;
+            var entries = new List<FinancialTransaction>();
+            foreach (var entry in day)
+            {
+                var value = effect(entry);
+                if (value == 0) continue;
+                if (balanceAfter != null && balanceAfter.TryGetValue(entry.Id, out var end) &&
+                    (entries.Count == 0 || running == end) && end >= 0 && end - value >= 0)
+                {
+                    if (entries.Count == 0) closing = end;
+                    running = end - value;
+                }
+                else closing = running = null;
+                if (value > 0) incoming += value;
+                else outgoing -= value;
+                entries.Add(entry);
+            }
+            if (entries.Count != 0)
+                yield return new(day.Key, incoming, outgoing, running, closing, entries);
+        }
+    }
+}
