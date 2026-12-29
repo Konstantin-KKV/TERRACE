@@ -569,6 +569,14 @@ public partial class MainScene
             ClockSegment("clock-agenda", ClockUi("agenda"), agenda,
                 waiting > 0 ? TerracePresentation.Focus : TerracePresentation.QuietText,
                 shortValue: waiting.ToString(UiCulture));
+            if (waiting>0)
+                ClockLink("clock-open-agenda",BiographyText("Open the council agenda","Открыть повестку совета"),()=>
+                {
+                    ShowWorkspace(Workspace.Group);
+                    OpenAssemblyAdministration();
+                    _pendingEventList.GrabFocus();
+                    RevealAgendaChoices();
+                });
             summary += $" {ClockUi("agenda")}: {agenda}.";
         }
         if (_dateToggle.Visible)
@@ -635,10 +643,21 @@ public partial class MainScene
     /// <summary>Adds the next-match, fixture and competition entries; returns a sentence for tooltips and assistive technology.</summary>
     private string AddFixtureSegments(Fixture fixture, ClubId club, bool personal = false)
     {
+        // The week still contains council and community business between fixtures.
+        void CalendarLink() => ClockLink("clock-open-week",BiographyText("Open calendar","Открыть календарь"),()=>
+        {
+            ShowWorkspace(Workspace.World);
+            OpenWeekBook();
+        });
         if (fixture is null)
         {
             var none = ClockUi("no-match", _world.Clubs[club].Name);
-            if (!personal) ClockSegment("clock-next-match", ClockUi("next-match"), none, TerracePresentation.QuietText);
+            if (!personal)
+            {
+                ClockSegment("clock-next-match", ClockUi("next-match"), none, TerracePresentation.QuietText,
+                    shortKicker: BiographyText("Match","Матч"), shortValue: BiographyText("None scheduled","Матчей нет"));
+                CalendarLink();
+            }
             return none;
         }
 
@@ -647,11 +666,7 @@ public partial class MainScene
         {
             ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date),
                 shortKicker: BiographyText("Match", "Матч"), shortValue: NumericFixtureDate(fixture.Date));
-            ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
-            {
-                ShowWorkspace(Workspace.World);
-                OpenWeekBook();
-            });
+            CalendarLink();
         }
         var city = AtlasCityLabel(_world.VenueOf(fixture).City);
         var venue = _world.SupporterVenueOf(club, fixture);

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `d9143e035f4e53659d169789b98f1254e8319cbe`
+Through `5fe40a22687c274e5858242df6bed4a8a5b02c2c`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 39 commits and 201 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 44 commits and 238 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -47,3 +47,8 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `7fed450da900cf8b3ee488ad7288bd9391604be7` | Let a shared print shift or class introduce the same host at the next local meeting |
 | `7a1543340a5894e72072229c94c31d01c16412e4` | Surface real training costs and protect the final withdrawal day in personal careers |
 | `d9143e035f4e53659d169789b98f1254e8319cbe` | Return the away list when its delegate takes office and trace bookings at succession |
+| `f139f51854fe372420bc1dd2e3cf582136a63ac6` | Keep filed portraits consistent on partial installs and audit the 16 country starts |
+| `96f91479752d9cad7ab7f34b8de52b233812dfeb` | Assign eleven screened founding portraits and verify both library editions |
+| `0bd1dfd96486be8187457c3ea39946d01855f30c` | Protect the last refundable day when a paid away party loses everyone |
+| `3246f6330390089a72f61078fce41dd3201e6c9a` | Bind exhibition invitations to their council, budget, outcome and programme |
+| `5fe40a22687c274e5858242df6bed4a8a5b02c2c` | Reconnect returning exhibition partners to the right council decision and dated letters |

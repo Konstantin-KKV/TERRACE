@@ -177,3 +177,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Three-season return after 3246f633
 
 [Renewal](../qa/PHASE_9_RENEWAL.md) follows the initial refusal through a later shared visit, new letter, direct council action, programme and two-sided chronology. S11 verified on this pair. Four native runs passed. Follow up the empty group calendar clipping found at 125%.
+
+## Unscheduled group weeks after 5fe40a22
+
+[Between fixtures](../qa/PHASE_9_BETWEEN.md) covers the inactive fixture strip from the 2029 exchange and the keyboard path to all 47 questions. Four empty and two live fixture routes passed. The file and commit indices cover through 5fe40a22. Continue with S15 custody and duration.

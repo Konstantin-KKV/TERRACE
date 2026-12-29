@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-158 Planned · 59 Implemented-Unverified · 28 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+157 Planned · 60 Implemented-Unverified · 28 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
 | P9-B02.04 | Scroll and action bar | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Dated entries and stamp together at 720p 125%, focus link to the goal editor. General scroll and layout coverage remains open. |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
-| P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Personal summary in CLOCK and group disclosure in GROUP_CLOCK. Live resize and RU/EN widths, event, match and order states. Long rivals, no games and year change open. |
+| P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Personal and group summary, date, week, fixture and decisions, including an empty match list and reload. Long names and year boundaries open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
 | P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |
@@ -227,7 +227,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S15 | Heritage | G01 | Planned | evidence/P9-S15/ |
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
 | P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Measured pilot choices and persistence. Retirement, succession, interpretation and regional histories still to test. |
-| P9-S18 | Accessibility | B05 | Planned | evidence/P9-S18/ |
+| P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |
 | P9-S19 | Performance | E13 | Verified-Scenario | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Crowded and sparse sectors, presets, two-sector archive, 40 resize checks and 96 warm opens on one Intel Mac. p95 passed the reference criterion. p99 reached 31.436 ms in fallback. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Historical charter, cash, exact files, cancel, current record and two weekly banks on Intel Mac |
 | P9-S21 | Export | H01 | Planned | evidence/P9-S21/ |
