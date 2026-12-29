@@ -13,3 +13,7 @@ Full restore, build, both native Dresden starts and the simulation suite have pa
 ## Personal clock after 8b59fdb8
 
 [Control](../qa/PHASE_9_CONTROL.md) presentation run completed 36/36. Verified all 84 native captures and 36 log hashes. [Clock](../qa/PHASE_9_CLOCK.md) covers the compact header correction. Next trace Niš and English recruitment bodies from the governance ballot while A02 finishes.
+
+## Gate A at bd8314fd
+
+Control A02 completed. 3,216 passed with zero failures and skips. The isolated Intel Mac baseline and mapped open work meet the intake gate. A04–07 continue independently. The 36 profile checks measured the control only. Keep the clip-specific checks on new builds.
