@@ -63,11 +63,6 @@ public partial class MainScene
             ["diary-owner"] = ("{0} supporter · age {1} · kept since {2}", "болельщик {0} · возраст {1} · ведётся с {2}"),
             ["funds-unit"] = ("units in personal funds", "ед. личных средств"),
             ["not-done"] = ("Not done: {0} Nothing was paid or recorded.", "Не выполнено: {0} Ничего не оплачено и не записано."),
-            ["day-kicker"] = ("Working day", "Рабочий день"),
-            // "ч" (hours) reads correctly after any number, so Russian needs no plural forms here.
-            ["free-hour"] = ("free hour left today", "ч свободно сегодня"),
-            ["free-hours"] = ("free hours left today", "ч свободно сегодня"),
-            ["empty-day"] = ("Nothing is on today's page yet.", "На сегодняшней странице пока пусто."),
             ["entry-paid"] = (", paid {0}", ", оплачено {0}"),
             ["entry-match"] = ("Match: {0}", "Матч: {0}"),
             ["hours-short"] = ("{0} h", "{0} ч"),
@@ -76,7 +71,7 @@ public partial class MainScene
             ["last-pay"] = ("Last pay {0} on {1}.", "Последняя зарплата: {0}, {1}."),
             ["work-changed"] = ("Work schedule changed to {0}.", "График работы изменён: {0}."),
             ["time-today"] = ("Time today", "Время сегодня"),
-            ["hours-summary"] = ("{0} reserved · {1} free", "Занято: {0} ч · свободно: {1} ч"),
+            ["hours-summary"] = ("{0} h reserved · {1} h free today", "Занято {0} ч · свободно сегодня {1} ч"),
             ["job-Unemployed"] = ("Between jobs", "Без работы"),
             ["job-PartTime"] = ("Part-time shifts", "Неполная занятость"),
             ["job-FullTime"] = ("Full-time shifts", "Полная занятость"),
@@ -844,19 +839,21 @@ public partial class MainScene
     {
         var today = _world.CurrentDate;
         MemberPrint(page, "career-workday-print", TerraceKitArt.Photo("world_station_hall"),
-            CareerUi("day-kicker"), today.ToString("dddd, d MMMM yyyy", UiCulture), 106);
+            AtlasCityLabel(_world.Characters[career.CharacterId].Locality ?? _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].City)
+                + "   /   " + CareerUi($"job-{career.Employment}"), today.ToString("dddd, d MMMM yyyy", UiCulture), 96);
 
         var entries = DayEntries(career, today).ToList();
         var free = _simulator.PersonalFreeHours(today);
         var booked = entries.Sum(entry => entry.Hours);
-        var hours = new HBoxContainer();
-        hours.AddThemeConstantOverride("separation", 12);
-        page.AddChild(hours);
-        var figure = EditorialLabel(hours, free.ToString(CultureInfo.InvariantCulture), 46, Ink);
-        figure.AutowrapMode = TextServer.AutowrapMode.Off;
-        var caption = OverviewLabel(hours, CareerUi(free == 1 ? "free-hour" : "free-hours"), 21, Ink);
-        caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var headline = Columns(page,8);
+        var cash = Money(_world.PersonalBalance(career.CharacterId));
+        BoldLabel(headline,BiographyText($"Personal funds · {cash}",$"Личные средства · {cash}"),20,Ink)
+            .SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var dayHealth = BoldLabel(headline,BiographyText($"Health · {career.Health}/100",$"Здоровье · {career.Health}/100"),18,
+            career.Health < 50 ? Burgundy : MutedInk);
+        dayHealth.Name = "day-condition";
+        dayHealth.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        dayHealth.HorizontalAlignment = HorizontalAlignment.Right;
         HourStrip(page, booked, free);
         var festival=PersonalFestivalCalls(page,career);
         BuildPersonalShare(page,career);
@@ -871,7 +868,7 @@ public partial class MainScene
             RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
                 ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
 
-        if (!festival && entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
+        if (!festival && free > 0) TodayOption(page,career,free);
         foreach (var entry in entries)
             RecordLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text, Ink, gutter: 56);
 

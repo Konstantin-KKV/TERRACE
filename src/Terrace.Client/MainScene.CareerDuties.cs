@@ -57,12 +57,11 @@ public partial class MainScene
         var progress = travel
             ? BiographyText($"Logistics · {career.EducationSessions}/{PersonalCareer.EducationTarget} sessions",
                 $"Логистика · занятий {career.EducationSessions}/{PersonalCareer.EducationTarget}")
-            : BiographyText($"Workshop weeks · {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget}",
-                $"Практика · недель {practice.WorkshopWeeks}/{PersonalPractice.WorkshopWeekTarget}");
+            : BiographyText("Workshop weeks · ","Практика · недель ") + PracticeTotal(practice.WorkshopWeeks,PersonalPractice.WorkshopWeekTarget);
         var conditions = OverviewLabel(details, progress, 19, Ink);
         conditions.Name = "career-duty-progress";
-        if (travel) conditions.Text += BiographyText($"   /   Away trips · {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}",
-            $"   /   Посещено выездов · {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}");
+        if (travel) conditions.Text += BiographyText("   /   Away trips · ","   /   Посещено выездов · ") +
+            PracticeTotal(practice.CompletedAwayTrips,PersonalPractice.AwayTripTarget);
         var review = RoomLink(details, CareerUi($"activity-{action}") + "   /   " + CareerUi("hours-short", hours)
             + (cost > 0 ? BiographyText($" · {Money(cost)} personal", $" · из личных средств {Money(cost)}") : ""), () =>
         {

@@ -37,3 +37,7 @@ GitHub confirmed e5cdf558. A verified bundle restored this revision into a separ
 ## Native sweeps after c33c65e0
 
 [Route evidence](../qa/PHASE_9_ROUTES.md) covers 30 group transitions on two worlds and 14 personal pages in both languages. Raw intervals identify Matchday and My story as candidates for profiling. The 50-year reader overstates a practice fraction. Continue targeted UI fixes and test playable quiet days.
+
+## Quiet days after 36f9d6fd
+
+[Day route](../qa/PHASE_9_DAY.md) passed for a nonmember and a veteran. GitHub confirmed 36f9d6fd. New P0 from the expanded cadence matrix on both the clean control and the diagnostic build. Seed 99 council at year 5 rejects a personal assembly admission settlement. Preserve both failing files and repair provenance validation before broader work.

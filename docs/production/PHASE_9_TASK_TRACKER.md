@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-230 Planned · 9 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+227 Planned · 12 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -63,9 +63,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C03.04 | Persistent identity | A03 | Planned | evidence/P9-C03.04/ |
 | P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
-| P9-D01.01 | Daily hub | C01 | Planned | evidence/P9-D01.01/ |
+| P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Personal means, health, work, local option, price, forecast and return tested. Day planning and priority management remain. |
 | P9-D01.02 | Time conflicts | C01 | Planned | evidence/P9-D01.02/ |
-| P9-D01.03 | Routines | C01 | Planned | evidence/P9-D01.03/ |
+| P9-D01.03 | Routines | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Optional host or activity with existing booking checks. No forced task. More routine and weekly planning coverage pending. |
 | P9-D01.04 | Goal horizon | C01 | Planned | evidence/P9-D01.04/ |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
 | P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
@@ -225,7 +225,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
 | P9-S14 | Sports path | D04 | Planned | evidence/P9-S14/ |
 | P9-S15 | Heritage | G01 | Planned | evidence/P9-S15/ |
-| P9-S16 | Quiet season | D05 | Planned | evidence/P9-S16/ |
+| P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
 | P9-S17 | Long horizon | F11 | Planned | evidence/P9-S17/ |
 | P9-S18 | Accessibility | B05 | Planned | evidence/P9-S18/ |
 | P9-S19 | Performance | E13 | Planned | evidence/P9-S19/ |

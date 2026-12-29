@@ -266,9 +266,9 @@ public partial class MainScene
         PrintLine(file, BiographyText("Logistics sessions", "Занятий по логистике"),
             $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
         PrintLine(file, BiographyText("Away trips completed", "Состоявшиеся выезды"),
-            $"{practice.CompletedAwayTrips} / {PersonalPractice.AwayTripTarget}");
+            PracticeTotal(practice.CompletedAwayTrips,PersonalPractice.AwayTripTarget));
         PrintLine(file, BiographyText("Workshop weeks", "Недель практики"),
-            $"{practice.WorkshopWeeks} / {PersonalPractice.WorkshopWeekTarget}");
+            PracticeTotal(practice.WorkshopWeeks,PersonalPractice.WorkshopWeekTarget));
         Rule(file, RuleInk, 1);
         if (supporter.Skills.Count > 0)
             FieldLine(file, BiographyText("Skills", "Навыки"), string.Join(", ", supporter.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
