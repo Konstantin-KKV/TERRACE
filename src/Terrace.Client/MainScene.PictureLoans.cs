@@ -7,12 +7,17 @@ public partial class MainScene
 {
     private VBoxContainer _showing;
 
-    private string PrintTerm(ArchivePrint loan)
+    private string PrintTerm(System.DateOnly through, System.DateOnly? ended)
     {
-        if(loan.Returned!=null) return BiographyText("Returned by request","Показ прекращён по просьбе автора");
-        if(!loan.Active(_world.CurrentDate)) return BiographyText("Display ended","Срок показа истёк");
-        return BiographyText("On display through ","Показ до ")+MatchDate(loan.Through);
+        if (ended is { } date)
+            return BiographyText("Returned by request · ", "Показ прекращён по просьбе автора · ") + MatchDate(date);
+        return (through < _world.CurrentDate ? BiographyText("Display ended · ", "Срок показа истёк · ") :
+            BiographyText("On display through ", "Показ до ")) + MatchDate(through);
     }
+
+    private string CopyTerms(System.DateOnly start, System.DateOnly through) =>
+        BiographyText("One copy for display only", "Одна копия только для показа") +
+        $" · {MatchDate(start)} — {MatchDate(through)}";
 
     private void OfferGroupCopy(VBoxContainer sheet,Negative shot)
     {
@@ -22,7 +27,9 @@ public partial class MainScene
         var group=OrganizationName(grant.Host);
         if(existing!=null)
         {
-            OverviewLabel(sheet,group+"   /   "+PrintTerm(existing),17,Ink).Name="loan-status";
+            var ended = existing.Returned is { } receipt ? _world.History.First(e => e.Id == receipt).Date : (System.DateOnly?)null;
+            OverviewLabel(sheet, group + "   /   " + PrintTerm(existing.Through, ended) + "\n" +
+                CopyTerms(existing.Granted, existing.Through), 17, Ink).Name = "loan-status";
             if(existing.Active(_world.CurrentDate))
                 RoomLink(sheet,BiographyText("Recall the copy","Забрать копию"),()=>RunCareerAction(()=>
                 {
@@ -44,20 +51,34 @@ public partial class MainScene
         },"read-reporting")).Name="loan-grant";
     }
 
-    private ArchivePrint ArchiveLoan(EventId id)
-    {
-        if(_world.Career?.Press?.Film is not { } film) return null;
-        return film.Select(n=>ArchivePrint.Find(_world,n)).FirstOrDefault(l=>l!=null && l.Opening==id);
-    }
+    private System.Collections.Generic.IReadOnlyDictionary<EventId, PrintFiling> _filedPrints =
+        new System.Collections.Generic.Dictionary<EventId, PrintFiling>();
+
+    private PrintFiling PrintFor(VisibleHistoryEntry item) =>
+        item?.Type is ArchivePrint.Lent or ArchivePrint.Recalled &&
+        _filedPrints.TryGetValue(item.Id, out var filing) && _simulator.IsPlayerControlled(filing.Host) ? filing : null;
+
+    private string FiledCredit(PrintFiling filing) =>
+        $"{filing.Credit}   /   {filing.Ground}   /   {MatchDate(filing.Taken)}\n" +
+        CopyTerms(filing.Granted, filing.Through) + "\n" +
+        BiographyText("Original with the photographer.", "Оригинал у автора.");
 
     private void ShowLoan(VisibleHistoryEntry item)
     {
         ClearChildren(_showing);
-        _showing.Visible=false;
-        if(item?.Type!=ArchivePrint.Lent || ArchiveLoan(item.Id) is not { } loan) return;
-        _showing.Visible=true;
-        OverviewLabel(_showing,PrintTerm(loan),18,Burgundy).Name="loan-archive-state";
-        if(_simulator.ArchivePhotograph(item.Id) is { } print)
-            PrintExposure(_showing,print,"archive-loan-print",true);
+        _showing.Visible = false;
+        if (PrintFor(item) is not { } filing) return;
+        _showing.Visible = true;
+        OverviewLabel(_showing, PrintTerm(filing.Through, filing.Returned), 18, Burgundy).Name = "loan-archive-state";
+        if (filing.Return is { } recall)
+        {
+            bool isReturn = item.Id == recall;
+            var target = isReturn ? filing.Opening : recall;
+            var label = isReturn ? BiographyText("Original loan record", "Запись о передаче копии") :
+                BiographyText("Return record", "Запись о возврате");
+            RoomLink(_showing, label, () => OpenArchiveRecord(target)).Name = "loan-counterpart";
+        }
+        else if (_simulator.ArchivePhotograph(item.Id) is { } print)
+            PrintExposure(_showing, print, "archive-loan-print", true);
     }
 }

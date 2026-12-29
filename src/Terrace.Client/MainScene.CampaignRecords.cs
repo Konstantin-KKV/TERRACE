@@ -1486,9 +1486,7 @@ public partial class MainScene
                 return entry.Text[..split] + "   /   " + entry.Text[(split + wording.Length)..^1] + "   ·   " +
                     MembershipStatusLabel(join ? MembershipStatus.RegularMember : MembershipStatus.Candidate);
         }
-        if(entry.Type==ArchivePrint.Lent && ArchiveLoan(entry.Id) is { } loan)
-            return $"{loan.Image.Byline}   /   {loan.Image.Ground}   /   {MatchDate(loan.Image.Moment.Day)}\n"+
-                BiographyText("Copy for the group archive. Original with the photographer.","Копия для архива группы. Оригинал у автора.");
+        if (PrintFor(entry) is { } displayFile) return FiledCredit(displayFile);
         if(entry.Type==ArchivePrint.Recalled) return BiographyText("The photographer ended the display early.",
             "Автор забрал копию до конца срока показа.");
         if(entry.Type is SeasonAlbum.Bound or SeasonAlbum.CelebrationBound)

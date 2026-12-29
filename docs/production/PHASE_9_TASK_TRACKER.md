@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-157 Planned · 60 Implemented-Unverified · 28 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+155 Planned · 61 Implemented-Unverified · 29 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -180,7 +180,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F11.10 | Life arcs | A05 D05 F02 F10 | Planned | evidence/P9-F11.10/ |
 | P9-F11.11 | Large archives | A05 D05 F02 F10 | Planned | evidence/P9-F11.11/ |
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
-| P9-G01.01 | Possessions | E11 E21 | Planned | evidence/P9-G01.01/ |
+| P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
 | P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
 | P9-G01.03 | Exhibitions | E11 E21 | Planned | evidence/P9-G01.03/ |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
@@ -224,7 +224,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
 | P9-S14 | Sports path | D04 | Verified-Scenario | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · RU/EN cup and hall paths, new terms require consent, fee timing, withdrawal, result, recovery date, saved hours and history. |
-| P9-S15 | Heritage | G01 | Planned | evidence/P9-S15/ |
+| P9-S15 | Heritage | G01 | Verified-Scenario | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Member grant, restricted host display, early return linked to exact accession and independent photographer day 30/31, save and reload in two locales. |
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
 | P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Measured pilot choices and persistence. Retirement, succession, interpretation and regional histories still to test. |
 | P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |

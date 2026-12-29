@@ -6,6 +6,58 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Archive_print_inventory_links_both_records_without_extending_display_rights(bool recall)
+    {
+        var (world, sim, home) = PhotographStart(!recall);
+        var shot = sim.DevelopDisplay(sim.FrameDisplay(home.Id, recall ? PressLens.Detail : PressLens.Panorama)!);
+        if (recall) SavePriorities(world, "private");
+        var grant = sim.OfferArchivePrint(shot)!;
+        sim.LendArchivePrint(shot, grant, true);
+        Assert.Empty(sim.FiledPrints());
+        sim.AdvanceTo(recall ? grant.Granted.AddDays(3) : grant.Through);
+        if (recall) sim.RecallArchivePrint(shot, grant);
+        sim.SetPersonalMode(false);
+        world.SelectOrganization(grant.Host);
+        var inventory = sim.FiledPrints();
+        var entry = inventory[grant.Opening];
+        Assert.Equal((grant.Host, shot.Print.Byline, shot.Print.Ground, shot.Print.Moment.Day, grant.Granted, grant.Through),
+            (entry.Host, entry.Credit, entry.Ground, entry.Taken, entry.Granted, entry.Through));
+        if (recall)
+        {
+            var receipt = world.History.Single(e => e.Type == ArchivePrint.Recalled);
+            Assert.Equal(2, inventory.Count);
+            Assert.Equal(receipt.Date, entry.Returned);
+            Assert.Equal(receipt.Id, entry.Return);
+            Assert.Equal(entry, inventory[receipt.Id]);
+            Assert.Null(sim.ArchivePhotograph(receipt.Id));
+        }
+        else
+        {
+            Assert.Single(inventory);
+            Assert.Null(entry.Return);
+            Assert.Null(entry.Returned);
+            Assert.Equal(shot.Print, sim.ArchivePhotograph(grant.Opening));
+            SavePriorities(world, "last-day");
+            sim.AdvanceTo(grant.Through.AddDays(1));
+        }
+        world = CivicSave(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        int history = world.History.Count;
+        Assert.Equal(entry, sim.FiledPrints()[grant.Opening]);
+        Assert.Null(sim.ArchivePhotograph(grant.Opening));
+        Assert.Equal(shot, Assert.Single(world.Career!.Press!.Film!));
+        Assert.Equal(history, world.History.Count);
+        SavePriorities(world, recall ? "returned" : "expired");
+        world.SelectOrganization(world.Organizations.Keys.First(id => id != grant.Host));
+        Assert.Empty(sim.FiledPrints());
+        Assert.Null(sim.ArchivePhotograph(grant.Opening));
+        sim.SetPersonalMode(true);
+        Assert.Null(sim.OfferArchivePrint(shot));
+    }
+
+    [Theory]
     [InlineData(true,false)]
     [InlineData(false,true)]
     [InlineData(false,false)]

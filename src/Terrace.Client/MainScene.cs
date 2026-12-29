@@ -1920,6 +1920,7 @@ public partial class MainScene : Control
         _archiveEntries = _simulator.VisibleHistory(GetSelectedOrganization().Id).ToList();
         RefreshArchivePins();
         IndexMemberWork();
+        _filedPrints = _simulator.FiledPrints();
         RefreshArchiveYears();
         RefreshChronicle();
         ApplyArchiveFilter();

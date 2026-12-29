@@ -181,3 +181,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Unscheduled group weeks after 5fe40a22
 
 [Between fixtures](../qa/PHASE_9_BETWEEN.md) covers the inactive fixture strip from the 2029 exchange and the keyboard path to all 47 questions. Four empty and two live fixture routes passed. The file and commit indices cover through 5fe40a22. Continue with S15 custody and duration.
+
+## Host inventory after 2eac1dda
+
+[Credited copies](../qa/PHASE_9_PRINT_FILING.md) ties the physical source and licensed display to a dated recall on both desks. Six native routes, 436 simulation and five targeted tests passed. The active agreement, expiry and immutable papers require no migration. Investigating the last day to recover a personal home ticket after an access change.
