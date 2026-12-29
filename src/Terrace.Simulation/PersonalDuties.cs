@@ -37,7 +37,10 @@ public sealed partial class CampaignSimulator
         // A delegated member can pay without taking over the group. Reuse the group's actual
         // allocation and rota, replacing only the authority check with this duty's permission.
         return PreviewMatchdayOptions(id, fixtureId).Select(offer =>
-            offer with { UnavailableReason = MatchdayPlanBlockedReason(group, fixture, offer.Option) }).ToList();
+        {
+            var reason = MatchdayPlanBlockedReason(group, fixture, offer.Option, out var gap);
+            return offer with { UnavailableReason = reason, FundingGap = gap };
+        }).ToList();
     }
 
     public MatchdayPlan ArrangePersonalGroupTravel(OrganizationId id, FixtureId fixtureId, string optionId)

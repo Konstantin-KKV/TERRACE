@@ -86,7 +86,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
 | P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
 | P9-D04.05 | Late career | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · A voluntary break can include teaching, repairing contact and a first joint shift on return. Late succession, optional next generation and closing records remain. |
-| P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · Two seeds and three paired editor strategies through 1/5/10 seasons. Slots restored and private visits traced in native play. Compare travel and family, distinct social loops and human weekday and matchday review. |
+| P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_CREW.md) · READERS and CREW each compare three strategies over 1/5/10 seasons, two seeds and native receipt recovery. Complete the household comparison and distinct social loops. Human enjoyment open. |
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · A chair can no longer double as their own travel delegate. Keep other duties and negotiated handovers open. |
 | P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
@@ -136,7 +136,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
-| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Paid trip with nobody eligible now pauses on the last refund day. Registration, cancellation, deliberate expiry and 9 party sizes in both languages. Continue disruption and access coverage. |
+| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CREW.md) · Unpaid sign-up now protects an actionable last fare. See also EMPTY_TRAVEL for the paid refund window, CONNECTION for transfers and PASSAGE for credentials. Broader disruption coverage remains. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
 | P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |

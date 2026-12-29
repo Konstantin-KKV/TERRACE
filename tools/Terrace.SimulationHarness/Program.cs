@@ -82,8 +82,8 @@ if (args.FirstOrDefault() == "--career-cadence")
 if (args.FirstOrDefault() == "--career-horizon")
 {
     if (args.Length is not (4 or 5) || !int.TryParse(args[1], out var horizon) || horizon is not (1 or 5 or 10 or 25 or 50)
-        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "identity" or "defer" or "crew" or "household" or "press" or "recovery" or "specialist" or "historian" or "regular" or "comeback" or "return-sponsor" or "press-reader" or "press-notes"))
-        return Fail("Use --career-horizon <1|5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|identity|defer|crew|household|press|recovery|specialist|historian|regular|comeback|return-sponsor|press-reader|press-notes].");
+        || !int.TryParse(args[2], out var horizonSeed) || args.Length == 5 && args[4] is not ("travel" or "council" or "passive" or "handover" or "identity" or "defer" or "crew" or "household" or "press" or "recovery" or "specialist" or "historian" or "regular" or "comeback" or "return-sponsor" or "press-reader" or "press-notes" or "crew-watch" or "crew-cover"))
+        return Fail("Use --career-horizon <1|5|10|25|50> <integer seed> <new directory> [travel|council|passive|handover|identity|defer|crew|household|press|recovery|specialist|historian|regular|comeback|return-sponsor|press-reader|press-notes|crew-watch|crew-cover].");
     return CareerHorizon.Run(horizon, horizonSeed, args[3], args.ElementAtOrDefault(4));
 }
 

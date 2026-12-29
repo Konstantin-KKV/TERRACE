@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess, TraineeReference, ReturnShift
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess, TraineeReference, ReturnShift, CrewBooking
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -25,6 +25,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public bool BelowCondition { get; init; }
     public LearnerInvitation? Learner { get; init; }
     public EventId? PersonalOutcome { get; init; }
+    public CrewBooking? Crew { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -145,6 +146,14 @@ public sealed partial class CampaignSimulator
             if (career.Trips.Any(t => t.FixtureId == game.Id && (!PersonalRefund.Closed(t) || JourneyHomeHours(game.Date) > 0))
                 || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)
             {
+                // The sign-up reserves the person's time. It buys no transport.
+                // Recheck after the council's turn and stop only if this member
+                // can still fund a real departure for this date.
+                if (game.Date > today && career.AwayDays?.Find(d => d.Fixture == game.Id) is
+                    { Group: { } group, Choice: AwayDayChoice.WithGroup, Result: null } &&
+                    SignedDeparture(group, game.Id) is { } fare && fare.LastDay <= end)
+                    yield return new DecisionEntry(DecisionTopic.CrewBooking, DecisionPriority.Deadline,
+                        fare.LastDay, game.Date, game.Id, group) { Crew = fare };
                 // Only an already reserved home seat whose admission terms have actually
                 // changed. A pass returns its share for this date. Requote on every step.
                 if (game.Date > today && game.Date.DayNumber - 1 <= end.DayNumber &&

@@ -261,3 +261,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following e5ec2f12 · Personal copies and real return visits
 
 [Editor paths](../qa/PHASE_9_READERS.md) now link a particular supporter to one printed issue. Reusing the same notice fell from 36 private appointments to one in the decade. A new article after a new visit permits renewed contact. Four native RU/EN runs reopened the exact edition and the dated match. Six decade campaigns repeated with matching bytes at every checkpoint. The preceding e5ec2f12 bundle passed all 3,325 tests on restoration. Continue D05 with the other personal paths, recurring contacts and what the player can do during quiet weeks.
+
+## Following bf1664d5 · A volunteer's last departure
+
+[Group fares](../qa/PHASE_9_CREW.md) close a missed booking opportunity without charging a volunteer or granting authority. Both matched-seed comparisons saved one of the five lost group trips after ten years. Eight native routes, 85 targeted and 436 simulation tests passed. Next trace actual household and community decisions in the quieter periods.

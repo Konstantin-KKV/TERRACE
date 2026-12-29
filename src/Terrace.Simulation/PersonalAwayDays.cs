@@ -61,7 +61,7 @@ public sealed partial class CampaignSimulator
             offers.Add(new(choice, group, block)
             {
                 Journey = journey, Shift = shift, TransportPaid = paid,
-                TransportShortfall = !paid && journey != null && group is { } organization &&
+                TransportShortfall = !paid && group is { } organization &&
                     (shift != null || block == null) && GroupTravelShortfall(organization,fixture)
             });
         }

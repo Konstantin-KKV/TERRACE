@@ -12,6 +12,15 @@ public partial class MainScene
 
     private bool _careerDutiesOpen;
     private Action<CareerDuty> _showStoryDuty;
+    private Action<OrganizationId, FixtureId> _readCrewFare;
+
+    private void ReadCrewFare(CrewBooking plan)
+    {
+        if (_simulator.SignedDeparture(plan.Group, plan.Fixture) == null) return;
+        _careerDutiesOpen = true;
+        ReadPaper(_journalDesk, "duties");
+        _readCrewFare?.Invoke(plan.Group, plan.Fixture);
+    }
     private CareerDutyKind _careerDuty = CareerDutyKind.ArrangeTravel;
     private FixtureId? _dutyFixture;
 
@@ -152,6 +161,7 @@ public partial class MainScene
     private void BuildPersonalDuties(VBoxContainer journal, PersonalCareer career)
     {
         _showStoryDuty = null;
+        _readCrewFare = null;
         var groups = _simulator.CareerOrganizations().Where(group => group.Members.TryGetValue(career.CharacterId, out var status)
             && WorldState.IsCurrentMember(status)).ToList();
         if (groups.Count == 0) return;
@@ -240,15 +250,22 @@ public partial class MainScene
                         $"Группе доступны гостевые билеты · {seats.ForGroups} из {seats.Capacity} · снятие резерва {OverviewDate(seats.Release)}"), 17, Burgundy);
                 foreach (var offer in _simulator.PersonalGroupTravelOffers(group.Id, fixture.Id))
                 {
+                    var quote = new CrewQuote(group.Id, fixture.Id, _world.CurrentDate, dutyHours, offer);
                     var action = RoomLink(details, OptionLabel(offer.Option.Id) + $" · {Money(offer.Option.Cost)} · " + CareerUi("hours-short",dutyHours), () => RunCareerAction(() =>
                     {
-                        _simulator.ArrangePersonalGroupTravel(group.Id, fixture.Id, offer.Option.Id);
+                        _simulator.ArrangeFromQuote(quote);
                         return BiographyText("Group travel booked.", "Выезд группы оплачен.");
                     }));
                     action.Name = "career-duty-" + offer.Option.Id;
-                    SetAvailability(action, offer.UnavailableReason);
-                    OverviewLabel(details, BiographyText($"Expected attendance {offer.ProjectedAttendance}/{offer.EligibleRoster} · group cash after booking {Money(offer.BalanceAfter)}",
-                        $"Прогноз явки {offer.ProjectedAttendance} из {offer.EligibleRoster} · в кассе после брони {Money(offer.BalanceAfter)}"), 17, MutedInk);
+                    var reason = offer.FundingGap > 0
+                        ? Ui("matchday-booking-short", Money(offer.Option.Cost), Money(group.Cash), Money(offer.FundingGap))
+                        : MatchdayBookingReason(offer.UnavailableReason, fixture, offer);
+                    SetAvailability(action, reason);
+                    var last = OverviewDate(fixture.Date.AddDays(-offer.BookingDays));
+                    OverviewLabel(details, reason ?? BiographyText(
+                        $"Book by {last} · expected {offer.ProjectedAttendance}/{offer.EligibleRoster} · group cash after booking {Money(offer.BalanceAfter)}",
+                        $"До {last} · прогноз явки {offer.ProjectedAttendance} из {offer.EligibleRoster} · в кассе после брони {Money(offer.BalanceAfter)}"),
+                        17, reason == null ? MutedInk : Burgundy).Name = "career-fare-" + offer.Option.Id;
                 }
             }
             else if (kind == CareerDutyKind.EditIssue)
@@ -460,6 +477,19 @@ public partial class MainScene
                     }));
             }
         }
+        _readCrewFare = (owner, fixture) =>
+        {
+            var index = groups.FindIndex(group => group.Id == owner);
+            if (index < 0) return;
+            groupPicker.Select(index);
+            _dutyFixture = fixture;
+            _careerDuty = CareerDutyKind.ArrangeTravel;
+            selector.Select(Array.IndexOf(kinds, _careerDuty));
+            if (fold.Folded) fold.Folded = false;
+            DrawDuty();
+            // The picker is safe to activate even if the player holds Enter.
+            FocusCareer("career-duty-fixture");
+        };
         _showStoryDuty = duty =>
         {
             var index = groups.FindIndex(group => group.Id == duty.Group);

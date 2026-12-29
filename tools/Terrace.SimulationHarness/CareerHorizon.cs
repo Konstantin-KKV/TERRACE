@@ -47,6 +47,7 @@ internal static class CareerHorizon
         world.SelectOrganization(Group);
         var game = CampaignSimulator.ForLivePilot(world);
         bool identity = route == "identity";
+        bool crewDeadline = route is "crew-watch" or "crew-cover";
         var holder = world.Characters[Actor];
         if (identity)
         {
@@ -95,9 +96,28 @@ internal static class CareerHorizon
             {
                 if (probe != null)
                     Act(world, game, route, probe.Visits, samples, null, firstSeen, null, probe, probe.Due(day, world, game));
-                else if (day % 14 == 0) Act(world, game, identity ? "handover" : route, day / 14, samples,
+                else if (day % 14 == 0) Act(world, game, identity ? "handover" : crewDeadline ? "crew" : route, day / 14, samples,
                     world.CurrentDate >= recent ? trace : null,firstSeen,teaching);
-                int span = probe != null ? 1 : Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
+                // The original fortnightly route is identical in both arms. Record
+                // extra decisions and the actual time charged separately.
+                if (crewDeadline && world.Career!.AwayDays?.Any(d => d.Group == Group && d.Result == null &&
+                    d.Day.DayNumber - world.CurrentDate.DayNumber == 1) == true)
+                {
+                    var stop = game.DecisionJournal().FirstOrDefault(d => d.Topic == DecisionTopic.CrewBooking &&
+                        d.On == world.CurrentDate && d.Group == Group);
+                    if (stop?.Crew is { } fare)
+                    {
+                        Console.WriteLine($"CREW DESK {world.CurrentDate:yyyy-MM-dd} {fare.Fixture.Value} " +
+                            $"fare={fare.Fare} remaining={fare.Remaining} hours={fare.Hours} paid={route == "crew-cover"}");
+                        if (route == "crew-cover")
+                        {
+                            var quote = game.PersonalGroupTravelOffers(Group, fare.Fixture).Single(o => o.Option.Id == fare.Option);
+                            game.ArrangeFromQuote(new(Group, fare.Fixture, world.CurrentDate, fare.Hours, quote));
+                            samples.Actions.Add("CrewDeadline");
+                        }
+                    }
+                }
+                int span = probe != null || crewDeadline ? 1 : Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
                 day += span;
                 samples.Low = Math.Min(samples.Low, world.PersonalBalance(Actor));

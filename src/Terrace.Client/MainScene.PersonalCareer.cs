@@ -1431,7 +1431,7 @@ public partial class MainScene
                 _ => BiographyText("+12 family support · +6 health · no weekly support loss",
                     "+12 поддержки семьи · +6 здоровья · без снижения поддержки за неделю")
             };
-            if (offer.Journey != null && (offer.Shift != null || offer.Block == null))
+            if (offer.Group != null && (offer.Shift != null || offer.Block == null))
                 text += offer.TransportPaid ? BiographyText(" · transport paid", " · транспорт оплачен")
                     : offer.TransportShortfall ? BiographyText(" · unbooked, over the group's current travel budget",
                         " · брони нет, на поездку сейчас не хватает средств группы")
@@ -1468,6 +1468,7 @@ public partial class MainScene
             SetAvailability(book, reason);
             var detail = OverviewLabel(row, reason == null ? text : reason + " · " + text, 17, reason == null ? Ink : Burgundy);
             detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            if (offer.Group is { } team) detail.Name = "away-day-budget-" + team.Value;
             if (offer.Shift is { } swap && offer.Group is { } owner)
             {
                 var alternative = Columns(page);
@@ -1526,6 +1527,9 @@ public partial class MainScene
             string status;
             if (transport == null)
                 status = withdrawn ? BiographyText("The group cancelled this trip.", "Группа отменила поездку.")
+                    : _simulator.SignedTravelShortfall(group, plan.Fixture)
+                    ? BiographyText("The travel budget falls short. No booking yet.",
+                        "В бюджете на выезды не хватает средств. Брони пока нет.")
                     : BiographyText("No booking yet. The group may stay home.", "Брони пока нет. Группа может не поехать.");
             else
             {
@@ -1535,6 +1539,15 @@ public partial class MainScene
                     : BiographyText("Paid. You are outside the current passenger list.", "Оплачено. По текущему списку вы не едете.");
             }
             OverviewLabel(ticket, OrganizationName(group) + " · " + status, 18, Ink).Name = "away-day-transport";
+            if (transport == null && !withdrawn && _simulator.SignedDeparture(group, plan.Fixture) is { } fare)
+            {
+                OverviewLabel(ticket, BiographyText(
+                    $"Group fare from {Money(fare.Fare)} · by {OverviewDate(fare.LastDay)} · {fare.Hours} h to arrange",
+                    $"Из кассы группы от {Money(fare.Fare)} · до {OverviewDate(fare.LastDay)} · на оформление {fare.Hours} ч"),
+                    17, Ink).Name = "away-duty-quote";
+                RoomLink(ticket, BiographyText("Compare group fares", "Сравнить тарифы для группы"),
+                    () => ReadCrewFare(fare)).Name = "away-duty-terms";
+            }
         }
         if (plan.Choice==AwayDayChoice.ScoreDesk)
             OverviewLabel(ticket,BiographyText("The final score will go into your private portfolio. No visit or ticket.",

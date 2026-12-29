@@ -262,6 +262,8 @@ public partial class MainScene
                 CareerUi($"travel-{offer.Travel}") + " · " + Money(offer.Cost) + " · " +
                 PassageName(rule) + " " + CareerUi("hours-short",rule.BookingHours),
             DecisionTopic.PersonalTicket => BiographyText("Personal ticket", "Личный билет"),
+            DecisionTopic.CrewBooking when entry.Crew is { } crew =>
+                BiographyText("Unbooked trip · group fare from ", "Выезд без брони · из кассы группы от ") + Money(crew.Fare),
             DecisionTopic.HomeAccess => BiographyText("Fan ID or refund · ", "Fan ID или возврат · ") + Money(entry.Recoverable),
             DecisionTopic.EmptyTravel => BiographyText("No travellers forecast · refund ", "По прогнозу никто не едет · возврат ") +
                 Money(entry.Recoverable),
@@ -327,7 +329,9 @@ public partial class MainScene
         if (_world.Career?.IsPersonalMode == true)
         {
             CloseReading();
-            if (entry.Topic==DecisionTopic.Court && entry.Court is { } session)
+            if (entry.Topic == DecisionTopic.CrewBooking && entry.Crew is { } crew)
+                ReadCrewFare(crew);
+            else if (entry.Topic==DecisionTopic.Court && entry.Court is { } session)
                 ReviewCourtPlan(session);
             else if (entry.Priority == DecisionPriority.Result && entry.Topic == DecisionTopic.Match)
             {
