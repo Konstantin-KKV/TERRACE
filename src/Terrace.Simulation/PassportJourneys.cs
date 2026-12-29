@@ -7,7 +7,10 @@ namespace Terrace.Simulation;
 public enum StampCharge { Ticket, SeasonBook, Shuttle, ExtraNight }
 public sealed record StampDebit(StampCharge Kind, Guid Id, DateOnly PaidOn, decimal Amount);
 public sealed record StampJourney(PassportStamp Stamp, FixtureId? LinkedVisit, bool AlsoBooked,
-    IReadOnlyList<StampDebit> Receipts, bool MissingReceipt);
+    IReadOnlyList<StampDebit> Receipts, bool MissingReceipt)
+{
+    public PassportStamp? EarlierVisit { get; init; }
+}
 
 public sealed record PersonalJourneyBook(IReadOnlyDictionary<FixtureId,StampJourney> Stamps,
     int AwayJourneys, int AwayMatches, int GroupEntries, int WithoutCountry)
@@ -59,6 +62,7 @@ public sealed partial class CampaignSimulator
 
         var debits = _world.Transactions.Where(t=>needed.Contains(t.Id) && t.Source==account && t.Amount<0)
             .ToDictionary(t=>t.Id);
+        var earlier = MatchMemorySource.EarlierTrips(_world,career);
         var entries = new Dictionary<FixtureId,StampJourney>();
         foreach (var (fixture,stamp) in visits)
         {
@@ -84,7 +88,7 @@ public sealed partial class CampaignSimulator
             }
             else missing = stamp.PersonalTripId!=null;
             entries.Add(fixture,new(stamp,pairs.TryGetValue(fixture,out var pair) ? pair : null,
-                stamp.PlanId!=null && booked.ContainsKey(fixture),records,missing));
+                stamp.PlanId!=null && booked.ContainsKey(fixture),records,missing) { EarlierVisit=earlier.GetValueOrDefault(fixture) });
         }
         var away = visits.Values.Count(s=>s.Venue==MatchdayVenue.Away);
         return new(entries,away-pairs.Count/2,away,visits.Values.Count(s=>s.PlanId!=null),

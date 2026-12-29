@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         var career=w.Career;
         var pages=career?.Keepsakes?.Where(k=>k.Source!=null).ToArray() ?? [];
+        if (pages.Any(k=>k.Source!.Kind==MatchMemoryKind.ReturnVisit)
+                ? version<ReturnVisitVersion : version==ReturnVisitVersion)
+            throw new InvalidDataException("A linked return visit needs both dated stamps.");
         if (pages.Length==0 && version==MemorySourceVersion || pages.Length>0 && version<MemorySourceVersion ||
             w.History.Count(e=>e.Type==MatchMemorySource.Evidence)!=pages.Length)
             throw new InvalidDataException("Incomplete annotated match memory.");

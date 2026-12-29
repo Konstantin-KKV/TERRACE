@@ -22,10 +22,12 @@ public sealed partial class CampaignSimulator
     private MatchMemorySource? VisitSource(CharacterId reader, StandVisit? review, StandMoment phase)
     {
         if (review == null || !review.Sequence.Beats.Any(b => b.Moment == phase)) return null;
-        if (review is PartyStand && phase is not (StandMoment.Display or StandMoment.Play)) return null;
+        if (review is PartyStand && phase is not (StandMoment.Display or StandMoment.Play or StandMoment.Arrival)) return null;
         var id = review.Stamp.FixtureId;
         MatchMemoryKind? kind = phase switch
         {
+            StandMoment.Arrival when review.Stamp.Venue == MatchdayVenue.Away &&
+                review is not PersonalStand {Ticket.Welcome.End.Result: WelcomeResult.Served} => MatchMemoryKind.ReturnVisit,
             StandMoment.Arrival => MatchMemoryKind.Welcome,
             StandMoment.Interval => MatchMemoryKind.Interval,
             StandMoment.Display => MatchMemoryKind.Display,

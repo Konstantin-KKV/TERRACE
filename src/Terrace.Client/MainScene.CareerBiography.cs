@@ -277,8 +277,17 @@ public partial class MainScene
         _ => BiographyText("Terrace memory", "Воспоминание с трибуны")
     };
 
+    private PassportStamp PriorAwayStamp(MatchMemorySource source) =>
+        _world.PassportStamps.Single(s=>s.CharacterId==_world.Career.CharacterId && s.HistoryId==source.Record);
+
     private string MemorySourceTitle(MatchMemorySource source)
     {
+        if (source.Kind==MatchMemoryKind.ReturnVisit)
+        {
+            var earlier = PriorAwayStamp(source);
+            return BiographyText("Back at ","Снова на ") + earlier.Ground +
+                BiographyText(" · last here "," · прошлый выезд ") + MatchDate(earlier.Date);
+        }
         if (source.Kind==MatchMemoryKind.Welcome)
             return BiographyText("Before kick-off · welcome desk","До матча · встреча зрителей");
         if (source.Kind==MatchMemoryKind.Interval)
@@ -305,7 +314,21 @@ public partial class MainScene
         line.SetMeta("source",source.Record.Value.ToString());
         line.SetMeta("stamp",source.Stamp.Value.ToString());
         line.SetMeta("score",source.Score.Value.ToString());
-        if (source.Kind is MatchMemoryKind.Interval or MatchMemoryKind.Welcome)
+        if (source.Kind==MatchMemoryKind.ReturnVisit)
+        {
+            var prior = PriorAwayStamp(source);
+            var pair = new HFlowContainer();
+            paper.AddChild(pair);
+            void Ticket(string name, string label, FixtureId target) =>
+                SeasonLink(pair, label, scope+name, () =>
+                {
+                    ReadPaper(_journalDesk,"travel-book");
+                    _showStoryStamp?.Invoke(target);
+                });
+            Ticket("-previous",BiographyText("Earlier stamp","Прошлый штамп"),prior.FixtureId);
+            Ticket("-current",BiographyText("Return stamp","Штамп этого выезда"),source.Fixture);
+        }
+        else if (source.Kind is MatchMemoryKind.Interval or MatchMemoryKind.Welcome)
             RoomLink(paper,BiographyText("Open the original entry","К исходной записи"),
                 ()=>OpenLifeSource(source.Record,StoryKind.Matches)).Name=scope+"-source";
         else if (original)
@@ -520,6 +543,23 @@ public partial class MainScene
         line.SetMeta("debits",debits);
         if (debits>0)
             line.Text+=T($" · linked payments {debits}",$" · связанных платежей {debits}");
+        if (entry.EarlierVisit is { } prior)
+        {
+            var row = new HFlowContainer();
+            face.AddChild(row);
+            SeasonLink(row,T("Last here · ","Прошлый выезд сюда · ")+MatchDate(prior.Date),"stamp-prior",()=>
+            {
+                pocket.Visible=false;
+                _showStoryStamp?.Invoke(prior.FixtureId);
+            }).SetMeta("source",prior.HistoryId.Value.ToString());
+            var page=_world.Career.Keepsakes?.Find(k=>k.FixtureId==id && k.Kind==PassportKeepsakeKind.MatchMemory);
+            if (page == null)
+                SeasonLink(row,T("Write about coming back · 1h","Записать о возвращении · 1 ч"),"stamp-recall",
+                    ()=>OpenTicketNotebook(id,PassportKeepsakeKind.MatchMemory,prior.HistoryId));
+            else if (page.Source?.Kind==MatchMemoryKind.ReturnVisit)
+                SeasonLink(row,T("My return note","Запись о возвращении"),"stamp-read-note",
+                    ()=>OpenLifeSource(page.HistoryId,StoryKind.Matches));
+        }
         if (entry.LinkedVisit is { } linked)
         {
             var other=book.Stamps[linked].Stamp;

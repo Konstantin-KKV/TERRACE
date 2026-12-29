@@ -523,3 +523,7 @@ P9-G01.04 continues the existing print and consent systems. [Printed name](../qa
 ## Conditional public readings after 9e88119a
 
 [October filings](../qa/PHASE_9_FILING.md) ties the actual new bulletin to one volunteer's paid event. Earlier dates and private terms remain identifiable after restoration. Ten bilingual runs checked the receipt, calendar and dated rule. The next route follows repeat away visits and separate personal and group spending.
+
+## A returning visitor after 5f9c06a5
+
+[Two real stamps](../qa/PHASE_9_RETURN_STAMP.md) can now anchor one private diary entry, including when a club party supplied admission. Ten native cases passed including matching replays. Next quantify repeated spectator figures seen on the return to White Borough Oval.

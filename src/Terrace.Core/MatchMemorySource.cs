@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Terrace.Core;
 
-public enum MatchMemoryKind { Welcome, Interval, Display, Voices }
+public enum MatchMemoryKind { Welcome, Interval, Display, Voices, ReturnVisit }
 
 /// <summary>One witnessed moment on a stamped match day. A public performance
 /// can be remembered without claiming the spectator was one of its performers.</summary>
@@ -14,6 +14,42 @@ public sealed record MatchMemorySource(MatchMemoryKind Kind, EventId Record, Fix
 
     public static IReadOnlyList<MatchMemorySource> Available(WorldState w, CharacterId holder, FixtureId game) =>
         AvailableForPages(w, holder, new HashSet<FixtureId> { game });
+
+    // The second admission on one through ticket is still the same trip.
+    // Keep an earlier visit even when the traveller has since changed groups.
+    public static IReadOnlyDictionary<FixtureId, PassportStamp> EarlierTrips(WorldState w, PersonalCareer career)
+    {
+        var visits = w.PassportStamps.Where(s => s.CharacterId == career.CharacterId &&
+            s.Venue == MatchdayVenue.Away && s.Date >= career.StartedOn && s.Date <= w.CurrentDate)
+            .OrderBy(s => s.Date).ThenBy(s => s.FixtureId.Value).ToArray();
+        var result = new Dictionary<FixtureId, PassportStamp>();
+        if (visits.Length < 2) return result;
+        var through = new Dictionary<FixtureId,FixtureId>();
+        PersonalTrip? first = null;
+        foreach (var t in career.Trips)
+        {
+            if (t.Travel == PersonalTravel.AwayReturn && first is { Travel: PersonalTravel.AwayFirst } &&
+                t.BookedOn == first.BookedOn && t.Result == PersonalTripResult.Attended &&
+                first.Result == PersonalTripResult.Attended)
+                through[t.FixtureId] = first.FixtureId;
+            first = t;
+        }
+        var previous = new Dictionary<(ClubId, string, string),PassportStamp>();
+        foreach (var stamp in visits)
+        {
+            var key = (stamp.HostClubId,stamp.City,stamp.Ground);
+            if (previous.TryGetValue(key,out var prior) && prior.Date < stamp.Date)
+            {
+                if (through.TryGetValue(stamp.FixtureId,out var paired) && prior.FixtureId == paired)
+                {
+                    if (result.TryGetValue(paired,out var earlier)) result.Add(stamp.FixtureId,earlier);
+                }
+                else result.Add(stamp.FixtureId,prior);
+            }
+            previous[key] = stamp;
+        }
+        return result;
+    }
 
     // Load validation can check an entire album in one pass over the history.
     // Do not filter old memories by the current UI mode or current memberships.
@@ -29,6 +65,8 @@ public sealed record MatchMemorySource(MatchMemoryKind Kind, EventId Record, Fix
             .ToArray();
         if (matches.Length == 0) return [];
 
+        var earlier = matches.Any(f => stamps[(f.Id,holder)].Venue == MatchdayVenue.Away)
+            ? EarlierTrips(w,career) : null;
         var days = matches.Select(f => f.Date).ToHashSet();
         var records = w.History.Where(h => days.Contains(h.Date) && h.Type is
             "FixtureResult" or "MatchdayOutcome" or "PersonalTripResolved" or "ChoreographyOutcome" or
@@ -58,6 +96,9 @@ public sealed record MatchMemorySource(MatchMemoryKind Kind, EventId Record, Fix
             else if (stamp.PlanId is not { } plan || stamp.OrganizationId is not { } group ||
                 entry.Type != "MatchdayOutcome" ||
                 !entry.RelatedEntityIds.SequenceEqual([plan.Value, group.Value, id.Value, score.Id.Value])) continue;
+
+            if (earlier != null && earlier.TryGetValue(id,out var prior))
+                sources.Add(new(MatchMemoryKind.ReturnVisit,prior.HistoryId,id,stamp.HistoryId,score.Id));
 
             void Private(MatchMemoryKind kind, HistoricalEvent expected)
             {

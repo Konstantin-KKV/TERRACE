@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -24,7 +25,7 @@ public partial class MainScene
         open.Name="career-stand-review";
     }
 
-    private void PersonalBeat(Label cue, StandVisit review, StandBeat beat)
+    private void PersonalBeat(Label cue, StandVisit review, StandBeat beat, PassportStamp earlier)
     {
         var phase = beat.Moment;
         var ticket = (review as PersonalStand)?.Ticket;
@@ -38,7 +39,9 @@ public partial class MainScene
                 text = WelcomeText(duty.Result);
                 break;
             case StandMoment.Arrival:
-                text = MatchDate(review.Stamp.Date)+"  /  "+review.Stamp.Ground+"  /  "+review.Stamp.City;
+                text = MatchDate(review.Stamp.Date)+"  /  "+review.Stamp.Ground+"  /  "+AtlasCityLabel(review.Stamp.City);
+                if (earlier != null)
+                    text += T(" · last here "," · прошлый выезд ") + MatchDate(earlier.Date);
                 break;
             case StandMoment.Entrance:
                 status = ticket?.Result?.ToString() ?? nameof(AwayDayResult.Travelled);
@@ -207,6 +210,8 @@ public partial class MainScene
         var controls = Columns(body,9);
         var index = 0;
         var beats = sequence.Beats;
+        var earlier = personal?.Stamp.Venue == MatchdayVenue.Away
+            ? MatchMemorySource.EarlierTrips(_world,_world.Career).GetValueOrDefault(game.Id) : null;
         weather.ItemSelected += light => stage.ApplyLight((int)light, sequence.Conditions, beats[index].Moment);
         var progress = 0f;
         bool playing = !PresentationSettingsDialog.ReducedMotion;
@@ -329,7 +334,7 @@ public partial class MainScene
             previous.Disabled = index == 0;
             next.Disabled = index == beats.Count - 1;
             select.Select(index);
-            if (cue != null) PersonalBeat(cue,personal,beats[index]);
+            if (cue != null) PersonalBeat(cue,personal,beats[index],earlier);
             play.Text = playing ? BiographyText("Pause","Пауза") : index == beats.Count - 1 ?
                 BiographyText("Replay","Сначала") : BiographyText("Play","Смотреть");
             stage.PrintCaption = beats[index].Moment switch

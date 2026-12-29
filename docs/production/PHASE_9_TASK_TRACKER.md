@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-47 Planned · 139 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+46 Planned · 140 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
 | P9-E20.01 | Network and mode | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Regional rail, bus and express now use actual fares and split time when a two-night service fits. See REGIONAL_WEEKS and DEPARTURES for other routes. Wider mode coverage open. |
 | P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Personal lodging, dated cuts, party separation, advance returns, no false stamps and refusal on the road. See CREW and EMPTY_TRAVEL for group decisions. Incidents, alternative access and group comparisons open. |
-| P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
+| P9-E20.03 | Arrival and memories | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN_STAMP.md) · Linked two personal returns to the same ground, separate charges and optional one-hour note from the arrival replay or fare. Ten native runs. See also VEHICLES. Group itinerary, activity and onward visit presentation remain broader. |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
 | P9-E21.02 | Changing ties | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Two groups gain asymmetric trust only on actual agreement. Same-club dissent, longer rivalries and individual counter-positions require more coverage. |
 | P9-E21.03 | Exchange lifecycle | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared evidence and renewal linked to real documents on both sides. Remaining exchange forms, rights and failed participation still open. |
