@@ -281,3 +281,7 @@ The restored source passed 3,346 tests in 764.80 seconds without skips. The [cit
 ## Former pupils and contact history after 565104cb
 
 [Former pupils](../qa/PHASE_9_FORMER_PUPILS.md) gives a mentor an earned choice on the existing city rota. Workred134 and studio134 identified two missed work credits and a broken route out of contact history. Recovered and verified on eight former-pupil and four neutral/unknown native routes. Continue with city timetable differences and accurate cost attribution for a visit with extra work.
+
+## Shared ground after f7c789ab
+
+A regional Saturday home fixture at the permanent ground now moves practice to Friday, subject to the actual gathering, host, price and other bookings. Follow the match and the private payment from the meeting and see all time spent. The first attendance needs v307. See [the dated controls](../qa/PHASE_9_FRIDAY.md). Two coordinated tariff changes passed before hardening. The solution now builds cleanly, 270 selected persistence, 436 simulation and 51 Python checks pass. Twelve native studio139 routes, four hardened paid returns in studio140 and two old140 v16→293 recovery checks passed, including original bytes after cancellation. Next, exercise an optional personal anniversary with real attendance evidence and a missing or occupied companion. Keep rights, external hardware, hearing and independent evaluations open.

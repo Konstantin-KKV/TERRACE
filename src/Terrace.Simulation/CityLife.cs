@@ -16,6 +16,7 @@ public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, R
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
 {
+    public FixtureId? SaturdayFixture { get; init; }
     public CharacterId? PreferredHost { get; init; }
     public decimal Cost => CityVisit.Quote(Activity,Rate);
     public CharacterId? Host => Crew.Count > 0 ? Crew[0] : null;
@@ -59,7 +60,8 @@ public sealed partial class CampaignSimulator
             foreach (var kind in Enum.GetValues<CityActivity>())
                 if ((!visiting || kind==CityActivity.PrintTable) &&
                     (publicPlaces || CivicPlace.For(kind) == null) &&
-                    (CityVisit.Scheduled(kind,day) || OralLeaf.PassingOffer(_world,group,kind,day)!=null))
+                    (CityVisit.Scheduled(kind,day) || CityVisit.MovedFor(_world,group,kind,day)!=null ||
+                        OralLeaf.PassingOffer(_world,group,kind,day)!=null))
                     sessions.Add(PreviewCitySession(group,kind,day));
         }
         return sessions;
@@ -119,11 +121,13 @@ public sealed partial class CampaignSimulator
         for (int n=session.Day.DayNumber; n<=last; ++n)
         {
             var day = DateOnly.FromDayNumber(n);
-            if (lesson != OralLeaf.Thursday(session.Activity,day) || !lesson && !CityVisit.Scheduled(session.Activity,day)) continue;
+            if (lesson != OralLeaf.Thursday(session.Activity,day)) continue;
+            bool regular = lesson || CityVisit.Scheduled(session.Activity,day);
             var options = new List<CitySession>();
             foreach (var host in hosts)
             {
                 if (lesson && host.Id != session.Group || day == session.Day && host.Id == session.Group) continue;
+                if (!regular && CityVisit.MovedFor(_world,host.Id,session.Activity,day)==null) continue;
                 var candidate = PreviewCitySession(host.Id,session.Activity,day);
                 if (candidate.Block != null || candidate.City != session.City || candidate.Host == null) continue;
                 if (session.Activity == CityActivity.Exhibition && candidate.Venue != session.Venue) continue;
@@ -153,9 +157,10 @@ public sealed partial class CampaignSimulator
         var place = indoors ? room.Place : site?.Name ?? club.Ground ?? club.Name;
         Guid? source = indoors ? null : site?.Id ?? club.HomeVenueId?.Value;
         var rate = _world.EconomyAt(owner.ClubId,day).Materials;
+        var saturday = CityVisit.MovedFor(_world, group, activity, day);
         var crew = new List<CharacterId>();
         CitySession Return(CityBlock? blocked) =>
-            new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked) { PreferredHost = preferred };
+            new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked) { PreferredHost = preferred, SaturdayFixture = saturday };
         if ((!SameCareerClub(career,owner) && !HouseholdMove.PrintGuest(career,group,activity,day)) || LocalityOf(visitor) != location ||
             site != null && (!CivicPlace.Covers(_world,group,location) || LocalityOf(owner) != location))
         {
@@ -172,7 +177,7 @@ public sealed partial class CampaignSimulator
             if (source == null) return Return(CityBlock.NoExhibition);
         }
         var card=OralLeaf.PassingOffer(_world,group,activity,day);
-        if ((!CityVisit.Scheduled(activity,day) && card==null) || !indoors && source == null) return Return(CityBlock.Closed);
+        if ((!CityVisit.Scheduled(activity,day) && card==null && saturday==null) || !indoors && source == null) return Return(CityBlock.Closed);
         if (activity == CityActivity.Training && career.SportsReturn(day) != null) return Return(CityBlock.Recovery);
         if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
@@ -272,9 +277,10 @@ public sealed partial class CampaignSimulator
         var payment = PersonalPayment(career.CharacterId,-session.Cost,CityVisit.Fee);
         var receipt = AddPersonalHistory(CityVisit.HistoryType,
             CityVisit.Summary(session.Activity,session.City,session.Place,session.Capacity,session.Rate),
-            CityVisit.Links(career.CharacterId,session.Group,host,meeting,payment,session.Tenancy,session.Venue,session.Crew));
+            CityVisit.Links(career.CharacterId,session.Group,host,meeting,payment,session.Tenancy,session.Venue,session.Crew,session.SaturdayFixture));
         var visit = new CityVisit(today,session.Activity,session.Group,host,session.City,session.Place,
-            session.Capacity,session.Crew.ToArray(),session.Tenancy,session.Venue,session.Rate,meeting,payment,receipt.Id);
+            session.Capacity,session.Crew.ToArray(),session.Tenancy,session.Venue,session.Rate,meeting,payment,receipt.Id)
+            { SaturdayFixture = session.SaturdayFixture };
         var card=OralLeaf.PassingOffer(_world,session.Group,session.Activity,today);
         (career.CityVisits ??= []).Add(visit);
         if(card!=null) _world.History.Add(card.UseReceipts(_world).Single());

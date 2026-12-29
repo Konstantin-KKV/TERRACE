@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-117 Planned · 92 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+114 Planned · 95 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D01.03 | Routines | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_ROUTINE.md) · Manual optional weekly repeat with price, time and impact preview, blocked and individual choices, private diary links, decline by advancing, duplicate daily meeting removed. Quiet visits covered by DAY and PLANNER. |
 | P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Planner and first stamp connect with voluntary goals. Owned ticket or group memory, two distinct examples and private follow-up. Review longer paths and multiple priorities. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
-| P9-D01.06 | Consequences | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LEARNER_DATES.md) · The live week links a real lesson, pupil, decision window, hours and actual-work result. Audit remaining commitment types. |
+| P9-D01.06 | Consequences | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Private city visits link to the exact fee, hours including accepted work and match changes. Earlier learner dates retained. Other commitment types pending. |
 | P9-D02.01 | Contact memory | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Mentoring can lead to working with the learner in another group years later. Regulars, consent, repair and repeated work separately checked. Other transitions pending. |
 | P9-D02.02 | Local stories | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · A real signed issue and reader support private handoff and a return after attending another match. Broader city, sport and archive stories remain open. |
 | P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONSENT.md) · Late private letter, call and joint attendance are separate commitments. Confirmed refusal and actual return in both languages. Further obligations remain. |
@@ -76,11 +76,11 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D02.05 | Variety and cooldown | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Earned introductions across groups in the same city require skill-specific lessons, a roster and a six-week gap. READERS covers stock and 90-day contact limit. More variation needed. |
 | P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
 | P9-D02.07 | Known evidence | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Private contact timeline with source descriptions, work, directed trust and unknown vs neutral. Teacher and former pupil tested across groups and source filters. Wider confidence and opinion coverage open. |
-| P9-D03.01 | Place model | D01 D02 | Planned | evidence/P9-D03.01/ |
+| P9-D03.01 | Place model | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Court tied to a registered ground, calendar, staffed capacity, bills and availability. Full range of venues and neighbourhood navigation remains open. |
 | P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
 | P9-D03.03 | Stay or leave | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Court and print sessions with real host, price and hours. Optional shift or class, decline, future availability, diary evidence, day and reload checked in both languages. |
-| P9-D03.04 | Local customs | D01 D02 | Planned | evidence/P9-D03.04/ |
-| P9-D03.05 | Five playable weeks | D01 D02 | Planned | evidence/P9-D03.05/ |
+| P9-D03.04 | Local customs | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Different club schedules, local prices and existing duties change training outcomes in four campaigns. Wider civic and household variants remain. |
+| P9-D03.05 | Five playable weeks | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · A paid pre-match or blocked evening from four non-leader saves. Still need connected comparisons including winter and major anniversaries. |
 | P9-D04.01 | Practice paths | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Different logistics and editorial work underpin separate lessons and host returns. A completed training course grants no extra class. Other disciplines remain. |
 | P9-D04.02 | Regulated sports | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Weekly plan connects real commitments, deadlines and charges. Cup, hall and assessment evidence covers S14. Wider team and campaign variety open. |
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |

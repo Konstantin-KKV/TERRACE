@@ -67,6 +67,9 @@ func contribution(before:Dictionary)->bool:
     if training and not check(after.PersonalCareer.EducationSessions==original.PersonalCareer.EducationSessions
         and after.PersonalCareer.Activities==original.PersonalCareer.Activities,"Second course credit"):return false
     if not await reload_career() or not await city() or not await click("city-meeting",true):return false
+    var hours:=platform_control("city-hours")
+    if not check(platform_control("career-path-amount") and (hours!=null)==stay
+        and (not stay or int(hours.get_meta("total",0))==5),"Missing fee or double-counted work hours"):return false
     var detail:=platform_control("career-path-detail")
     if not check(detail and detail.get_meta("history_id")==visit.Meeting.Value,"Meeting not in diary"):return false
     if not await click("contact-timeline",true):return false

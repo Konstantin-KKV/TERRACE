@@ -4,8 +4,29 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    // Validate the exceptional date only after the country and its calendar
+    // have been bound. The ordinary receipt already authenticated its links.
+    private static void ValidateCourtDates(WorldState world)
+    {
+        if (world.Career?.CityVisits is not { Count: > 0 } visits) return;
+        foreach (var visit in visits)
+        {
+            if (visit.SaturdayFixture is not { } fixture) continue;
+            var club = world.Clubs[world.Organizations[visit.Group].ClubId];
+            if (CityVisit.MovedFor(world, visit.Group, visit.Activity, visit.On) != fixture ||
+                visit.Venue != club.HomeVenueId?.Value || visit.City != club.City ||
+                visit.Place != (club.Ground ?? club.Name) ||
+                visit.Rate != world.EconomyAt(club.Id, visit.On).Materials ||
+                world.FootballOn(club.Id, visit.On))
+                throw new InvalidDataException("A Friday session must precede the home fixture at this ground.");
+        }
+    }
+
     private static void ValidateCityVisits(WorldState world,int version)
     {
+        bool moved = world.Career?.CityVisits?.Exists(v => v?.SaturdayFixture != null) == true;
+        if (moved ? version < CourtMoveVersion : version == CourtMoveVersion)
+            throw new InvalidDataException("A moved court session requires its original date and fixture.");
         const string category = "Personal: " + CityVisit.Fee;
         var receipts = world.History.Where(h => h.Type == CityVisit.HistoryType).ToArray();
         var replies = world.History.Where(h => h.Type is CityVisit.FollowUp or CityVisit.Declined).ToArray();
@@ -34,7 +55,8 @@ public sealed partial class JsonCampaignStore
         {
             var v = visits[i];
             var note = receipts[i];
-            if (v == null || (!CityVisit.Scheduled(v.Activity,v.On) && !OralLeaf.Thursday(v.Activity,v.On)) || v.On < career.StartedOn || v.On > world.CurrentDate ||
+            if (v == null || (v.SaturdayFixture == null &&
+                    !CityVisit.Scheduled(v.Activity,v.On) && !OralLeaf.Thursday(v.Activity,v.On)) || v.On < career.StartedOn || v.On > world.CurrentDate ||
                 i > 0 && visits[i-1].On >= v.On || string.IsNullOrWhiteSpace(v.Place) || string.IsNullOrWhiteSpace(v.City) ||
                 v.Participants == null || v.Participants.Count == 0 || v.Participants.Count >= v.Capacity ||
                 v.Participants[0] != v.Host || v.Participants.Distinct().Count() != v.Participants.Count ||
@@ -45,7 +67,7 @@ public sealed partial class JsonCampaignStore
                 v.Receipt != note.Id || note.Date != v.On || note.RestrictedTo is not { Count: 0 } ||
                 v.Rate is <= 0m or > 10m || note.Description != CityVisit.Summary(v.Activity,v.City,v.Place,v.Capacity,v.Rate) ||
                 !note.RelatedEntityIds.SequenceEqual(CityVisit.Links(career.CharacterId,v.Group,v.Host,
-                    v.Meeting,v.Payment,v.Tenancy,v.Venue,v.Participants)))
+                    v.Meeting,v.Payment,v.Tenancy,v.Venue,v.Participants,v.SaturdayFixture)))
                 throw new InvalidDataException("A city session lacks its dated meeting or venue receipt.");
             if (world.Organizations[v.Group].ClubId!=world.ClubAtEntry(career,v.On,v.Meeting) &&
                 (!positions.TryGetValue(v.Meeting,out var at) ||

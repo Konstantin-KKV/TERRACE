@@ -600,6 +600,7 @@ public partial class MainScene
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
         var note = DocumentSurface(detail, match == null ? "document" : "ticket", Sheet, 1, 18, 14);
         var links = new HFlowContainer { Name = "career-path-links" };
+        MovedCourtNotice(note, visit?.SaturdayFixture);
         if (visit is { Participants.Count: > 1 })
         {
             var others = visit.Participants.Where(p => p != visit.Host).Select(p => _world.Characters[p].Name);
@@ -610,6 +611,7 @@ public partial class MainScene
             CityLessonLink(links, lessonWithHost);
         if (visit != null && _simulator.PreviousWorkWithHost(visit.Meeting) is { } priorWork)
             SharedWorkLink(links,priorWork);
+        int? followUpHours = null;
         if (visit != null && _simulator.CityReply(visit) is { } reply)
         {
             OverviewLabel(note,CityReplyText(visit,reply),19,Burgundy);
@@ -619,12 +621,13 @@ public partial class MainScene
                 PrintTestimony(note,issue,"oral-diary");
             }
             if (reply.Type == CityVisit.FollowUp)
-                SeasonLink(links,BiographyText("After the visit","После встречи"),"city-follow-up",() =>
-                {
-                    _storyFilter = StoryKind.All;
-                    _storySelection = new EventId(reply.RelatedEntityIds.Last());
-                    ReadPaper(_journalDesk,"career-path");
-                });
+            {
+                var job = new EventId(reply.RelatedEntityIds.Last());
+                followUpHours = career.Activities.Find(a => a.RecordId == job)?.Hours ??
+                    career.Commitments.Find(c => c.RecordId == job)?.Hours;
+                SeasonLink(links,BiographyText("After the visit","После встречи"),"city-follow-up",
+                    () => OpenLifeSource(job, StoryKind.All));
+            }
         }
         void Link(string key, string en, string ru, Action after = null)
         {
@@ -1314,7 +1317,14 @@ public partial class MainScene
             hours=ClubContinuity.ArchiveHours;
         var moveReceipt=career.Moves?.Find(m=>m.Record==entry.Id);
         if (moveReceipt!=null) hours=HouseholdMove.Hours;
-        if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
+        if (followUpHours is { } extra)
+        {
+            var line = PrintLine(note, BiographyText("Meeting + follow-up", "Встреча и занятие"),
+                CareerUi("hours-short", CityVisit.Hours) + " + " + CareerUi("hours-short", extra));
+            line.Name = "city-hours";
+            line.SetMeta("total", CityVisit.Hours + extra);
+        }
+        else if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var trustPayment = entry.Event?.Type switch
         {
             SupporterTrust.PrivatePledge => _world.ClubTrust?.Subscription?.Debit,
@@ -1328,7 +1338,7 @@ public partial class MainScene
                 if (run.Reservation?.Record==entry.Id) reservationPayment=run.Reservation.Debit;
                 if (run.Reservation?.Refund?.Record==entry.Id) reservationPayment=run.Reservation.Refund.Credit;
             }
-        var transaction = reservationPayment ?? paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        var transaction = visit?.Payment ?? reservationPayment ?? paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if(entry.Trip?.Morning is {} roomCharge && roomCharge.Entry==entry.Id) transaction=roomCharge.Payment;

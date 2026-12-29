@@ -52,6 +52,24 @@ public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId 
     public const int Hours = 2;
     public const int CourtPlaces = 10;
 
+    // A ground-sharing court closes on a Saturday home fixture. Participating
+    // regional clubs offer the previous day instead. No extra Saturday place.
+    public static FixtureId? MovedFor(WorldState world, OrganizationId group, CityActivity activity, DateOnly day)
+    {
+        if (activity != CityActivity.Training || day.DayOfWeek != DayOfWeek.Friday ||
+            day == DateOnly.MaxValue || world.CircuitOrigin == null ||
+            !world.Organizations.TryGetValue(group, out var host) ||
+            !world.Clubs.TryGetValue(host.ClubId, out var club) || club.HomeVenueId is not { } site ||
+            world.HomeGroundOn(club, day) != site) return null;
+        var tomorrow = day.AddDays(1);
+        return world.Fixtures.Where(f => f.Date == tomorrow && f.HomeClubId == host.ClubId &&
+                world.SupporterVenueOf(host, f) == MatchdayVenue.Home && world.GroundIdOf(f) == site)
+            .OrderBy(f => f.Id.Value).FirstOrDefault()?.Id;
+    }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FixtureId? SaturdayFixture { get; init; }
+
     public static bool Scheduled(CityActivity activity,DateOnly day) => (activity,day.DayOfWeek) switch
     {
         (CityActivity.PrintTable,DayOfWeek.Wednesday) => true,
@@ -77,9 +95,10 @@ public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId 
         FormattableString.Invariant($"{activity} · {city} · {place} · {seats} · {rate:G29}");
 
     public static Guid[] Links(CharacterId visitor,OrganizationId group,CharacterId host,EventId meeting,Guid payment,
-        HeadquartersDecisionId? tenancy,Guid? venue,IReadOnlyList<CharacterId> crew) =>
+        HeadquartersDecisionId? tenancy,Guid? venue,IReadOnlyList<CharacterId> crew, FixtureId? saturday = null) =>
         [visitor.Value,group.Value,host.Value,meeting.Value,payment,.. tenancy is { } lease ? new[] { lease.Value } : [],
-            .. venue is { } site ? new[] { site } : [],.. crew.Where(id => id != host).Select(id => id.Value)];
+            .. venue is { } site ? new[] { site } : [],.. crew.Where(id => id != host).Select(id => id.Value),
+            .. saturday is { } match ? new[] { match.Value } : []];
 }
 
 public sealed partial record PersonalCareer

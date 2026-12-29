@@ -352,6 +352,17 @@ public partial class MainScene
         }
     }
 
+    private void MovedCourtNotice(VBoxContainer page, FixtureId? source)
+    {
+        if (source is not { } id || _world.Fixtures.FirstOrDefault(f => f.Id == id) is not { } game) return;
+        var date = MatchDate(game.Date);
+        var text = BiographyText("Training moved to Friday · Home match ", "Тренировка перенесена на пятницу · Дома ") +
+            date + "   /   " + FixtureLabel(game);
+        var notice = OverviewLabel(page, text, 18, Burgundy);
+        notice.Name = "city-moved-court";
+        notice.SetMeta("match", id.Value.ToString());
+    }
+
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
     {
         var host = _world.Characters[visit.Host].Name;
@@ -942,7 +953,11 @@ public partial class MainScene
             list.Name = "city-calendar";
             calendar.AddChild(list);
             string SessionName(CitySession session) => OralLeaf.Thursday(session.Activity,session.Day)
-                ? BiographyText("Two calls for a pass","Как попросить пас") : ActivityTitle(session.Activity);
+                ? BiographyText("Two calls for a pass","Как попросить пас")
+                : session.Activity == CityActivity.Training && session.Block == CityBlock.Fixture
+                    ? BiographyText("Matchday · no training","День матча · тренировки нет")
+                : session.SaturdayFixture != null ? BiographyText("Training · Friday instead", "Тренировка · перенос на пятницу")
+                : ActivityTitle(session.Activity);
             var matches = new VBoxContainer { Name = "city-fixtures" };
             calendar.AddChild(matches);
             OverviewLabel(calendar,BiographyText("Next two weeks. Seats and costs are checked again at the door.",
@@ -991,6 +1006,7 @@ public partial class MainScene
                     photo.AddChild(example);
                     photo.MoveChild(example,0);
                 }
+                MovedCourtNotice(desk, recent?.SaturdayFixture ?? date.SaturdayFixture);
                 CitySportLink(desk,career,date);
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
