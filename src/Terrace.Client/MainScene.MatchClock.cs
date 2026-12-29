@@ -255,6 +255,8 @@ public partial class MainScene
             DecisionTopic.HomeBudget => BiographyText("Household", "Домашние расходы"),
             DecisionTopic.GroupBudget => BiographyText("Group payments", "Платежи группы"),
             DecisionTopic.TravelResponse => BiographyText("Away day", "Выезд или личные дела"),
+            DecisionTopic.PersonalTicket when entry.Connection != null =>
+                BiographyText("Two matches by rail", "Два матча на поезде") + " · " + Money(entry.ThroughFare),
             DecisionTopic.PersonalTicket when entry.Crossing is { Passage: { } rule } offer =>
                 CareerUi($"travel-{offer.Travel}") + " · " + Money(offer.Cost) + " · " +
                 PassageName(rule) + " " + CareerUi("hours-short",rule.BookingHours),
@@ -279,6 +281,8 @@ public partial class MainScene
             title += " · " + FixtureLabel(game);
         else if (entry.Group is { } group && _world.Career?.IsPersonalMode == true) title += " · " + OrganizationName(group);
         if (entry.Due is { } due && due != entry.On) title += " · " + OverviewDate(due);
+        if (entry.Connection is { } last && _world.Fixtures.FirstOrDefault(f => f.Id == last) is { } next)
+            title += " → " + AtlasCityLabel(_world.VenueOf(next).City) + " · " + OverviewDate(next.Date);
         return kind + " " + OverviewDate(entry.On) + "   /   " + title;
     }
 
@@ -295,7 +299,8 @@ public partial class MainScene
                 if (entry.Fixture is { } game) _personalFixture = game;
                 RefreshPersonalCareer();
                 ReadPaper(_journalDesk, entry.Group.HasValue ? "membership" : "day");
-                if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
+                if (entry.Connection is { } destination) FocusCareer("itinerary-terms-" + destination.Value);
+                else if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
             }
         }
         else if (entry.Fixture is { } game) OpenMatchday(game);

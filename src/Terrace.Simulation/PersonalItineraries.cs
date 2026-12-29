@@ -46,6 +46,22 @@ public sealed partial class CampaignSimulator
         return Math.Max(journey.RequiredHours(day), PersonalDayHours(career, day));
     }
 
+    // The diary and the clock share the same ordered set. The diary can
+    // explain a closed connection. Only an actionable one stops the clock.
+    public IEnumerable<ItineraryOffer> ItineraryConnections(FixtureId from)
+    {
+        var career = ActiveCareer();
+        var club = _world.PrimaryClub(career.CharacterId);
+        var first = GetFixture(from);
+        if (first.Date <= _world.CurrentDate || first.Result != null ||
+            _world.PersonalTravelSide(career,first,club) != MatchdayVenue.Away) yield break;
+        foreach (var next in _world.Fixtures.Where(m => m.Result == null && m.Date > first.Date
+                     && m.Date.DayNumber - first.Date.DayNumber <= PersonalItinerary.MaximumNights
+                     && m.AwayClubId == first.AwayClubId && _world.PersonalTravelSide(career,m,club) == MatchdayVenue.Away)
+                 .OrderBy(m => m.Date).ThenBy(m => m.Id.Value))
+            if (PreviewItinerary(first.Id,next.Id) is { } offer) yield return offer;
+    }
+
     public ItineraryOffer? PreviewItinerary(FixtureId from, FixtureId to)
     {
         var career = ActiveCareer();

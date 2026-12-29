@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-184 Planned · 46 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+182 Planned · 48 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
 | P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Personal means, health, work, local option, price, forecast and return tested. Day planning and priority management remain. |
-| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PASSAGE.md) · Protected advance now honours the earliest affordable crossing, permit and later express. Two languages, settlement and reload. Paired journeys and manual advance warnings remain. |
+| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two-fare transfer and international permit windows now protected. See linked PASSAGE tests. Longer scheduling and explicit skip warnings remain. |
 | P9-D01.03 | Routines | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Optional host or activity with existing booking checks. No forced task. More routine and weekly planning coverage pending. |
 | P9-D01.04 | Goal horizon | C01 | Planned | evidence/P9-D01.04/ |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
@@ -136,7 +136,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · No change to the original paid match through each projection and replay. Allocation comparison complete for two configurations. Repeated-open soak pending. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Planned | evidence/P9-E13.04/ |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
-| P9-E20.02 | Booking terms | D01 | Planned | evidence/P9-E20.02/ |
+| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two domestic stops and a cross-border service, costs, usable hours, attendance versus booking, expiry and reload. Group capacity changes, cancellation and disruption still open. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Planned | evidence/P9-E21.01/ |
 | P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
@@ -219,7 +219,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
-| P9-S10 | Away | E20 | Planned | evidence/P9-S10/ |
+| P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Separate personal ledger verified through Augsburg–Berlin and Northport. Group capacity, refunds and interruption cases remain. |
 | P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |

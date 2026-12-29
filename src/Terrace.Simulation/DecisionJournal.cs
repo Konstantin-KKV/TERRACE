@@ -17,6 +17,8 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
 {
     // Requoted on each read and checked again by the booking command.
     public PersonalTripOffer? Crossing { get; init; }
+    public FixtureId? Connection { get; init; }
+    public decimal ThroughFare { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -104,6 +106,14 @@ public sealed partial class CampaignSimulator
                 continue;
             }
             if (game.Date <= today || game.Result != null) continue;
+            // The transfer, rather than the outbound leg, can set the booking
+            // cutoff. Keep ordinary single fares available after it closes.
+            if (game.AwayClubId == club && CityJourneyRegistry.ForVisitor(_world,club,game) != null)
+                foreach (var route in ItineraryConnections(game.Id))
+                    if (route.Block == null)
+                        yield return new DecisionEntry(DecisionTopic.PersonalTicket,DecisionPriority.Deadline,
+                            route.Journey.Deadline,game.Date,game.Id)
+                            { Connection = route.Journey.Last.Id, ThroughFare = route.Total };
             var away = PersonalAwayOffers(game.Id).Where(o => o.Block == null).ToArray();
             if (away.Length == 0)
             {

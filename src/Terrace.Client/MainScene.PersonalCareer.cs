@@ -1352,7 +1352,7 @@ public partial class MainScene
                 HomeBookShop(decision,deal,funds,budget);
             if (offers.Count == 0) OverviewLabel(decision, CareerUi("ticket-none"), 19, Ink);
             if (venue == MatchdayVenue.Away && offers.Any(o => o.Kilometres.HasValue))
-                ItineraryOptions(decision, match, matches, funds, budget);
+                ItineraryOptions(decision, match, funds, budget);
         }
 
         // The supporter's own groups and what they have booked for the same match: part of the same decision.

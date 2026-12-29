@@ -65,17 +65,19 @@ public partial class MainScene
         $"Home on {OverviewDate(change.TravelOn)} · {change.Moved} h · room paid {Money(change.Lodging)}",
         $"Обратно {OverviewDate(change.TravelOn)} · {change.Moved} ч · за ночь оплачено {Money(change.Lodging)}");
 
-    private void ItineraryOptions(VBoxContainer ticket, Fixture first, System.Collections.Generic.IReadOnlyList<Fixture> matches,
+    private void ItineraryOptions(VBoxContainer ticket, Fixture first,
         decimal funds, HouseholdForecast budget)
     {
-        foreach (var next in matches.Where(m => m.Date > first.Date
-                     && m.Date.DayNumber - first.Date.DayNumber <= PersonalItinerary.MaximumNights && m.AwayClubId == first.AwayClubId))
+        foreach (var offer in _simulator.ItineraryConnections(first.Id))
         {
-            if (_simulator.PreviewItinerary(first.Id, next.Id) is not { } offer) continue;
             var route = offer.Journey;
+            var next = route.Last;
             Rule(ticket, RuleInk, 1);
             CareerKicker(ticket, BiographyText("TWO MATCHES BY RAIL", "ДВА МАТЧА НА ПОЕЗДЕ"), Burgundy);
-            BoldLabel(ticket, RouteLine(route), 20, Ink).Name = $"itinerary-terms-{next.Id.Value}";
+            var heading = BoldLabel(ticket, RouteLine(route), 20, Ink);
+            heading.Name = $"itinerary-terms-{next.Id.Value}";
+            heading.FocusMode = Control.FocusModeEnum.All;
+            heading.AccessibilityName = heading.Text + " · " + ThroughDates(route);
             OverviewLabel(ticket, ThroughDates(route) + " · " + FixtureLabel(next), 17, Ink);
             if (_simulator.GuestTickets(first.Id) is { } left && _simulator.GuestTickets(next.Id) is { } right)
                 OverviewLabel(ticket, BiographyText($"Guest tickets open · {left.Remaining}/{left.Capacity} and {right.Remaining}/{right.Capacity}",

@@ -105,3 +105,7 @@ D01.02. [Passage](../qa/PHASE_9_PASSAGE.md). Reproduced and closed two late remi
 ## Date and order details after 7547eada
 
 B02.01 / B02.06. [Group clock](../qa/PHASE_9_GROUP_CLOCK.md). Four native group profiles with live resize, two repeated personal profiles and 20 targeted cases passed. [Source manifest](PHASE_9_FILES.csv) and [restore points](PHASE_9_RECOVERY_POINTS.md) updated through 7547eada. The two-leg journey test exposed a separate lost day, 16 July instead of 15 July for a transfer. Continue on that simulation path.
+
+## Through tickets after 7ea996bd
+
+D01.02 / E20.02 / S10. [Connection](../qa/PHASE_9_CONNECTION.md). Five new tests, 35 focused persistence cases and 436 simulation cases passing. Four native paid and declined routes. Next make the existing optional goals, local sessions, time and decisions work together within the playable week.
