@@ -715,7 +715,7 @@ public partial class StandSectionProof : Control
     // Cache only the geometry and poses of the large booked bank. The
     // changing ordinary audience and all live motion stay outside this cache.
     private readonly record struct BankKey(Sightline View, Vector2 Left, Vector2 Right, Vector2 Viewport,
-        int People, int Count, int Grips, int Weather, int Voices, int? Outcome,
+        int People, int Count, int Grips, int Voices, int? Outcome,
         int[] Season, int Gesture, int Seed, bool Flags, int Cutouts, Mood Mood, bool Scarves, bool FlagStudy, float Intensity, bool PolesDown);
     private readonly record struct BankSeat(Vector2 Feet, float Height, float Grain, float Delay,
         uint Style, int Facing, bool Carries, float Cohort);
@@ -867,7 +867,7 @@ public partial class StandSectionProof : Control
         bool reuse = false;
         if (batch)
         {
-            var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_weather,_voices,
+            var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_voices,
                 _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount,_mood,ScarvesUp,flagsUp,_intensity,
                 SharedPoles>0 && _coverage>0);
             reuse = _bankSeats != null && key == _bankKey;

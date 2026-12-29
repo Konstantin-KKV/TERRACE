@@ -217,3 +217,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following 87c8f35e · an earned visiting place
 
 [Group passenger replay](../qa/PHASE_9_PARTY.md) available without creating a sale, change of role or extra stamp. Six native routes passed including independent admission and working instead. Review the visible centre stair in the 2–1 away reconstruction and the lighting study across three weather cases.
+
+## Following 1fde62c5 · weather and stable spectators
+
+[Three weather cases](../qa/PHASE_9_LIGHT.md) recovered a change of wardrobe on the Night control. Six native tests now hold population, visible pose and alternate garment counts steady through all 42 selections. Next correct the small visiting party on the centre steps and compare the camera positions.

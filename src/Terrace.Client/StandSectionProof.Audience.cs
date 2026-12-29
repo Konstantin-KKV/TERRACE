@@ -85,7 +85,9 @@ public partial class StandSectionProof
     private static readonly int[] HeadHeight = {
         338,333,342,340,336,342,340,304, 332,329,275,332,332,330,334,335,
         256,255,255,254,319,295,340,340 };
-    private int[] Season => _seasonMonth is >= 5 and <= 9 && _weather != 4
+    // The light selector is a lens on one match. A night study in
+    // summer must not replace the people in the paused scene.
+    private int[] Season => _seasonMonth is >= 5 and <= 9
         ? (_cutoutCount > 12 ? Mild : Summer)
         : (_cutoutCount > 12 ? Cold : Winter);
 
