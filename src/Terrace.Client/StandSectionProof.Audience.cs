@@ -182,7 +182,8 @@ public partial class StandSectionProof
     {
         float s = Mathf.Lerp(_view.LeftTop, _view.LeftBottom, depth);
         float e = Mathf.Lerp(_view.RightTop, _view.RightBottom, depth);
-        float d = MathF.Abs(Mathf.Lerp(s,e,x) - .5f);
+        float plateX = Mathf.Lerp(s,e,x);
+        float d = MathF.Abs(plateX - .5f);
         float t = Mathf.Clamp(depth,0,1);
         return _view.Key switch
         {
@@ -192,8 +193,11 @@ public partial class StandSectionProof
                 MathF.Abs(d - (.19f + .055f*t)) > .014f && MathF.Abs(d - (.35f + .08f*t)) > .014f,
             "eastern-europe" => depth > -.055f && MathF.Abs(d - (.161f + t * .04f)) > .016f &&
                 (d < .245f || depth > .69f && d < .35f),
-            "italian-curved" => depth > -.021f && d > .011f && d < .395f - t * .055f &&
-                MathF.Abs(d - (.157f - .034f*t)) > .012f && MathF.Abs(d - (.311f - .061f*t)) > .012f,
+            // The curve's centre steps run through column 842 of 1672.
+            // Exclude the rail below the last tread as well as both side stairs.
+            "italian-curved" => depth is > -.021f and <= 1.015f && MathF.Abs(plateX-.504f) > .016f &&
+                d < .395f - t * .055f && MathF.Abs(d - (.152f - .028f*t)) > .019f &&
+                MathF.Abs(d - (.304f - .050f*t)) > .019f,
             _ => depth > -.05f && d > .011f && d < .326f + .033f*t &&
                 MathF.Abs(d - (.173f + t * .054f)) > .012f
         };
@@ -244,8 +248,6 @@ public partial class StandSectionProof
         }
     }
 
-    private float _nearTreadHeight;
-
     private (int Rows, int Seats, float Rise, int Aisle, float Edge) PublicCourses() => _view?.Key switch
     {
         "compact-english" => (10,38,.22f, 9,.02f),
@@ -271,30 +273,6 @@ public partial class StandSectionProof
             if (depth >= start + .11f) return depth;
         }
         return 1.16f;
-    }
-
-    // Match the near group to a row of individual places. A sparse party
-    // should not leave a rectangular hole across several public courses.
-    private bool FrontPlaceReserved(Vector2 feet, float height, Func<float,float,Vector2> project)
-    {
-        float scale = FrontRowScale(_people);
-        for (int back = 0; back * 8 < _people; back++)
-        {
-            int inRow = Math.Min(8, _people - back * 8);
-            var centre = project(.5f, .986f - .15f * back);
-            float span = (inRow - 1) * scale * (_people <= 4 ? .61f : .53f);
-            if (Math.Abs(centre.Y - feet.Y) < .24f * (height + scale)
-                && Math.Abs(centre.X - feet.X) < span * .5f + .20f * (height + scale))
-                return true;
-        }
-        return false;
-    }
-
-    private float FrontRowScale(int count)
-    {
-        float scale = Math.Min(Size.Y * (count <= 4 ? .423f : count <= 8 ? .344f : .308f),
-            Size.X * .80f / (Math.Min(8, count) * .65f));
-        return _nearTreadHeight > 0 ? Math.Min(scale, _nearTreadHeight * 1.24f) : scale;
     }
 
     private int _lastBystanders = -1;
@@ -355,7 +333,6 @@ public partial class StandSectionProof
     // entrances, roof or fences. The visitor overlay is on the locator only.
     private void PaintPublic(Func<float,float,Vector2> project, int groupFront)
     {
-        _nearTreadHeight = 0;
         if (_audience is not { } publicView || _view == null || _cutouts == null) return;
         float density = PublicDensity(publicView, IsResult ? EndPhase.Match : EndPhase.Arrival);
         if (_replayTime >= 0)
@@ -365,7 +342,7 @@ public partial class StandSectionProof
             density = Mathf.Lerp(density,PublicDensity(publicView, EndPhase.Departure),Mathf.SmoothStep(2.98f,3.48f,t));
         }
         var (rows, seats, rise, aisle, edge) = PublicCourses();
-        bool front = SmallGroup && !_wide && _lens == 0;
+        bool front = _frontSites.Length != 0;
         bool share = _people > 16;
         if (share) (rows,seats) = (DeckRows,SeatsPerRow);
         var array = Season;
@@ -392,7 +369,6 @@ public partial class StandSectionProof
             float step = project(0,depth).DistanceTo(project(1,depth))/seats;
             float height = share ? Math.Max(3,Math.Min(step*1.13f*2.42f,rowPitch*2.23f))
                 : Math.Max(3,Math.Min(step*2.80f,rowPitch*2.54f)*(.92f+.13f*t));
-            if (depth <= 1.04f) _nearTreadHeight = height;
             int queued = 0;
             for (int c = -seats/2; c < seats + seats/2; ++c)
             {
@@ -438,7 +414,7 @@ public partial class StandSectionProof
                 });
                 if (!paid && !publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
-                if (front && depth > .5f && FrontPlaceReserved(feet, height, project)) continue;
+                if (front && depth > .5f && FrontPlaceReserved(feet, height)) continue;
                 if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
                 if(paid)
                 {

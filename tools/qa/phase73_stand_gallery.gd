@@ -90,11 +90,15 @@ func check_empty_plates(proof: Control, picker: OptionButton, expected: int) -> 
                     proof.get_meta("atmosphere_scarves",-1) == 0, "Empty venue retained flags or scarves: " + key):return false
             # Exclude the picker, text captions and adjacent editor when comparing the images.
             var pixels := root.get_texture().get_image()
-            var area := Rect2i(proof.get_global_rect()).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
+            var visible := proof.get_global_rect()
             var scroll := named("campaign-scroll") as ScrollContainer
             if scroll != null and scroll.is_ancestor_of(proof):
-                area = area.intersection(Rect2i(scroll.get_global_rect()))
-            area = area.grow_side(SIDE_TOP,-50).grow_side(SIDE_BOTTOM,-42)
+                visible = visible.intersection(scroll.get_global_rect())
+            # The 1920-wide layout can render into a 1280-wide target.
+            # Clip in layout units, then sample only the bank in device pixels.
+            visible = visible.grow_side(SIDE_TOP,-50).grow_side(SIDE_BOTTOM,-42)
+            var screen := root.get_final_transform() * visible
+            var area := Rect2i(screen).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
             if not need(area.size.x >= 140 and area.size.y >= 70, "Stand was clipped: " + frame_name):return false
             var mark := hash(pixels.get_region(area).get_data())
             if not need(not pictures.has(mark),"Changing turnout did not change stand pixels on " + frame_name):return false

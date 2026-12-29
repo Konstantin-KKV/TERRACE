@@ -784,6 +784,7 @@ public partial class StandSectionProof : Control
         var house = _audience ?? default;
         if (_people > 96 || _people < 0) ReservePlaces(house);
         ulong publicStart = _traceStage ? Time.GetTicksUsec() : 0;
+        PlaceFrontRow(project);
         PaintPublic(project,front);
         if (_traceStage) _trace[10] = (long)(Time.GetTicksUsec() - publicStart);
         if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
@@ -831,14 +832,8 @@ public partial class StandSectionProof : Control
             _wardrobeInk = ClubInk;
         }
         bool showFlag = count > 96 || SmallGroup && count >= 3 && !GroupBanner || FlagsUp && count > _gripCount;
-        _railScale = 0;
-        bool atRail = SmallGroup && !_wide && _lens == 0;
-        if (atRail)
-        {
-            // Centre the front rank on the front course. Step back for a party of more than eight.
-            _railCentre = project(.5f, .986f);
-            _railScale = FrontRowScale(count);
-        }
+        bool atRail = _frontSites.Length > 0;
+        _railScale = atRail && !_wide && _lens == 0 ? _frontScale : 0;
         SetMeta("group_banner", GroupBanner && count > 0);
         // An issued flag replaces the generic overlay. The rail and the paid
         // deployment have their own independent drawing passes.
@@ -953,13 +948,8 @@ public partial class StandSectionProof : Control
                     feet = gathered ? p + Vector2.Down * pitch * .53f : p;
                     if (atRail)
                     {
-                        int back = front - r;
-                        int inRow = Math.Min(perRow, count - perRow * back);
-                        float offset = c - seats / 2f + .5f + (inRow % 2 == 1 ? .5f : 0);
-                        var centre = project(.5f, .986f - .15f * back);
-                        float spacing = _railScale * (count <= 4 ? .61f : .53f);
-                        feet = centre + new Vector2((offset + (grain - .5f) * .075f) * spacing, 0);
-                        height = _railScale * (1f - back*.10f) * (.95f + .09f * grain);
+                        feet = _frontFeet[rank];
+                        height = _frontScale * (rank >= 8 ? .90f : 1f) * (.95f + .09f * grain);
                     }
                     if (rank < alongHem)
                     {
@@ -1521,8 +1511,7 @@ public partial class StandSectionProof : Control
         bool close = SmallGroup && !_wide && _lens == 0 && _view != null;
         if (close)
         {
-            var v = _view;
-            centreX = (v.LeftBottom + v.RightBottom) * .5f;
+            centreX = FrontBay.Centre;
             scale *= _people <= 4 ? 2.08f : 1.53f;
         }
         float focus = _lens switch { 1 => .25f, 3 => .75f, _ => .5f };

@@ -221,3 +221,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following 1fde62c5 · weather and stable spectators
 
 [Three weather cases](../qa/PHASE_9_LIGHT.md) recovered a change of wardrobe on the Night control. Six native tests now hold population, visible pose and alternate garment counts steady through all 42 selections. Next correct the small visiting party on the centre steps and compare the camera positions.
+
+## Following c4e528e3 · six front bays
+
+[Ground registry and placement](../qa/PHASE_9_FRONT.md) with native geometry checks for 480 small formations and camera combinations. The original guest trip now avoids the yellow stair. The 720p test sampled outside the viewport until the texture-space correction. Next check redundant rails, paid home cloth and hand-held away flags.

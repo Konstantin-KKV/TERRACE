@@ -31,6 +31,24 @@ func until(topic:String,date:String,proof:="")->bool:
         replay.find_child("review-memory",true,false).get_meta("fixture_id")==fixture,
         "Expected the actual away receipt and group stamp, no ticket"):return false
     if not await capture("04-party.png"):return false
+    var stage:=replay.find_child("matchday-stand-stage",true,false) as Control
+    var seats:PackedVector2Array=stage.get_meta("front_sites",PackedVector2Array())
+    var lens:=replay.find_child("matchday-stand-stage-lens",true,false) as OptionButton
+    var wide:=replay.find_child("matchday-stand-stage-wide",true,false) as Button
+    print("GUEST STAND ",stage.get_meta("preview_venue")," places=",seats)
+    if not check(seats.size()==3 and stage.get_meta("preview_venue")=="italian-curved" and lens and wide,
+        "Expected three actual visitors on the curve"):return false
+    for foot in seats:
+        if not check(foot.x>.39 and foot.x<.488 and foot.y<.69,"A visitor is on the stairs or fence"):return false
+    for view in [1,2,3,0,-1,0]:
+        wide.button_pressed=view==-1
+        if view>=0:
+            lens.select(view)
+            lens.item_selected.emit(view)
+        for frame in 4:await process_frame
+        if not check(stage.get_meta("wide_view")==wide.button_pressed and stage.get_meta("front_sites")==seats and
+            stage.get_meta("rendered_people")==3,"A camera moved the group"):return false
+        if view==-1 and not await capture("05-wide-party.png"):return false
     var escape:=InputEventKey.new()
     escape.pressed=true
     escape.keycode=KEY_ESCAPE
