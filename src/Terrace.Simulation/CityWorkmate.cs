@@ -37,7 +37,8 @@ public sealed partial class CampaignSimulator
     public CityWorkmate? AvailableWorkmate(OrganizationId group,CityActivity activity,DateOnly day)
     {
         var session=PreviewCitySession(group,activity,day);
-        return session.Block==null ? WorkmateInCrew(session) : null;
+        if (session.Block != null || WorkmateInCrew(session) is not { } workmate) return null;
+        return CanIntroduce(ActiveCareer(), GetOrganization(group), activity, day, workmate.Visit.Host) ? workmate : null;
     }
 
     public CityWorkmate? PreviousWorkWithHost(EventId attendance)

@@ -156,6 +156,14 @@ public partial class MainScene
                 : BiographyText("“Your letter arrived. Let's talk about what happened.”","«Письмо пришло. Давай обсудим, что случилось».")
         };
         OverviewLabel(page,CharacterName(reader)+"   /   "+line,18,Ink).Name="contact-stance-"+context;
+        if (context is "city" or "mentor" && answer.Stance == ContactStance.WaitingForReply &&
+            _world.Career is { } career && career.CanAnswer(_world.CurrentDate) &&
+            career.LettersHome.Last().Request.Reader == reader)
+            RoomLink(page, BiographyText("Open the promised account", "Открыть обещанный рассказ"), () =>
+            {
+                ReadPaper(_journalDesk, "day");
+                FocusCareer("account-copy");
+            }).Name = context + "-letter";
         if(answer.Stance!=ContactStance.WillTalk) return;
         var link=RoomLink(page,BiographyText("Call about the missed promise · 2 h","Позвонить по поводу обещания · 2 ч"),
             ()=>RunCareerAction(()=>
@@ -164,7 +172,8 @@ public partial class MainScene
                 _storySelection=note.Id;
                 _storyFilter=StoryKind.Life;
                 return RepairTitle(reader);
-            },context=="day"?"read-day":context=="mentor"?"read-membership":"read-career-path"));
+            },context=="day"?"read-day":context=="mentor"?"read-membership":
+                context=="city"?"read-city-life":"read-career-path"));
         link.Name="contact-talk-"+context;
         link.Disabled=!answer.HasTime;
         if(!answer.HasTime) OverviewLabel(page,BiographyText("You need two free hours.","Нужны два свободных часа."),17,Burgundy);
@@ -310,13 +319,6 @@ public partial class MainScene
         {
             var reader = waiting.Conversation.Reader;
             BuildRepairOffer(column, reader, "mentor");
-            if (waiting.Stance == ContactStance.WaitingForReply && career.CanAnswer(_world.CurrentDate)
-                && career.LettersHome.Last().Request.Reader == reader)
-                RoomLink(column, BiographyText("Open the promised account", "Открыть обещанный рассказ"), () =>
-                {
-                    ReadPaper(_journalDesk, "day");
-                    FocusCareer("account-copy");
-                }).Name = "mentor-letter";
             if (lessons.Count == 0) return;
         }
         if(lessons.Count==0)

@@ -36,6 +36,8 @@ public partial class MainScene
         CityBlock.Renovation => BiographyText("The work tables are being refitted.","Идёт переоборудование рабочих мест."),
         CityBlock.Full => BiographyText("All places are taken.","Мест не осталось."),
         CityBlock.NoHost => BiographyText("No local host is available.","Сегодня некому провести встречу."),
+        CityBlock.Contact => BiographyText("The host is unavailable to meet you. Check another date.",
+            "Ведущий пока не готов к встрече с вами. Выберите другую дату."),
         CityBlock.Hours => BiographyText("Two free hours are needed.","Нужны два свободных часа."),
         CityBlock.Funds => BiographyText("Your personal funds fall short.","Не хватает личных средств."),
         CityBlock.AlreadyVisited => BiographyText("A visit is on your record for today.","Сегодня вы уже были на встрече."),
@@ -1066,7 +1068,10 @@ public partial class MainScene
                     }
                     var reason = date.Block is { } blocked ? CityReason(blocked) :
                         date.Day > _world.CurrentDate ? BiographyText("Come back on the day.","Приходите в день встречи.") : null;
-                    if (reason != null) OverviewLabel(desk,reason,18,Burgundy).Name = "city-reason";
+                    if (date.Block == CityBlock.Contact && career.IsPersonalMode && date.Day == _world.CurrentDate &&
+                        date.Host is { } reader && _simulator.ContactAfterBreach(reader) is { Stance: not ContactStance.Reconnected })
+                        BuildRepairOffer(desk, reader, "city");
+                    else if (reason != null) OverviewLabel(desk,reason,18,Burgundy).Name = "city-reason";
                     var label = OralLeaf.Thursday(date.Activity,date.Day)
                         ? BiographyText("Use handout · 2h · personal expense ","Отдать листки · 2 ч · из личных средств ")+Money(date.Cost)
                         : BiographyText("Attend · 2h · personal expense ","Прийти · 2 ч · из личных средств ") + Money(date.Cost);

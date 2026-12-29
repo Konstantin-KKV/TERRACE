@@ -13,7 +13,8 @@ public sealed partial class CampaignSimulator
     public IReadOnlyList<CityRegular> CityCircle(OrganizationId group,CityActivity activity,DateOnly day)
     {
         var session = PreviewCitySession(group,activity,day);
-        return session.Block == null ? RegularsAt(ActiveCareer(),session) : [];
+        return session.Block == null ? RegularsAt(ActiveCareer(),session)
+            .Where(r => CanIntroduce(ActiveCareer(), GetOrganization(group), activity, day, r.Person)).ToArray() : [];
     }
 
     private static IReadOnlyList<CityRegular> RegularsAt(PersonalCareer career,CitySession session)

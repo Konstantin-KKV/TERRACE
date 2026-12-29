@@ -269,3 +269,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following 2b89d3ce · Travel days and home obligations
 
 [Home and road](../qa/PHASE_9_HOME_ROAD.md) addresses two reproducible conflicts. Six native passes and the focused regressions retained family prepayment and reopened the date after travel. The earlier bf1664d5 clean restore passed 3,338 tests. Next compare ordinary household, advance family visits and community work using the unmodified career starts.
+
+## City introductions after ba3710c1
+
+The restored source passed 3,346 tests in 764.80 seconds without skips. The [city consent](../qa/PHASE_9_CONSENT.md) change then closed a visible quote and permission mismatch. Ten native routes passed, including leaving the request alone and returning after a shared match. Continue with the paired household and teaching comparison. No change to the save schema.

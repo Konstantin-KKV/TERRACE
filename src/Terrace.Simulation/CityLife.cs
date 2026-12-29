@@ -11,7 +11,7 @@ public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, Date
 }
 
 public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
-    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake, Recovery, SportsBooking, Travelling }
+    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake, Recovery, SportsBooking, Travelling, Contact }
 
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
@@ -224,7 +224,29 @@ public sealed partial class CampaignSimulator
         if (meetings.TryGetValue(crew[0],out var lastMeeting) && lastMeeting == day) return Return(CityBlock.AlreadyMet);
         if (PersonalFreeHours(day) < CityVisit.Hours) return Return(CityBlock.Hours);
         if (_world.PersonalBalance(career.CharacterId) < CityVisit.Quote(activity,rate)) return Return(CityBlock.Funds);
+        // A public roster is not consent to an introduction. A named request
+        // must never silently switch people, even when a colleague can help.
+        if (!CanIntroduce(career, owner, activity, day, crew[0]))
+        {
+            if (preferred != null) return Return(CityBlock.Contact);
+            int next = crew.FindIndex(1, id => meetings.GetValueOrDefault(id) != day &&
+                CanIntroduce(career, owner, activity, day, id));
+            if (next < 0) return Return(CityBlock.Contact);
+            var willing = crew[next];
+            crew.RemoveAt(next);
+            crew.Insert(0, willing);
+        }
         return Return(null);
+    }
+
+    private bool CanIntroduce(PersonalCareer career, Organization owner, CityActivity activity,
+        DateOnly day, CharacterId host)
+    {
+        if (day == _world.CurrentDate)
+            return CareerChoiceBlockedReason(career, CareerCommitmentKind.MeetSupporter,
+                owner, host, null, cityVisit: activity) == null;
+        // A future session is conditional. Never assume a repair has happened.
+        return !career.IsPersonalMode || ContactAfterBreach(host) is not { Stance: not ContactStance.Reconnected };
     }
 
     public CityVisit AttendCitySession(CitySession offer)
