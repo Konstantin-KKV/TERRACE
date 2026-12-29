@@ -37,7 +37,8 @@ public sealed partial class CampaignSimulator
 
         // Do not suggest spending the household reserve while the player can still reduce a shortfall.
         var budget = PreviewHousehold();
-        if (budget is { Shortfall: > 0 } && Offer(PersonalActionKind.Housework) is { } help) return help;
+        if (budget != null && (budget.Shortfall>0 || aim==CareerAim.Home && career.NeedsCover(budget.Due))
+            && Offer(PersonalActionKind.Housework) is { } help) return help;
         if (career.Health < 50 && Offer(PersonalActionKind.Rest) is { } rest) return rest;
         if (aim == CareerAim.Home && career.FamilySupport < 100 &&
             Offer(PersonalActionKind.Family) is { } family) return family;

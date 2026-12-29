@@ -297,3 +297,7 @@ Four non-leader saves from new starts were restored through the anniversary. Two
 ## Three dates on one away ticket after 39e7a03e
 
 [Overnight](../qa/PHASE_9_OVERNIGHT.md) adds a separate dated service for long personal trips. Three actual orders, conflicting shifts, family plans, term expiry, a same-day alternative and a refund checked in both languages. v309 only for a stay. Eighteen native routes passed. Next address the household cash warning that still points to Sunday when the traveller leaves on Saturday.
+
+## Home before departure after e5551e53
+
+[Last day at home](../qa/PHASE_9_LAST_DAY.md) fixes two warnings that used to arrive two days late. The Home aim protects an avoidable monthly charge without turning each payday into a hard stop. Four cases in both native languages passed with correct amounts through reload. No format change. Compare multi-year regional strategies next.

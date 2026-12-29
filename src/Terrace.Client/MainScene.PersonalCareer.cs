@@ -1098,7 +1098,10 @@ public partial class MainScene
                         $"За неделю с дефицитом · здоровье −{health}, поддержка семьи −{family}")
                     : BiographyText($"Each shortfall costs {health} health and {family} family support.",
                         $"Каждую неделю с нехваткой средств теряете {health} здоровья и {family} поддержки семьи."));
-                OverviewLabel(shifts, string.Join(" · ", warning), 18, Burgundy).Name = "career-household-warning";
+                var risk = OverviewLabel(shifts, string.Join(" · ", warning), 18, Burgundy);
+                risk.Name = "career-household-warning";
+                risk.FocusMode = Control.FocusModeEnum.All;
+                risk.AccessibilityName = risk.Text;
             }
         }
         if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
@@ -1114,6 +1117,7 @@ public partial class MainScene
         OfferWorkshopCover(activities);
         var sunday = PersonalCareer.NextSunday(today);
         var plan = career.SundayBooking(sunday);
+        var window = budget!=null ? _simulator.PreviewHouseholdSlot() : null;
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
             if (kind == PersonalActionKind.Housework && budget is null) continue;
@@ -1153,11 +1157,30 @@ public partial class MainScene
                 + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)} units", $" и {Money(wallet-cost)} ед."));
             var terms = CareerUi("hours-short", duration)
                 + (cost == 0 ? "" : BiographyText($" · {Money(cost)} units", $" · {Money(cost)} ед."));
+            var showWindow = kind == PersonalActionKind.Housework && blocked==null && window!=null;
+            if (showWindow)
+            {
+                var last = window.Last==today ? BiographyText("Last slot today","Сегодня последний срок")
+                    : BiographyText("By ","До ")+OverviewDate(window.Last);
+                var outcome = window.ShortfallAfter>0
+                    ? BiographyText("still short ","всё ещё не хватит ") + Money(window.ShortfallAfter)
+                    : BiographyText("bill covered","на счёт хватит");
+                effect = last + " · " + effect + "\n" + OverviewDate(window.Due) + " · " + outcome;
+            }
             var note = CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
             {
                 _simulator.DoPersonalActivity(kind);
                 return CareerUi("activity-recorded", label);
             }, blocked is null ? effect + "\n" + balance : null);
+            if (showWindow)
+            {
+                note.Name = "home-window";
+                note.FocusMode = Control.FocusModeEnum.All;
+                note.AccessibilityName = label + " · " + note.Text;
+                note.SetMeta("saving",(long)(window.Saving*100m));
+                note.SetMeta("gap",(long)(window.ShortfallAfter*100m));
+                if (window.Last == today) note.AddThemeColorOverride("font_color",Burgundy);
+            }
             if (kind == PersonalActionKind.FamilySundays && plan != null) note.Name = "career-family-sundays";
         }
 

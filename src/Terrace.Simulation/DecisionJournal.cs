@@ -19,6 +19,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public PersonalTripOffer? Crossing { get; init; }
     public FixtureId? Connection { get; init; }
     public AwayStayOffer? Stay { get; init; }
+    public HouseholdSlot? Home { get; init; }
     public decimal ThroughFare { get; init; }
     public decimal Recoverable { get; init; }
     public PersonalRefund.Change? Admission { get; init; }
@@ -103,13 +104,7 @@ public sealed partial class CampaignSimulator
                     {Court=sport};
         }
 
-        // Payroll is settled before essentials. Only a net shortfall interrupts, on
-        // the last available day to do housework. Never stop for an ordinary payday.
-        if ((end > today || today.DayOfWeek == DayOfWeek.Sunday) && today.DayNumber < DateOnly.MaxValue.DayNumber - 7 &&
-            PreviewHousehold() is { } bill)
-            yield return bill.Shortfall > 0
-                ? new(DecisionTopic.HomeBudget, DecisionPriority.Deadline, bill.Due.AddDays(-1), bill.Due, Amount: bill.Shortfall)
-                : new(DecisionTopic.HomeBudget, DecisionPriority.Commitment, bill.Due, bill.Due, Amount: bill.Cost);
+        if (HomeDecision(career,today,end) is { } home) yield return home;
 
         foreach (var application in career.Commitments.AsEnumerable().Reverse()
                      .TakeWhile(c => today.DayNumber - c.On.DayNumber <= CareerReviewDeadline)
