@@ -904,7 +904,7 @@ public partial class MainScene
         dayHealth.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         dayHealth.HorizontalAlignment = HorizontalAlignment.Right;
         HourStrip(page, booked, free);
-        PersonalWeekFold(page,career);
+        int weekPosition=page.GetChildCount();
         var festival=PersonalFestivalCalls(page,career);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);
@@ -918,7 +918,15 @@ public partial class MainScene
             RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
                 ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
 
-        if (!festival && free > 0) TodayOption(page,career,free);
+        var daily = !festival && free > 0 ? _simulator.PersonalDayAlternative() : null;
+        VBoxContainer suggestion=null;
+        if (daily!=null)
+        {
+            suggestion=new VBoxContainer { Name="personal-day-suggestion" };
+            page.AddChild(suggestion);
+            TodayOption(suggestion,career,free,daily);
+        }
+        PersonalWeekFold(page,career,weekPosition,suggestion,daily?.Visit);
         foreach (var entry in entries)
             RecordLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text, Ink, gutter: 56);
 
@@ -2994,6 +3002,7 @@ public partial class MainScene
             GuestInvitation.Familiar => "Пока рано. Встретьтесь ещё раз на выезде.",
             GuestInvitation.Previous => "Этот выезд вы уже обсудили.",
             GuestInvitation.Notes => "Добавьте в альбом запись об этом матче, чтобы обсудить её вместе.",
+            "Review today's routine again." => "Проверьте план на сегодня ещё раз.",
             "You have already done this today." => "Сегодня это занятие уже было.",
             "The reading room delegation is away." => "Делегация читальни в поездке.",
             "They're working an extra shift today." => "Сегодня у собеседника дополнительная смена.",

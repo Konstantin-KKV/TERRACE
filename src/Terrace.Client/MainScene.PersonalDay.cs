@@ -9,9 +9,12 @@ public partial class MainScene
         ? $"{count} / {threshold}"
         : BiographyText($"{count} total · needed {threshold}",$"всего {count} · порог {threshold}");
 
-    private void TodayOption(VBoxContainer page,PersonalCareer career,int free)
+    private string DayForecast(int free,decimal remaining) =>
+        BiographyText($"Afterwards · {free} h free today · personal funds {Money(remaining)}",
+            $"После занятия · свободно {free} ч · на личном счёте {Money(remaining)}");
+
+    private void TodayOption(VBoxContainer page,PersonalCareer career,int free,PersonalDayOption option)
     {
-        if (_simulator.PersonalDayAlternative() is not { } option) return;
         var visit = option.Visit;
         var balance = _world.PersonalBalance(career.CharacterId);
         string title;
@@ -35,9 +38,7 @@ public partial class MainScene
             ReviewWeekVisit(visit);
         });
         link.ThemeTypeVariation = TerraceDesign.PaperLink;
-        var after = Money(balance-option.Cost);
-        var forecast = BiographyText($"Afterwards · {free-option.Hours} h free today · personal funds {after}",
-            $"После занятия · свободно {free-option.Hours} ч · на личном счёте {after}");
+        var forecast = DayForecast(free-option.Hours,balance-option.Cost);
         OverviewLabel(page,forecast,17,MutedInk).Name="day-option-forecast";
         link.TooltipText = link.AccessibilityDescription = (visit == null ? "" : FiledPlace(visit.Place)+" · ") +
             forecast + BiographyText(". Review only. Nothing reserved.",". Сначала откроются условия. Время и деньги не списаны.");

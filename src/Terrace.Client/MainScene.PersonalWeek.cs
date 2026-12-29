@@ -19,7 +19,8 @@ public partial class MainScene
         if (visit.Day == _world.CurrentDate) FocusCareer("city-attend");
     }
 
-    private void PersonalWeekFold(VBoxContainer page,PersonalCareer career)
+    private void PersonalWeekFold(VBoxContainer page,PersonalCareer career,int position,
+        Control suggestion,CitySession todayVisit)
     {
         if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber-7) return;
         string T(string en,string ru) => BiographyText(en,ru);
@@ -35,6 +36,9 @@ public partial class MainScene
             Folded=!_weekSelection.HasValue, SizeFlagsHorizontal=SizeFlags.ExpandFill,
             FocusMode=Control.FocusModeEnum.All, AccessibilityName=title };
         page.AddChild(fold);
+        page.MoveChild(fold,position);
+        bool repeatsToday=false;
+        DateOnly? weekDate=null;
         var body = new VBoxContainer { Name="personal-week-book" };
         fold.AddChild(body);
 
@@ -56,9 +60,13 @@ public partial class MainScene
             body.AddChild(selection);
             void Show(PersonalDatePlan choice)
             {
-                _weekSelection = choice.Day;
+                _weekSelection = weekDate = choice.Day;
                 ClearChildren(selection);
                 WeekDetails(selection,career,choice,week);
+                repeatsToday=todayVisit!=null && choice.Local is { } local && todayVisit.Day==local.Day &&
+                    todayVisit.Group==local.Group && todayVisit.Activity==local.Activity &&
+                    todayVisit.Host==local.Host && todayVisit.Cost==local.Cost;
+                if (suggestion!=null) suggestion.Visible=!repeatsToday;
             }
             foreach (var choice in week.Dates)
             {
@@ -98,7 +106,13 @@ public partial class MainScene
         fold.FoldingChanged += closed =>
         {
             if (closed) _weekSelection = null;
-            else Prepare();
+            else
+            {
+                Prepare();
+                if (body.GetChildCount()>0 && _weekSelection==null)
+                    _weekSelection=weekDate;
+            }
+            if (suggestion!=null) suggestion.Visible=closed || !repeatsToday;
         };
         Prepare();
     }
@@ -145,11 +159,17 @@ public partial class MainScene
         if (slot.Local is { } visit)
         {
             var price = Money(visit.Cost)+T(" units"," ед.");
-            var invitation = ActivityTitle(visit.Activity)+" · "+CharacterName(visit.Host.Value)+" · "+H(CityVisit.Hours)+" · "+price;
+            var title = OralLeaf.Thursday(visit.Activity,visit.Day)
+                ? T("Two calls for a pass","Как попросить пас") : ActivityTitle(visit.Activity);
+            var invitation = title+" · "+CharacterName(visit.Host.Value)+" · "+H(CityVisit.Hours)+" · "+price;
             var link = SeasonLink(body,invitation,"week-review-visit",()=>ReviewWeekVisit(visit));
             link.TooltipText = link.AccessibilityDescription = T("Review only. Availability checked on arrival.",
                 "Посмотреть условия. Доступность проверяется в день встречи.");
+            if (day==today)
+                OverviewLabel(body,DayForecast(slot.HoursLeft-CityVisit.Hours,
+                    _world.PersonalBalance(career.CharacterId)-visit.Cost),17,MutedInk).Name="week-visit-forecast";
         }
+        if (day==today) WeekRoutine(body);
         if (day>today)
         {
             var stop = week.Dates.TakeWhile(d=>d.Day<day).SelectMany(d=>d.Decisions)

@@ -476,26 +476,14 @@ public sealed partial class CampaignSimulator
         if (PersonalActivityUnavailableReason(kind) is { } reason) throw new InvalidOperationException(reason);
         var (hours, cost) = ActivityTerms(kind);
         Guid? payment = cost == 0 ? null : PersonalPayment(career.CharacterId, -cost, ActivityLabel(kind));
-        switch (kind)
+        (career.Health,career.FamilySupport) = ActivityEffects(kind,career.Health,career.FamilySupport);
+        if (kind == PersonalActionKind.Housework)
+            career.FirstHouseholdBill ??= PersonalCareer.NextPayDay(_world.CurrentDate);
+        if (kind == PersonalActionKind.Study)
         {
-            case PersonalActionKind.Rest:
-                career.Health = Math.Min(100, career.Health + 18);
-                break;
-            case PersonalActionKind.Family:
-                career.FamilySupport = Math.Min(100, career.FamilySupport + PersonalCareer.VisitSupport);
-                break;
-            case PersonalActionKind.Housework:
-                career.FirstHouseholdBill ??= PersonalCareer.NextPayDay(_world.CurrentDate);
-                career.FamilySupport = Math.Min(100, career.FamilySupport + 5);
-                break;
-            case PersonalActionKind.Study:
-                career.EducationSessions++;
-                if (career.EducationSessions == PersonalCareer.EducationTarget)
-                    GetCharacter(career.CharacterId).Skills.Add(CharacterSkill.Logistics);
-                break;
-            case PersonalActionKind.Volunteer:
-                career.Health = Math.Max(0, career.Health - WorkshopShiftHealth());
-                break;
+            career.EducationSessions++;
+            if (career.EducationSessions == PersonalCareer.EducationTarget)
+                GetCharacter(career.CharacterId).Skills.Add(CharacterSkill.Logistics);
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
         if (press is { } source) references=[career.CharacterId.Value,source.Value];

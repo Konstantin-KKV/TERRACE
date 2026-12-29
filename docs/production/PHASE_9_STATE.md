@@ -141,3 +141,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Personal goals after 4f50e687
 
 [Ticket goals](../qa/PHASE_9_TICKET_GOALS.md) connects private practice and the live career to optional plans. Corrected matching of two subjects entered together and album navigation. 436 simulation, 39 persistence and eight final Godot runs passed. Continue D01 with a voluntary repeat of prior individual work and an explicit time and cost review.
+
+## Weekly routine after d3657e2f
+
+[Repeat a weekday](../qa/PHASE_9_ROUTINE.md) closes D01.03 for ordinary personal activities in this scenario. 436 simulation, 25 targeted persistence tests and 12 final Godot runs passed. The clean backup of d3657e2f is under full regression. The next social scenario covers an earned return to the same host, refusal and a missed opportunity.
