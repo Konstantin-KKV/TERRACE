@@ -162,7 +162,8 @@ public partial class MainScene
             shown=true;
             var key=trip.FixtureId.Value.ToString("N");
             Rule(page,Burgundy,1);
-            var heading=FestivalTitle(form.Kind)+"   /   "+MatchDate(form.Match);
+            var heading=(trip.Festival?.Recollection!=null ? T("Joint account","Совместный рассказ") : FestivalTitle(form.Kind))+
+                "   /   "+MatchDate(form.Match);
             var game=_world.Fixtures.Single(f=>f.Id==trip.FixtureId);
             if (trip.Outcome==null && _simulator.UpcomingPersonalFixtures().Any(g=>g.Id==game.Id))
                 RoomLink(page,heading+" · "+FixtureLabel(game),()=>
@@ -187,6 +188,7 @@ public partial class MainScene
             status.Name="festival-role-"+key;
             status.SetMeta("role",form.State.ToString());
             if (form.State is not (FestivalRole.Invited or FestivalRole.Applied)) continue;
+            if (trip.Festival?.Recollection!=null) OverviewLabel(page,RecollectionTerms(),16,Ink);
             if (form.Block is { } reason)
                 OverviewLabel(page,reason switch
                 {

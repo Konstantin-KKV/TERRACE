@@ -767,7 +767,7 @@ public partial class MainScene
             $"{FestivalPress.Coverage(cut)}/{FestivalPress.Target(programme)}",16,Ink);
     }
 
-    private void FestivalLineage(Container page,EventId record)
+    private void FestivalLineage(Container page,EventId record,EventId? shown)
     {
         if (!FestivalEdition.Register(_world).TryGetValue(record,out var edition) || edition.Previous==null) return;
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -796,9 +796,76 @@ public partial class MainScene
             link.Name=name;
             link.SetMeta("source",id.Value.ToString());
         }
-        Link(edition.Previous.Value,T("Previous edition","Предыдущая встреча"),"festival-previous");
-        if (edition.LastPlayed is { } held && held!=edition.Previous)
+        if (edition.Previous!=shown)
+            Link(edition.Previous.Value,T("Previous edition","Предыдущая встреча"),"festival-previous");
+        if (edition.LastPlayed is { } held && held!=edition.Previous && held!=shown)
             Link(held,T("Last completed meeting","Последняя состоявшаяся встреча"),"festival-last-played");
+    }
+
+    private void RecollectionRoster(FixtureId fixture,decimal? fee=null)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_simulator.ReturningDelegates(fixture) is not { } list) return;
+        Rule(_exchangeSources,Burgundy,1);
+        var note=list.Count==0 ? T("No returning speaker in our projected party.",
+            "В нашей заявке пока нет участников прошлой встречи.")
+            : T("Our former speakers on the travel forecast · ","В нашей заявке из прошлых рассказчиков · ")+
+                string.Join(", ",list.Select(id=>CharacterName(id)));
+        var names=OverviewLabel(_exchangeSources,note,17,Ink);
+        names.Name="reunion-party";
+        names.SetMeta("size",list.Count);
+        if (fee is not { } due) return;
+        var cash=GetSelectedOrganization().Cash;
+        var remaining=cash-due;
+        var terms=T("Treasury · ","В кассе · ")+Money(cash)+(remaining>=0
+            ? T("   /   After room hire · ","   /   После аренды · ")+Money(remaining)
+            : T("   /   Short by · ","   /   Не хватает · ")+Money(-remaining));
+        var balance=OverviewLabel(_exchangeSources,terms,17,remaining<0 ? Burgundy : Ink);
+        balance.Name="reunion-cost";
+        balance.SetMeta("affordable",remaining>=0);
+    }
+
+    private void RecollectionOffer(InternationalProgram programme,InternationalProgram earlier)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var source=earlier.Festival!.Result!.Record;
+        var day=MatchDate(earlier.Outcome!.On);
+        var fee=SupporterFestival.Price(FestivalKind.StoryTable,false);
+        RecollectionRoster(programme.FixtureId,fee);
+        RoomLink(_festivalSheet,T("Last meeting   /   ","Прошлая встреча   /   ")+day,
+            ()=>OpenArchiveRecord(source)).Name="reunion-source";
+        var caption=T("Joint account","Совместный рассказ");
+        var book=RoomLink(_festivalSheet,caption+"   /   "+T("Pay ","Оплатить ")+Money(fee),()=>RunCultureAction(()=>
+        {
+            _simulator.InviteRecollection(programme.FixtureId,source);
+            _exchangeFixture=programme.FixtureId;
+            return caption+"   /   −"+Money(fee);
+        }));
+        book.Name="reunion-book";
+        SetAvailability(book,_world.Organizations[programme.OrganizerId].Cash<fee
+            ? T("Group funds are short.","Не хватает денег группы.") : null);
+        OverviewLabel(_festivalSheet,RecollectionTerms(),16,Ink);
+    }
+
+    private string RecollectionTerms()=>BiographyText(
+        "Two speakers per side instead of three. Both sides add a story if the invitation is accepted and a speaker from each returns.",
+        "По два места вместо трёх. Каждая группа добавит по истории, если вторая сторона согласится и от обеих выступят участники прошлой встречи.");
+
+    private void RecollectionReceipt(SupporterFestival meeting,EventId source)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var first=_world.InternationalPrograms.Single(p=>p.Festival?.Result?.Record==source);
+        var date=MatchDate(first.Outcome!.On);
+        var link=RoomLink(_festivalSheet,T("Joint account   /   ","Совместный рассказ   /   ")+date,
+            ()=>OpenArchiveRecord(source));
+        link.Name="reunion-source";
+        link.SetMeta("source",source.Value.ToString());
+        string line=meeting.Result is not { } result
+            ? meeting.Reply is {Accepted:false} ? T("The shared story was declined.","От общего рассказа отказались.") : RecollectionTerms()
+            : result.Sources.Contains(source)
+                ? T("Both groups told their side of the earlier meeting.","Обе группы рассказали о прошлой встрече.")
+                : T("No joint account was recorded.","Совместный рассказ не записали.");
+        OverviewLabel(_festivalSheet,line,16,Ink).Name="reunion-status";
     }
 
     private void ExchangeFestival(InternationalProgram programme, Fixture fixture, OrganizationId selected)
@@ -824,6 +891,8 @@ public partial class MainScene
                 "Прошлые выезды добавляют истории. Совместный выезд даёт паре бонусное попадание."),16,Ink);
             if (prior!=null)
                 RoomLink(sheet,T("Previous meeting · save 6","Прошлая встреча · скидка 6"),()=>OpenArchiveRecord(prior.Value)).Name="festival-return";
+            if (prior==null && SupporterFestival.LastBeforeBreak(_world,programme,_world.CurrentDate) is { } past)
+                RecollectionOffer(programme,past);
             foreach (var kind in Enum.GetValues<FestivalKind>())
             {
                 var fee=SupporterFestival.Price(kind,prior!=null);
@@ -846,6 +915,11 @@ public partial class MainScene
 
         Rule(sheet,Burgundy,1);
         BoldLabel(sheet,Title(meeting.Kind)+"   /   "+MatchDate(fixture.Date),19,Burgundy);
+        if (meeting.Recollection is { } source)
+        {
+            RecollectionReceipt(meeting,source);
+            if (meeting.Result==null) RecollectionRoster(programme.FixtureId);
+        }
         if (meeting.Result is { } result)
         {
             var outcome=result.State switch
@@ -875,17 +949,19 @@ public partial class MainScene
             }
             var attendees=sponsor ? result.Hosts : result.Guests;
             if (attendees.Length>0)
-                OverviewLabel(sheet,T("Our side · ","От нас · ")+string.Join(", ",attendees.Select(id=>CharacterName(id))),16,Ink);
+                OverviewLabel(sheet,(held && meeting.Kind==FestivalKind.StoryTable ? T("Speakers · ","Рассказчики · ")
+                    : T("Our side · ","От нас · "))+string.Join(", ",attendees.Select(id=>CharacterName(id))),16,Ink);
             if (held)
             {
                 OverviewLabel(sheet,T("A return visit within 550 days costs 6 less.","Следующая встреча в течение 550 дней обойдётся на 6 дешевле."),16,Ink);
-                if (meeting.Kind==FestivalKind.StoryTable && result.Sources.Length>0)
-                    OverviewLabel(sheet,T($"Past trips remembered · {result.Sources.Length}",$"Вспомнили поездки · {result.Sources.Length}"),16,Ink);
+                var trips=result.Sources.Count(id=>id!=meeting.Recollection);
+                if (meeting.Kind==FestivalKind.StoryTable && trips>0)
+                    OverviewLabel(sheet,T($"Past trips remembered · {trips}",$"Вспомнили поездки · {trips}"),16,Ink);
             }
             if (held && result.Sources.Length!=0 && meeting.Kind==FestivalKind.TargetCup)
                 OverviewLabel(sheet,T("Shared away trips earned an extra hit.","Совместный выезд принёс дополнительное попадание."),16,Ink);
             RoomLink(sheet,T("Festival record","Запись о встрече"),()=>OpenArchiveRecord(result.Record)).Name="festival-record";
-            FestivalLineage(sheet,result.Record);
+            FestivalLineage(sheet,result.Record,meeting.Recollection);
             return;
         }
         var state=meeting.Reply is { } reply
@@ -909,7 +985,9 @@ public partial class MainScene
         foreach (bool yes in new[]{true,false})
         {
             if (yes && other==null) continue;
-            var caption=yes ? T("Accept invitation","Подтвердить участие") : T("Decline invitation","Отказаться от встречи");
+            var caption=!yes ? T("Decline invitation","Отказаться от встречи")
+                : meeting.Recollection!=null ? T("Agree to tell our side","Согласиться на общий рассказ")
+                : T("Accept invitation","Подтвердить участие");
             RoomLink(sheet,caption,()=>RunCultureAction(()=>
             {
                 _simulator.AnswerFestival(fixture.Id,yes,yes && replyCut!=null ? (ArtMotif)replyCut.Selected : null);

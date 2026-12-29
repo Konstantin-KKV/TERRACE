@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-45 Planned · 140 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+44 Planned · 141 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -140,9 +140,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E20.03 | Arrival and memories | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN_STAMP.md) · Linked two personal returns to the same ground, separate charges and optional one-hour note from the arrival replay or fare. Ten native runs. See also VEHICLES. Group itinerary, activity and onward visit presentation remain broader. |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
 | P9-E21.02 | Changing ties | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Two groups gain asymmetric trust only on actual agreement. Same-club dissent, longer rivalries and individual counter-positions require more coverage. |
-| P9-E21.03 | Exchange lifecycle | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared evidence and renewal linked to real documents on both sides. Remaining exchange forms, rights and failed participation still open. |
+| P9-E21.03 | Exchange lifecycle | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RECOLLECTION.md) · A joint story needs booked sides, a reply and actual returning speakers. Prior RENEWAL exhibition documents retained. Other exchange forms and rights remain. |
 | P9-E21.04 | Mediation | D10 E20 | Verified-Scenario | [Proof](../qa/PHASE_9_REVIEW_DAY.md) · Disputed public credit, voluntary mediation or withdrawal. A paid clash can move a joint review once. Kept, missed and withdrawn cases retain separate histories and trust. |
-| P9-E21.05 | Travel and exchange cases | D10 E20 | Planned | evidence/P9-E21.05/ |
+| P9-E21.05 | Travel and exchange cases | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RECOLLECTION.md) · Northport, 2026 to 2029. 12 RU/EN native paths cover both sides, refusal, 11.99 vs 12 and first source. Three seasons and no-travel controls. Reconcile other travel and tournament cases. |
 | P9-F01.01 | Readiness census | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · P8 002–028 and regional partials mapped. 401 groups, 388 clubs, 16 standalone campaigns, 32 restored five-year paths. Native season-end, wider roles, art, review and other formats remain. |
 | P9-F01.02 | Pilot priorities | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_READINESS.md) · Local discovery for 40 group interviews and 15 editorial registers. Retain the 346 gaps. Two linked starts followed through a paid cultural event and reload. Regional gameplay breadth remains. |
 | P9-F01.03 | Independent identities | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_COUNTRY_LABELS.md) · The holder controls each label and disclosure. Compare successive private records by country, explicit wording and date with no inference across pauses. Wider migration, affiliations and changing boundaries remain. |

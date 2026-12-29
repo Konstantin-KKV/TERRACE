@@ -30,6 +30,8 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
     public ArtMotif GuestCut(InternationalProgram programme)=>Reply?.Cut ?? FestivalPress.HouseCut(programme);
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public FestivalPledge? Pledge { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? Recollection { get; init; }
     public FestivalReply? Reply { get; init; }
     public FestivalResult? Result { get; init; }
 
@@ -48,13 +50,28 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
                 (p.PartnerId==date.OrganizerId && p.OrganizerId==date.PartnerId)))
             .OrderByDescending(p=>p.Outcome!.On).ThenBy(p=>p.Id.Value).FirstOrDefault()?.Festival?.Result?.Record;
 
+    // An edition can be resumed long after the return tariff expires.
+    // Always use the most recent shared meeting of any kind. Skipping a
+    // newer edition to replay an old cup would manufacture a long silence.
+    public static InternationalProgram? LastBeforeBreak(WorldState world, InternationalProgram date, DateOnly on)
+    {
+        if (date.PartnerId==null || on.Year<3) return null;
+        var last=world.InternationalPrograms.Where(p=>p.Id!=date.Id && p.Outcome is { } stop && stop.On<on &&
+            p.Festival?.Result is { State:FestivalState.Held } &&
+            (p.OrganizerId==date.OrganizerId && p.PartnerId==date.PartnerId ||
+             p.OrganizerId==date.PartnerId && p.PartnerId==date.OrganizerId))
+            .OrderByDescending(p=>p.Outcome!.On).ThenBy(p=>p.Id.Value).FirstOrDefault();
+        return last!=null && last.Outcome!.On<=on.AddYears(-2) ? last : null;
+    }
+
     public FinancialTransaction Payment(InternationalProgram p) =>
         new(Debit,Booked,-Fee,p.OrganizerId.Value.ToString(),"Ground room",Category);
 
     public HistoricalEvent Notice(InternationalProgram p) =>
         new(Invitation,Booked,Reserved,FormattableString.Invariant($"{Kind} · {Fee:0.00}") + (Cut is { } motif ? $" · {motif}" : ""),
             [p.Id.Value,p.FixtureId.Value,p.OrganizerId.Value,p.PartnerId!.Value.Value,Debit,p.AgreementHistoryId.Value,
-                .. ReturnVisit is { } visit ? new[]{visit.Value} : Array.Empty<Guid>()]);
+                .. ReturnVisit is { } visit ? new[]{visit.Value} : Array.Empty<Guid>(),
+                .. Recollection is { } earlier ? new[]{earlier.Value} : Array.Empty<Guid>()]);
 
     public HistoricalEvent Answer(InternationalProgram p, FestivalReply reply) =>
         new(reply.Record,reply.On,Answered,reply.Accepted ? "Accepted" + (reply.Cut is { } motif ? $" · {motif}" : "") : "Declined",
@@ -90,11 +107,21 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
                 FestivalPress.Score(program,GuestCut(program),second.Practice.Length,different),
                 [..first.Practice,..second.Practice]);
         }
-        int places=Kind==FestivalKind.TargetCup ? 2 : 3;
-        CharacterId[] Team(MatchdayPlan? plan) => Adults(plan).OrderByDescending(id=>Pledge?.Actor==id)
-            .ThenBy(id=>id.Value).Take(places).ToArray();
-        var a=Team(local);
-        var b=Team(visiting).Except(a).ToArray();
+        // A shared account takes the third speaking slot on each side.
+        // Old attendance can rank an actual passenger but never supply one.
+        var reunion=Recollection!=null && Reply is { Accepted:true }
+            ? LastBeforeBreak(world,program,Booked) : null;
+        var past=reunion?.Festival?.Result;
+        CharacterId[] Witnesses(OrganizationId side) => past==null ? [] :
+            reunion!.OrganizerId==side ? past.Hosts : past.Guests;
+        int places=Kind==FestivalKind.TargetCup || Recollection!=null ? 2 : 3;
+        CharacterId[] Team(MatchdayPlan? plan, CharacterId[] prior) =>
+            Adults(plan).OrderByDescending(id=>Pledge?.Actor==id)
+                .ThenByDescending(prior.Contains).ThenBy(id=>id.Value).Take(places).ToArray();
+        var ours=Witnesses(program.OrganizerId);
+        var theirs=Witnesses(program.PartnerId!.Value);
+        var a=Team(local,ours);
+        var b=Team(visiting,theirs).Except(a).ToArray();
         if (a.Length==0 || b.Length==0) return new(record,FestivalState.Empty,a,b,0,0,[]);
         if (Kind==FestivalKind.TargetCup && (a.Length<2 || b.Length<2))
             return new(record,FestivalState.ShortTeam,a,b,0,0,[]);
@@ -128,6 +155,12 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
         }
         var home=Contribution(a);
         var away=Contribution(b);
+        if (past!=null && past.Record==Recollection && a.Any(ours.Contains) && b.Any(theirs.Contains))
+        {
+            sources.Add(past.Record);
+            home++;
+            away++;
+        }
         return new(record,FestivalState.Held,a,b,home,away,sources.ToArray());
     }
 }

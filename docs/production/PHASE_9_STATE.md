@@ -538,3 +538,8 @@ P9-G01.04 continues the existing print and consent systems. [Printed name](../qa
 
 - [Opening calendar, reference ground or research plan](../qa/PHASE_9_REGION_BOOK.md). The shortlist and the world factory now use the same mapping. No save or jurisdiction change. Six native routes and four prior checks, 102 focused and 501 simulation checks.
 - Continue E21.05 with a real long gap between two supporter meetings. Keep the 550-day price rule and require evidence of both parties before attributing a joint memory. No change to public release boundaries.
+
+## Joint recollections after 4e258a33
+
+- [Two sides and a three-year gap](../qa/PHASE_9_RECOLLECTION.md) with one public reference, 12 paid once, smaller speaker parties and separately settled match plans. Format 323 only on opt-in. The original snapshots before and after the ordinary meeting are byte-identical across the change. Six rejected save edits. No simulated consent.
+- RU and EN at 125%, 12 passes through the native register. 501 simulation checks, 235 focused persistence checks. Next refresh the restored suite and private Mac checkpoint. Keep the hardware, independent review and rights boundaries.

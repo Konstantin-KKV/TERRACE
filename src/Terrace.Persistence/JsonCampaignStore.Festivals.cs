@@ -11,6 +11,8 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("The festival register requires its own compatible format.");
         if (entries.Any(p=>p.Festival!.Kind==FestivalKind.PrintDuel) ? version<PrintDuelVersion : version==PrintDuelVersion)
             throw new InvalidDataException("A print contest requires its own compatible format.");
+        if (entries.Any(p=>p.Festival!.Recollection!=null) ? version<FestivalRecollectionVersion : version==FestivalRecollectionVersion)
+            throw new InvalidDataException("A joint account needs the exchange recollection format.");
         var papers=world.History.Where(h=>h.Type is SupporterFestival.Reserved or SupporterFestival.Answered
             or SupporterFestival.Finished).Select(e=>e.Id).ToHashSet();
         var payments=world.Transactions.Where(t=>t.Category==SupporterFestival.Category).Select(t=>t.Id).ToHashSet();
@@ -34,6 +36,8 @@ public sealed partial class JsonCampaignStore
                 !FestivalPress.Valid(f.Kind==FestivalKind.PrintDuel && f.Reply is { Accepted:true },f.Reply?.Cut) ||
                 f.Booked>world.CurrentDate || day.DayNumber-f.Booked.DayNumber<2 || !PaidOn(p.OrganizerId,f.Booked) ||
                 f.ReturnVisit!=SupporterFestival.Prior(world,p,f.Booked) ||
+                f.Recollection is { } prior && (f.Kind!=FestivalKind.StoryTable || f.ReturnVisit!=null ||
+                    SupporterFestival.LastBeforeBreak(world,p,f.Booked)?.Festival?.Result?.Record!=prior) ||
                 f.Fee!=SupporterFestival.Price(f.Kind,f.ReturnVisit!=null) || !payments.Remove(f.Debit) ||
                 index.Transactions[f.Debit] is not [var transfer] || transfer!=f.Payment(p))
                 throw new InvalidDataException("Invalid festival venue, date, organiser or return tariff.");

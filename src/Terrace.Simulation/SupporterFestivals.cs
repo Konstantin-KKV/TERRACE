@@ -18,7 +18,33 @@ public sealed partial class CampaignSimulator
         _world.InternationalPrograms[position]=programme with { Festival=next };
     }
 
-    public SupporterFestival InviteFestival(FixtureId fixture, FestivalKind kind, ArtMotif? cut=null)
+    // Only the active party can review its own provisional travellers.
+    // Speaker intent stays private. A forecast gives no credit for attendance.
+    public IReadOnlyList<CharacterId>? ReturningDelegates(FixtureId fixture)
+    {
+        if (_world.SelectedOrganizationId is not { } side || !IsPlayerControlled(side)) return null;
+        var p=_world.InternationalPrograms.SingleOrDefault(x=>x.FixtureId==fixture);
+        if (p?.PartnerId is not { } other || p.Outcome!=null || side!=p.OrganizerId && side!=other ||
+            p.Festival==null && side!=p.OrganizerId || p.Festival is { Recollection:null } or { Reply.Accepted:false } ||
+            MatchdayPlanFor(side,fixture) is not { } booking) return null;
+        var earlier=SupporterFestival.LastBeforeBreak(_world,p,p.Festival?.Booked ?? _world.CurrentDate);
+        if (earlier?.Festival?.Result is not { } meeting) return null;
+        var people=side==earlier.OrganizerId ? meeting.Hosts : meeting.Guests;
+        var team=GetOrganization(side);
+        var match=GetFixture(fixture);
+        var limited=WithGuestLimit(booking)!;
+        var roster=AssignAwaySeats(team,match,limited,FixtureRoster(team,match),limited==booking,out _,out _);
+        int seats=Math.Min(SeatsFor(limited.Capacity,roster.Count),RotaFor(team,match,roster).Places);
+        return roster.Take(seats).Where(people.Contains).ToArray();
+    }
+
+    public SupporterFestival InviteFestival(FixtureId fixture, FestivalKind kind, ArtMotif? cut=null) =>
+        BookFestival(fixture,kind,cut,null);
+
+    public SupporterFestival InviteRecollection(FixtureId fixture,EventId previous) =>
+        BookFestival(fixture,FestivalKind.StoryTable,null,previous);
+
+    private SupporterFestival BookFestival(FixtureId fixture,FestivalKind kind,ArtMotif? cut,EventId? recollection)
     {
         var p=OpenExchange(fixture);
         var group=GetOrganization(p.OrganizerId);
@@ -27,11 +53,13 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("Book transport before inviting the other group.");
         if (!FestivalPress.Valid(kind==FestivalKind.PrintDuel,cut))
             throw new InvalidOperationException("Only a print duel takes a cut. Choose one before paying.");
+        if (recollection!=null && SupporterFestival.LastBeforeBreak(_world,p,_world.CurrentDate)?.Festival?.Result?.Record!=recollection)
+            throw new InvalidOperationException("The selected exchange is no longer the last meeting before a two-year break.");
         var past=SupporterFestival.Prior(_world,p,_world.CurrentDate);
         var price=SupporterFestival.Price(kind,past!=null);
         if (price>group.Cash) throw new InvalidOperationException("Not enough group funds.");
         var deal=new SupporterFestival(kind,_world.CurrentDate,price,_world.NextDeterministicGuid(),
-            new(_world.NextDeterministicGuid()),past) { Cut=cut };
+            new(_world.NextDeterministicGuid()),past) { Cut=cut, Recollection=recollection };
         _world.Organizations[group.Id]=group with { Cash=group.Cash-price };
         _world.Transactions.Add(deal.Payment(p));
         _world.History.Add(deal.Notice(p));
