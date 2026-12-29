@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from phase9_macos import inventory, pack_index, validate_pack, REQUIRED, DATA
+from phase9_macos import earlier_app, inventory, pack_index, validate_pack, REQUIRED, DATA
 
 
 def sha(value):
@@ -16,6 +16,11 @@ class PackTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+
+    def test_wrong_earlier_build_rejected_before_launch(self):
+        (self.root / "app.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "Wrong prior manifest"):
+            earlier_app(self.root)
 
     def test_only_unique_virtual_paths(self):
         record = "EXPORTED PACK " + sha(b"art") + " res://"

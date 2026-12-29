@@ -191,10 +191,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
 | P9-H01.03 | Reproducibility | AG | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · Fresh day identical over 6 exported runs and browsing control. Prior charter and 50-year controls, dual-sector graphics and no-kit checks linked. Limited to demonstrated input paths. |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
-| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac ad-hoc export verified at 468734f8. Both slices present. Windows and Apple Silicon runtime, listening and migration in packaged build remain. |
+| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac 867c9a6c restored, six launches and two prior-build handovers from 468734f8. Mature migration, Windows and Apple Silicon runtime, listening remain open. |
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_WRITERS.md) · I/O retry, conflict, weekly suspension and resume, privacy and bilingual warning contrast verified. Direct volume-full and protected-directory conditions and crash diagnostics pending. |
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
-| P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Actual manifests for 387 app files and 268 pack entries. Eight transformed assets, four licence texts and two converted scenes matched to 14 source records. Other platforms and legal signoff remain. |
+| P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · 867c9a6c checks 387 restored app files, 269 pack entries, 14 source mappings plus internal library. External platforms and rights remain. |
 | P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
 | P9-H03.01 | Test protocol | C02 | Planned | evidence/P9-H03.01/ |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
@@ -230,7 +230,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |
 | P9-S19 | Performance | E13 | Verified-Scenario | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Crowded and sparse sectors, presets, two-sector archive, 40 resize checks and 96 warm opens on one Intel Mac. p95 passed the reference criterion. p99 reached 31.436 ms in fallback. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_WRITERS.md) · Phase 8 v16, current slot, compressed predecessors, external collision and real I/O errors, protected weekly rotation and explicit reload. Optimistic protection only. |
-| P9-S21 | Export | H01 | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · 468734f8 Intel Mac only. 387 app files restored exactly, 268 in-pack entries, six routed launches, two languages, empty catalog and explicit fallback, restart and checksums. Other hardware open. |
+| P9-S21 | Export | H01 | Verified-Scenario | [Proof](../qa/PHASE_9_MAC.md) · Intel Mac 867c9a6c only. Six clean destination launches, 387 app files, 269 pack entries, 14 mappings and two independent prior-build resumes. Other hardware open. |
 | P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
 | P9-R002 | P8-002 Use stable immutable entity IDs. display names, localization and affiliation can change without altering references. | F01 | Planned | Regression required · V001 · f2bef78, 419a9d6 |
 | P9-R004 | P8-004 Initialize the 2026–27 era with date-aware data, including calendar-year competitions and appropriate season boundaries. | F01 | Planned | Regression required · V001 · f2bef78, 3ab41f8, 0c03afb |

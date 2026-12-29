@@ -66,7 +66,7 @@ def pack_index(log):
     return files
 
 
-def play(app, out, locale, with_art):
+def play(app, out, locale, with_art, prior=None):
     profile = uuid.uuid4().hex
     env = {key: value for key, value in os.environ.items() if not key.startswith("TERRACE_")}
     env.update(TERRACE_QA_WINDOW="1", TERRACE_CHECK_PROFILE=profile, TERRACE_QA_TRACE_ART="yes")
@@ -87,7 +87,8 @@ def play(app, out, locale, with_art):
     mode = ("art-" if with_art else "built-in-") + locale
     runs, pack = {}, None
     for stage in ("SAVE", "RELOAD"):
-        args = [str(app / BINARY), "--windowed", "--resolution", "1280x720", "--audio-driver", "Dummy",
+        executable = prior[0] if stage == "SAVE" and prior else app
+        args = [str(executable / BINARY), "--windowed", "--resolution", "1280x720", "--audio-driver", "Dummy",
                 "--max-fps", "75", "--quit-after", "1200", "--rendering-method", "gl_compatibility",
                 "--", "--language=" + locale, *flags]
         filename = mode + "-" + stage
@@ -118,7 +119,10 @@ def play(app, out, locale, with_art):
         with frame.open("xb") as file:
             file.write(path.read_bytes())
         current = pack_index(log)
-        require(pack is None or pack == current, "Pack changed after reload")
+        if prior and stage == "SAVE":
+            require(current == prior[1], "Unexpected writer pack")
+        elif prior is None:
+            require(pack is None or pack == current, "Pack changed after reload")
         pack = current
         runs[stage] = {"campaign": found[0], "frame": digest(frame), "inputs": inputs}
         print(filename, "PASS", found[0], flush=True)
@@ -183,6 +187,55 @@ def write_json(path, obj):
 def verify(app):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     subprocess.run(["lipo", str(app / BINARY), "-verify_arch", "x86_64", "arm64"], check=True)
+
+
+# This is the recorded inventory of the previous internal Mac build.
+# Only this app can create the isolated historical slot.
+HANDOVER_SOURCE = "468734f893fc627d8f2e1b2ddbb00c1ac6718b58"
+HANDOVER_FILES = {
+    "app.json": "5291496ec1a84eaa5f79c5e4c7094e9d6b655b7d1375dba38ae385ac13d957f4",
+    "pack.json": "6a50720ef2b29e135c3ebc46e30bbbc0ad380802b645ff38baab65fc161e9ae6",
+    "verified.json": "7a2955d4e1c837ae0545a8f0a6144e4d738360724190c7d2803d4eee7a4363da",
+}
+
+
+def earlier_app(folder):
+    for name, pin in HANDOVER_FILES.items():
+        path = folder / name
+        require(not path.is_symlink() and digest(path) == pin, "Wrong prior manifest " + name)
+    record = json.loads((folder / "verified.json").read_text())
+    require(record["revision"] == HANDOVER_SOURCE, "Wrong prior revision")
+    app = folder / "Clean install/TERRACE.app"
+    require(not app.parent.is_symlink() and inventory(app) == json.loads((folder / "app.json").read_text()),
+            "Earlier application changed")
+    verify(app)
+    return app, json.loads((folder / "pack.json").read_text())
+
+
+def handover(folder, current, out):
+    # The old executable starts a new world and saves. The new one continues.
+    # No player slot, pre-existing profile or arbitrary save path is accepted.
+    old, old_pack = earlier_app(folder)
+    source = json.loads((current / "verified.json").read_text())
+    require(source["revision"] != HANDOVER_SOURCE, "Need a different reader")
+    # The archived pair must also be reproducible after later campaign commits.
+    archived = (source["revision"] == "867c9a6c8c32770c37ee4ea1ffbbd8344064dd69" and
+                digest(current / "verified.json") == "7a15a3bf34fe8f04ca2904f6738a7889b084bbbe75c13ac24ae3faf471c936bb" and
+                digest(current / "app.json") == "e77b908e9a400c10825d95fa9d76a1ef1a68d9062c35d3e5f72a63ffd07db856" and
+                digest(current / "pack.json") == "71e50d9efee08b99426d48d4e8e565ee1570239b196788b1c13211b07283b21d")
+    require(archived or source["revision"] == subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "Use the current verified build")
+    app = current / "Clean install/TERRACE.app"
+    require(inventory(app) == json.loads((current / "app.json").read_text()), "Current application changed")
+    verify(app)
+    out.mkdir()
+    _, results, pack = play(app, out, "ru", False, prior=(old, old_pack))
+    require(pack == json.loads((current / "pack.json").read_text()), "Unexpected reader pack")
+    require(inventory(app) == json.loads((current / "app.json").read_text()), "Reader changed")
+    earlier_app(folder)
+    write_json(out / "handover.json", {"writer": HANDOVER_SOURCE, "reader": source["revision"],
+               "hardware": os.uname().machine, "runs": results, "day": "2026-07-02"})
+    print("INTERNAL MAC HANDOVER PASS", HANDOVER_SOURCE[:8], source["revision"][:8])
 
 
 def audit(build, out):

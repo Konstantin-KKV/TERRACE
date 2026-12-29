@@ -24,3 +24,25 @@ The wrapper verified the exact packaging inputs at 468734f893fc627d8f2e1b2ddbb00
 | verified.json | 7a2955d4e1c837ae0545a8f0a6144e4d738360724190c7d2803d4eee7a4363da |
 
 144,411,364 archive bytes. Independent shasum check passed. All 387 files survived extraction, all 268 virtual files were identical across launches. Fourteen source mappings passed. Native x86_64, six starts from the extracted directory, identical July 2 save SHA-256 7b27aabda225c55dea8f660915ab880776436f49645fc59ca3db081a8129f040. This also matches the fresh [route and no-browse control](PHASE_9_ROUTES.md). For different graphic settings see the [two-sector control](PHASE_9_PAIR_NATIVE.md). No runtime claims on other hardware.
+
+## Private export and two-build continuation · 867c9a6c
+
+After the registered mixer check and Godot UID correction, package_phase9.sh completed on an Intel Mac. All 387 application files survived ZIP extraction and ad-hoc verification. The two slices exist, only x86_64 ran. All 269 virtual files matched across launches, including one more compiled-script stub than the older pack (MainScene.ClubMaterials.cs). The 14 source mappings are unchanged. The restored app made three routed save and resume pairs, in RU without a kit, EN with an empty catalogue, and RU with the review library. All six launches produced the same 2 July digest as the earlier app. The test uses Dummy audio.
+
+| File | SHA-256 |
+|---|---|
+| TERRACE-Internal-mac-867c9a6c.zip | cece3eb705c8c387bb1a5ad2549e04d790031b1f28f2adacf002e131a7160246 |
+| app.json | e77b908e9a400c10825d95fa9d76a1ef1a68d9062c35d3e5f72a63ffd07db856 |
+| pack.json | 71e50d9efee08b99426d48d4e8e565ee1570239b196788b1c13211b07283b21d |
+| source-assets.json | 0549e9c81c90900a1801dcdef22c7a2a66a58b480790bc1da61bd4bd3d407233 |
+| verified.json | 7a15a3bf34fe8f04ca2904f6738a7889b084bbbe75c13ac24ae3faf471c936bb |
+
+144,646,372 bytes. Verified again with shasum -c. For an internal test extract the ZIP, keep TERRACE.app intact and run locally on the test Mac. No bundled private development library. No public installer, notarization, commercial clearance, listening, Windows or Apple Silicon runtime claim.
+
+A separate handover ran twice in independent QA profiles. The prior 468734f8 executable created and wrote the campaign with Enter, day and save. The 867c9a6c executable loaded that exact slot with Continue. Each pack matched its own inventory. Both profiles retained 7b27aabda225c55dea8f660915ab880776436f49645fc59ca3db081a8129f040. The prior manifest rejection and five other Mac QA tests passed. This checks a first-day continuation. A mature migrated campaign and a write on the newer executable are separate checks.
+
+Reproduce with verified evidence directories and a new output directory. Dollar variables below refer to local QA paths from the two builds.
+
+```sh
+PYTHONPATH=tools/qa python3 -B -c 'from phase9_macos import handover,Path;import sys;handover(*map(Path,sys.argv[1:]))' "$prior" "$new" "$out"
+```
