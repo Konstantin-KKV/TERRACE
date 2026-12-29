@@ -5,12 +5,29 @@ public static class SeasonOffice
 {
     public const string Appointed = "RotaAppointed", Withdrawn = "RotaWithdrawn";
     public const string Short = "RotaUncovered", Delivered = "RotaDelivered", Delayed = "RotaWaiting",
-        Failed = "RotaUnfilled", Refused = "RotaDeclined", FollowUp = "RotaFollowUp";
+        Failed = "RotaUnfilled", Refused = "RotaDeclined", FollowUp = "RotaFollowUp", OnShift = "RotaOnShift";
     public const string Joined = "RotaVolunteer", Veteran = "RotaElder", Retired = "RotaRetired",
         Leave = "RotaLeave", Returned = "RotaReturn", Resigned = "RotaResigned";
     public const string Dispute = "RotaGrievance", Repaired = "RotaRepaired";
     public const int ReviewDays = 35;
     public static int ContactLimit(Character person) => person.Skills.Contains(CharacterSkill.Logistics) ? 4 : 2;
+
+    // The travel desk uses spare capacity in the seven days ending at departure.
+    // Named prior commitments take precedence. One hour checks two names. The
+    // helper's first pair is already included in the committee's forecast.
+    public static int OtherWork(WorldState world, CharacterId person, DateOnly departure)
+    {
+        bool ThisWeek(DateOnly date) => departure.DayNumber - date.DayNumber is >= 0 and < 7;
+        var hours = world.ProgrammeHours(person).Count(ThisWeek);
+        foreach (var e in world.CommunityEvents)
+            if (e.Team is {} team && ThisWeek(e.EventDate))
+                foreach (var job in team.Jobs)
+                    if (job.Worker == person) hours += CrewJob.Terms(job.Task).Hours;
+        return hours;
+    }
+
+    public static int ExtraContacts(Character person, int assigned) =>
+        Math.Min(ContactLimit(person), Math.Max(0, CrewJob.Limit - assigned - 1) * 2);
 
     // One callback per supporter waiting on that named lead, across all live
     // shortfalls. A seat left empty through lack of demand creates no case.
@@ -39,7 +56,7 @@ public static class SeasonOffice
     }
 
     public static bool IsOrder(string type) => type is Appointed or Withdrawn;
-    public static bool IsOutcome(string type) => type is Delivered or Delayed or Failed or Refused or Short or FollowUp;
+    public static bool IsOutcome(string type) => type is Delivered or Delayed or Failed or Refused or Short or FollowUp or OnShift;
     public static bool IsReview(string type) => type is Joined or Veteran or Retired or Leave or Returned
         or Resigned or Dispute or Repaired;
 }

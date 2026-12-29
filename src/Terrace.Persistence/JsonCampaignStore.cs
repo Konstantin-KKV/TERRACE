@@ -342,7 +342,8 @@ public sealed partial class JsonCampaignStore
     internal const int SingleSundayVersion = 311;
     internal const int VolunteerEveningVersion = 312;
     internal const int ClubMaterialsVersion = 313;
-    public const int CurrentFormatVersion = ClubMaterialsVersion;
+    internal const int TravelShiftVersion = 314;
+    public const int CurrentFormatVersion = TravelShiftVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -359,6 +360,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(h => h.Type == SeasonOffice.OnShift)) return TravelShiftVersion;
         if (world.Choreographies.Any(c => c.ClubPayment != null)) return ClubMaterialsVersion;
         if (world.VolunteerEvenings.Count != 0) return VolunteerEveningVersion;
         if (world.Career?.Activities.Any(a=>a.Kind==PersonalActionKind.SingleSunday)==true) return SingleSundayVersion;
@@ -1352,6 +1354,7 @@ public sealed partial class JsonCampaignStore
         LoadStandSchools(snapshot, world);
         LoadProgrammeOrders(snapshot,world);
         ValidateOfficeHours(snapshot.FormatVersion, world);
+        ValidateTravelShifts(world, snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);

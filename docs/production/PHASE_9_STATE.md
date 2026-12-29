@@ -383,3 +383,7 @@ B05 now opens the real pilot through the same component lab. Paired 12-profile p
 ## Implementing the club agreement after 0518be6a
 
 The group's existing club motion now supports one voluntary reimbursement tied to an actual completed display. See [production choices, receipts and checks](../qa/PHASE_9_MATERIALS.md). No debit is rewritten and the 313 format is selected only on filing. Five new persistence cases and 11 native scenarios passed. The c19bd018 recovery is independently confirmed. Continue with the delegation workload and checking which competing commitments actually change a travel list.
+
+## Named work before a departure after 283f6c4a
+
+A named coordinator's volunteer hours now affect the live list. [Work, paired attendance and policy costs](../qa/PHASE_9_DELEGATION.md) includes two 50-year seeds, four policy comparisons, 78 paired shift decisions, a v314 private outcome and six bilingual native cases. All unaffected long campaigns reproduced. The native crew form still has a tall one-item index and an empty collection column when looking at a planned drive. Follow up with responsive programme layout and comparison of the existing event cases.

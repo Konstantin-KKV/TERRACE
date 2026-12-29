@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-92 Planned · 112 Implemented-Unverified · 40 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+90 Planned · 113 Implemented-Unverified · 41 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.02 | Agenda and ballot | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATERIALS.md) · Real negotiated concession to conditional reimbursement, initial tie and settlement paths, prospective invoice and private minutes. Compare chapter powers and regional decisions next. |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
 | P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LATER_VOLUNTEER.md) · Later admission now has a separate, voluntary dated route into an unrestricted party. Both replies and monthly funds checked. Earlier recruitment evidence in SENIORS. Chapter and reunification cases remain. |
-| P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
+| P9-D10.05 | Finite workload | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_DELEGATION.md) · Scoped to paid trip coordination, prior calls and concurrent community work. Two seeds, 40 matched horizon states, 78 paired shift forks, reload and bilingual handover. |
 | P9-D10.06 | Commemoration | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · First stamped party match, last joint game, grounds, scores, contact and private chronology. Historical premises, custody and conflicting testimony still need separate coverage. |
 | P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
 | P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
@@ -165,8 +165,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F03.04 | Paired starts | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Four matched starts show the actual transport, layout, club identifiers and dated fare. Three share an archetype. Location-specific artwork remains open. |
 | P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
 | P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · 30 matched personal paths across five starts, from 0 to 39 underpaid weeks, 19 overnight orders. Geographic reach and cost of access differ. Wider economic review open. |
-| P9-F10.03 | Policy comparison | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RECOVERY_WEEK.md) · REGIONAL_BUDGET plus three paired full-time policies at one weekly cadence. Reordering same-day actions independently controls for scheduling effects. More seeds and organizational policies required. |
-| P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
+| P9-F10.03 | Policy comparison | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_DELEGATION.md) · Four management policies over two seeds compared in addition to the prior personal controls. Other strategies remain. |
+| P9-F10.04 | Workload and growth | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_DELEGATION.md) · Real duty hours, restricted records and handover controls affect seats without duplicate spending. Mixed long-run commitments and broader passive-income review still needed. |
 | P9-F10.05 | Forecast and settlement | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_LAST_DAY.md) · OVERNIGHT covers paid terms and returns. Two dated forecasts reconcile to the exact shortfall, with a separate monthly cost avoided or paid. Wider commitments and rollover open. |
 | P9-F11.01 | Run matrix | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_OFFICE.md) · 20 pilot runs and 160 regional endpoints with role pairs and two seeds. Extend beyond ten regional years and vary policy. |
 | P9-F11.02 | Action droughts | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily gaps and ticket reasons for actual calendar days in two travel paths. Need other profiles and cause attribution. |

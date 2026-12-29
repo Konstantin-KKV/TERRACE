@@ -13,6 +13,7 @@ public partial class MainScene
         SeasonOffice.Delivered => BiographyText("Passenger list confirmed", "Список поездки подтверждён"),
         SeasonOffice.Short => BiographyText("Unconfirmed places", "Неподтверждённые места"),
         SeasonOffice.FollowUp => BiographyText("Previous trip follow-up", "После прошлого выезда"),
+        SeasonOffice.OnShift => BiographyText("Other duties this week", "Занят на этой неделе"),
         SeasonOffice.Delayed => BiographyText("Missed deadline", "Пропущен срок"),
         SeasonOffice.Refused => BiographyText("Delegate withdrew", "Отказ координатора"),
         SeasonOffice.Failed => BiographyText("Vacant duty", "Выезд без ответственного"),
@@ -38,6 +39,7 @@ public partial class MainScene
             SeasonOffice.Withdrawn => "Список поездки снова ведёт совет.",
             SeasonOffice.Delivered => "Координатор подтвердил список поездки.",
             SeasonOffice.Failed => "Нужна замена. Нет руководителя или координатор не едет.",
+            SeasonOffice.OnShift => "На этой неделе координатор уже занят другими поручениями. Выездной список взял совет.",
             SeasonOffice.FollowUp => "Связывается с теми, кому не подтвердили оплаченные места. Новый список взял совет.",
             SeasonOffice.Delayed => "Позднее назначение или другое поручение в день выезда. Список остался у совета.",
             SeasonOffice.Refused => "После разногласий с руководством координатор отказывается от поручения.",
@@ -99,7 +101,9 @@ public partial class MainScene
         var nextAway = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.AwayClubId == group.ClubId);
         var calls = nextAway == null ? null : SeasonOffice.PendingContacts(_world.History, group.Id, nextAway.Date);
         int Pending(CharacterId id) => calls?.GetValueOrDefault(id.Value) ?? 0;
-        var candidates = available.Where(id => id != delegateId).OrderBy(Pending).ToArray();
+        int Hours(CharacterId id) => nextAway == null ? 0 : SeasonOffice.OtherWork(_world,id,nextAway.Date);
+        int Extra(CharacterId id) => SeasonOffice.ExtraContacts(_world.Characters[id],Hours(id));
+        var candidates = available.Where(id => id != delegateId).OrderBy(id => Pending(id) >= Extra(id)).ThenBy(Pending).ToArray();
         if (candidates.Length > 0)
         {
             var choice = new OptionButton { Name = "office-candidates", CustomMinimumSize = new Vector2(280, 38) };
@@ -112,7 +116,9 @@ public partial class MainScene
                     ? BiographyText("On calls · ", "На связи · ") : BiographyText("Candidate · ", "Кандидат · ");
                 var detail = pending > 0 ? BiographyText($" · {pending} calls", $" · звонки {pending}")
                     : trained ? BiographyText(" · Logistics", " · Логистика") : "";
+                if (Hours(id) > 0) detail += BiographyText($" · {Hours(id)} h booked", $" · занято {Hours(id)} ч");
                 choice.AddItem(role + CharacterName(id) + detail);
+                choice.SetItemMetadata(choice.ItemCount-1,id.Value.ToString("N"));
             }
             choice.Select(0);
             AddButton(line, BiographyText("Assign list", "Поручить список"),
@@ -165,7 +171,22 @@ public partial class MainScene
                     "Свободный помощник, ездивший с координатором за последний год, берёт ещё пару мест. Лимит — одна пара, у логиста до трёх. Остальные места по очереди.");
             }
             else if (work.Result != "") prompt = OfficeKind(work.Result) + " · " + prompt;
-            if (work.Result is (SeasonOffice.Delivered or SeasonOffice.FollowUp)
+            if (delegateId is {} coordinator && Hours(coordinator) is > 0 and var occupied)
+            {
+                var names = Math.Max(0, Extra(coordinator) - Pending(coordinator));
+                var text = BiographyText(
+                    $"{CharacterName(coordinator)} · {occupied} of {CrewJob.Limit} h already booked this week. Extra contacts available after calls · {names}.",
+                    $"{CharacterName(coordinator)} · на неделе выезда занято {occupied} из {CrewJob.Limit} ч. Дополнительных мест после повторных звонков · {names}.");
+                if (work.Result == SeasonOffice.OnShift)
+                    text += BiographyText(" The council has the list. Reassign before departure to cover more names.",
+                        " Список у совета. До выезда можно передать его свободному участнику.");
+                var duty = OverviewLabel(paper,text,18,Burgundy);
+                duty.Name = "office-workweek";
+                duty.SetMeta("committed",occupied);
+                duty.SetMeta("contacts",names);
+                duty.SetMeta("worker",coordinator.Value.ToString("N"));
+            }
+            if (work.Result is (SeasonOffice.Delivered or SeasonOffice.FollowUp or SeasonOffice.OnShift)
                 && delegateId is { } leadId && Pending(leadId) is > 0 and var waiting)
             {
                 var allowance = SeasonOffice.ContactLimit(_world.Characters[leadId]);

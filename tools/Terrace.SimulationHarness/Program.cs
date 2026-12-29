@@ -21,6 +21,8 @@ if (args is ["--cohort-profile", var cohortDirectory])
 if (args.FirstOrDefault() == "--resident-profile")
     return args.Length==3 && int.TryParse(args[2],out var profileRuns)
         ? ResidentProfile.Run(args[1],profileRuns) : Fail("Use --resident-profile <new directory> <1–10 measured repetitions>.");
+if (args is ["--travel-week",var horizons,var travelDirectory])
+    return TravelWeek.Inspect(horizons,travelDirectory);
 if (args.FirstOrDefault() == "--group-horizon")
     return args.Length is 4 or 5 && int.TryParse(args[1], out var groupSeed)
         ? StrategySeasonComparison.Horizon(groupSeed, args[2], args[3], args.ElementAtOrDefault(4))

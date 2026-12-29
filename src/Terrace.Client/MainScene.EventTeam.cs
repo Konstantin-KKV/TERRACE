@@ -402,6 +402,15 @@ public partial class MainScene
                 $"Занято {option.Assigned}/{CrewJob.Limit} ч за 7 дней · смена {terms.Hours} ч")+
                 $"   /   {skill} · "+T($"{job.Experience} in role · {job.Missed} missed",
                     $"по задаче {job.Experience} · пропусков {job.Missed}")+"   /   "+why;
+            if (_simulator.TravelEffect(option) is {} effect)
+            {
+                string change = effect.Before != effect.After
+                    ? T($"expected travellers {effect.Before} → {effect.After}", $"поедут по прогнозу {effect.Before} → {effect.After}")
+                    : T($"first {effect.Before} places still covered", $"мест по прогнозу по-прежнему {effect.Before}");
+                detail.Text += "\n" + T($"Away on {OverviewDate(effect.Departure.Date)} · {change}. List capacity {effect.PriorLimit} → {effect.NextLimit}.",
+                    $"Выезд {OverviewDate(effect.Departure.Date)} · {change}. Список успеют проверить на {effect.PriorLimit} → {effect.NextLimit} чел.");
+            }
+            take.AccessibilityDescription = detail.Text;
             take.Text=T("Assign −","Поручить −")+Money(terms.Materials);
             take.TooltipText=T("Assign this shift and pay now. Supplies are spent even if the event falls through.",
                 "Поручить смену и оплатить сейчас. Если встреча сорвётся, затраты на материалы не вернутся.");

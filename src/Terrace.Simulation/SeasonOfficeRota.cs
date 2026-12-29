@@ -77,18 +77,49 @@ public sealed partial class CampaignSimulator
                     if (season?.Contains(trip.FixtureId) == true) turns[id] = turns.GetValueOrDefault(id) + 1;
                 }
         return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact)
-            .ThenByDescending(id => held > CommitteePlaces && IsTravelHelper(group, id))
+            .ThenByDescending(id => held > CommitteePlaces && IsTravelHelper(group, id)
+                && SeasonOffice.OtherWork(_world,id,fixture.Date) < CrewJob.Limit)
             .ThenBy(id => last.GetValueOrDefault(id)).ThenBy(id => turns.GetValueOrDefault(id)).ToArray();
     }
 
-    private TravelWork RotaFor(Organization group, Fixture fixture, IReadOnlyList<CharacterId> ready)
+    public sealed record ShiftTradeOff(Fixture Departure, int Before, int After, int PreviousContacts, int NewContacts,
+        int PriorLimit, int NextLimit);
+
+    // Preview a named assignment through the same list calculation as departure.
+    // Never book it, swap a delegate or touch the already paid vehicle here.
+    public ShiftTradeOff? TravelEffect(CrewOffer offer)
+    {
+        if (offer.Block != null || _world.CommunityEvents.Find(e => e.Id == offer.Event && e.Outcome == null) is not {} meeting ||
+            !IsPlayerControlled(meeting.OrganizationId)) return null;
+        var group = GetOrganization(meeting.OrganizationId);
+        if (!group.Members.ContainsKey(offer.Job.Worker) || !IsTravelHelper(group,offer.Job.Worker) ||
+            meeting.Outcome != null || meeting.Team?.Jobs.Any(j => j.Worker == offer.Job.Worker || j.Task == offer.Job.Task) == true)
+            return null;
+        foreach (var game in UpcomingMatchdays(group.Id).Where(f => f.AwayClubId == group.ClubId &&
+            f.Date.DayNumber - meeting.EventDate.DayNumber is >= 0 and < 7))
+        {
+            var ready = FixtureRoster(group,game);
+            var before = RotaFor(group,game,ready);
+            var after = RotaFor(group,game,ready,offer);
+            int seats = SeatsFor(WithGuestLimit(MatchdayPlanFor(group.Id,game.Id))?.Capacity,ready.Count);
+            if (before.Places != after.Places || before.Result != after.Result)
+                return new(game,Math.Min(seats,before.Places),Math.Min(seats,after.Places),before.LeadExtra,after.LeadExtra,
+                    before.Places,after.Places);
+        }
+        return null;
+    }
+
+    private TravelWork RotaFor(Organization group, Fixture fixture, IReadOnlyList<CharacterId> ready, CrewOffer? extra = null)
     {
         if (fixture.Kind != FootballFixtureKind.Club || group.ClubId != fixture.AwayClubId || !ManagementSeason(group)
             || !HasIntake(group)) return new(ready.Count,null,"");
-        var helpers = ready.Where(id => IsTravelHelper(group, id)).ToArray();
+        var duty = ready.Where(id => IsTravelHelper(group,id)).Distinct().ToDictionary(id => id,
+            id => SeasonOffice.OtherWork(_world,id,fixture.Date) +
+                  (extra?.Job.Worker == id ? CrewJob.Terms(extra.Job.Task).Hours : 0));
+        var helpers = duty.Where(pair => pair.Value < CrewJob.Limit).Select(pair => pair.Key).ToArray();
         int places = CommitteePlaces + helpers.Length * 2;
         if (TravelDelegate(group.Id) is not { } lead) return new(places,null,"");
-        if (!helpers.Contains(lead) || group.LeaderId is not { } chair)
+        if (!duty.ContainsKey(lead) || group.LeaderId is not { } chair)
             return new(places,lead,SeasonOffice.Failed);
         if (TieOf(lead,chair) is { Trust: < 0 } || TieOf(chair,lead) is { Trust: < 0 })
             return new(places,lead,SeasonOffice.Refused);
@@ -103,8 +134,10 @@ public sealed partial class CampaignSimulator
         // The extra desk handles existing promises before adding new names.
         // Consulting old minutes makes recall, a new order and reload equivalent.
         var calls = SeasonOffice.PendingContacts(_world.History, group.Id, fixture.Date);
-        int direct = SeasonOffice.ContactLimit(GetCharacter(lead)) - calls.GetValueOrDefault(lead.Value);
-        if (direct <= 0) return new(places, lead, SeasonOffice.FollowUp);
+        int held = calls.GetValueOrDefault(lead.Value);
+        if (held >= SeasonOffice.ContactLimit(GetCharacter(lead))) return new(places, lead, SeasonOffice.FollowUp);
+        int direct = SeasonOffice.ExtraContacts(GetCharacter(lead), duty[lead]) - held;
+        if (direct <= 0) return new(places, lead, SeasonOffice.OnShift);
         var skilled = GetCharacter(lead).Skills.Contains(CharacterSkill.Logistics);
         // The officer can take an extra pair, or two with logistics training.
         // Another pair per section requires recent joint work. A handover to
@@ -115,7 +148,7 @@ public sealed partial class CampaignSimulator
                 && trip.ResolvedOn < fixture.Date && trip.Attendees.Contains(lead))
             .SelectMany(p => p.Outcome!.Attendees).ToHashSet();
         int sections = Math.Min(skilled ? 3 : 1, helpers.Count(id => id != lead && shared.Contains(id)
-            && calls.GetValueOrDefault(id.Value) < SeasonOffice.ContactLimit(GetCharacter(id))
+            && calls.GetValueOrDefault(id.Value) < SeasonOffice.ExtraContacts(GetCharacter(id), duty[id])
             && TieOf(id,lead) is not { Trust: < 0 } && TieOf(lead,id) is not { Trust: < 0 }));
         return new(places + direct + sections * 2,lead,SeasonOffice.Delivered,sections,direct);
     }
@@ -142,6 +175,7 @@ public sealed partial class CampaignSimulator
             {
                 SeasonOffice.Failed => "could not run the list. The officer or coordinator was absent.",
                 SeasonOffice.FollowUp => "was following up on unconfirmed paid places. The council ran the list.",
+                SeasonOffice.OnShift => "had other volunteer work that week. The council ran the list.",
                 SeasonOffice.Refused => "declined after losing trust in the committee.",
                 SeasonOffice.Delayed => "missed the deadline due to a late order or another commitment.",
                 _ => "confirmed the passenger list."

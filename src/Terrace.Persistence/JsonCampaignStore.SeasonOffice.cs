@@ -4,6 +4,24 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateTravelShifts(WorldState world, int version)
+    {
+        var notices = world.History.Where(h => h.Type == SeasonOffice.OnShift).ToArray();
+        if (version < TravelShiftVersion && notices.Length != 0 || version == TravelShiftVersion && notices.Length == 0)
+            throw new InvalidDataException("Travel shift minutes do not match this save version.");
+        // ValidateSeasonOffice has already checked the private audience, named lead, order, paid visit and uniqueness.
+        foreach (var note in notices)
+        {
+            var lead = new CharacterId(note.RelatedEntityIds.ElementAt(1));
+            var hours = SeasonOffice.OtherWork(world,lead,note.Date);
+            int calls = SeasonOffice.PendingContacts(world.History,new OrganizationId(note.RelatedEntityIds.First()),note.Date)
+                .GetValueOrDefault(lead.Value);
+            // At two hours of other work either skill level could still check a pair, unless callbacks took both.
+            if (hours < 2 || hours == 2 && calls < 2)
+                throw new InvalidDataException("Travel assignment has no conflicting work.");
+        }
+    }
+
     // Private minutes refer to the paid visit or prior season on which a decision
     // was based. Current membership is not a substitute for dated evidence.
     private static void ValidateSeasonOffice(WorldState world)
@@ -64,6 +82,7 @@ public sealed partial class JsonCampaignStore
                         && Visit(ids[2]).ResolvedOn == note.Date && visits[ids[2]].First().Venue == MatchdayVenue.Away
                         && (note.Type != SeasonOffice.Delivered || active.Date < note.Date && Visit(ids[2]).Attendees.Contains(id))
                         && actions.Add((ids[0], ids[2], ids[1])));
+                    if (note.Type == SeasonOffice.OnShift) Require(active!.Date < note.Date);
                     // Training may have changed since that trip. Every officer
                     // needs at least two prior contacts to leave a list behind.
                     if (note.Type == SeasonOffice.FollowUp)

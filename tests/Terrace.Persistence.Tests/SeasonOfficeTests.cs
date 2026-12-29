@@ -5,7 +5,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class SeasonOfficeTests
+public sealed partial class SeasonOfficeTests
 {
     private static WorldState Reload(WorldState world)
     {
