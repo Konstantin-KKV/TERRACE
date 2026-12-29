@@ -71,7 +71,8 @@ func painted(paid: Dictionary, small: bool) -> bool:
     var orders := PackedStringArray([paid.Banners[0].Id.replace("-", "")])
     if small: orders.append(paid.Banners[1].Id.replace("-", ""))
     return check(stage != null and stage.get_meta("rail_serials", PackedStringArray()) == orders and
-        stage.get_meta("rail_painted", 0) == orders.size(), "Wrong count or order of individually painted banners")
+        stage.get_meta("rail_painted", 0) == orders.size() and stage.get_meta("rail_support","")=="FrontBanner",
+        "Wrong support, count or order of individually painted banners")
 
 # The register sorts translated titles. Match the physical item by saved id, never row order.
 func inspect_cloths(state: Dictionary, prefix: String) -> bool:

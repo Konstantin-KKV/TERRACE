@@ -280,20 +280,50 @@ public partial class StandSectionProof : Control
 
     private Vector2 _railCentre;
     private float _railScale;
-    private void PaintFrontRail()
+    private enum RailSupport { Plate, Diagram, Banner, FrontBanner }
+    private RailSupport? _support;
+
+    private void PaintRail(Func<float, float, Vector2> seat)
     {
-        if (_railScale <= 0) return;
-        var centre = _railCentre;
-        float unit = _railScale;
-        var metal = new Color("171b1b");
-        float top = centre.Y - unit * .48f;
-        DrawLine(new Vector2(0, top), new Vector2(Size.X, top), metal, unit * .037f);
-        DrawLine(new Vector2(0, top - unit * .015f), new Vector2(Size.X, top - unit * .015f),
-            new Color("b1a597"), Math.Max(1f, unit * .008f));
-        for (int i = -7; i <= 7; ++i)
+        // The six photographs already carry a barrier. A second survey
+        // line across the pitch should only appear in the diagram.
+        bool cloth = GroupBanner && _people > 0;
+        var support = cloth ? (_frontSites.Length > 0 ? RailSupport.FrontBanner : RailSupport.Banner)
+            : _stand == null ? RailSupport.Diagram : RailSupport.Plate;
+        if (_support != support)
         {
-            float x = centre.X + (i + .5f) * unit * 1.56f;
-            DrawLine(new Vector2(x, top), new Vector2(x, centre.Y + unit * .07f), metal, unit * .026f);
+            _support = support;
+            SetMeta("rail_support",support.ToString());
+        }
+        if (support == RailSupport.Plate) return;
+        if (support == RailSupport.Diagram)
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                var start = seat(i / 16f, 1);
+                var end = seat((i+1) / 16f, 1);
+                DrawLine(start, end, new Color("11181d"), 5);
+                DrawLine(start, end, new Color("929599"), 1);
+                DrawLine(start, start + Vector2.Down * Size.Y * .034f, new Color("202326"), 2);
+            }
+            return;
+        }
+        PaintGroupCloth(seat);
+    }
+
+    private void PaintClothSupport(Vector2 post, float span)
+    {
+        float gauge = Math.Max(1f,span * .011f);
+        var bar = new Vector2(span*.54f,0);
+        var metal = new Color("292b29");
+        var lip = Vector2.Up * gauge*.43f;
+        DrawLine(post-bar,post+bar,metal,gauge*1.35f,true);
+        DrawLine(post-bar+lip,post+bar+lip,new Color("afa79a"),Math.Max(1f,gauge*.33f),true);
+        var leg = Vector2.Down * (_frontSites.Length > 0 ? _frontScale*.53f : span*.19f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var top = post + bar*side;
+            DrawLine(top,top+leg,metal,gauge,true);
         }
     }
 
@@ -302,23 +332,29 @@ public partial class StandSectionProof : Control
     private void PaintGroupCloth(Func<float, float, Vector2> at)
     {
         if (!GroupBanner || _people < 1) return;
-        var near = _railScale > 0;
-        var post = near ? _railCentre - Vector2.Down * _railScale * .48f : at(.5f, 1);
-        var width = near ? _railScale * 2.64f : Math.Min(Size.X * .32f, at(.58f, 1).DistanceTo(at(.42f, 1)));
+        var near = _frontSites.Length > 0;
+        var post = near ? _railCentre - Vector2.Down * _frontScale * .48f : at(.5f, 1);
+        var width = near ? _frontScale * 2.64f : Math.Min(Size.X * .32f, at(.58f, 1).DistanceTo(at(.42f, 1)));
         width = Math.Min(width, Math.Min(Size.X * .55f, Math.Max(0, Size.Y - post.Y - 9) * 4.5f));
+        float available = near ? Math.Min(Size.X*.86f,_frontWidth) : Size.X*.86f;
+        width = Math.Min(width,available);
+        if (width < 3) return;
         if (_cloths.Length==0)
         {
+            PaintClothSupport(post,width);
             PaintRailPiece(post,width,width*.22f,new(GroupLetters,null,null,0,0,1f),0);
             return;
         }
         // Keep one metres-to-pixels ratio. A shorter cloth cannot consume its
         // neighbour's space or force a taller banner into a different aspect.
-        float gap=Math.Min(9,Size.X*.08f/_cloths.Length);
+        float gap=Math.Min(9,available*.08f/_cloths.Length);
         float gaps=gap*(_cloths.Length-1);
-        float span=Math.Min(width*_cloths.Length,Size.X*.86f-gaps);
+        float span=Math.Min(width*_cloths.Length,available-gaps);
         float scale=Math.Min(span/_clothWidth,Math.Min(Size.Y*.28f,Size.Y-post.Y-10)/_clothHeight);
         if (scale<=0) return;
-        float start=post.X-(_clothWidth*scale+gaps)*.5f;
+        float occupied = _clothWidth*scale+gaps;
+        PaintClothSupport(post,occupied);
+        float start=post.X-occupied*.5f;
         int painted=0;
         for (int i=0;i<_cloths.Length;i++)
         {
@@ -1588,16 +1624,7 @@ public partial class StandSectionProof : Control
         if (_lastStreetCount != _streetCount) SetMeta("alternate_coats", _lastStreetCount = _streetCount);
         int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
         if (_visiblePoses != variations) SetMeta("visible_poses", _visiblePoses = variations);
-        for (int i = 0; i < 16; i++)
-        {
-            var start = Seat(i / 16f, 1);
-            var end = Seat((i+1) / 16f, 1);
-            DrawLine(start, end, new Color("11181d"), 5);
-            DrawLine(start, end, new Color("929599"), 1);
-            DrawLine(start, start + Vector2.Down * Size.Y * .034f, new Color("202326"), 2);
-        }
-        PaintFrontRail();
-        PaintGroupCloth(Seat);
+        PaintRail(Seat);
         if (printZoom != 1f) DrawSetTransform(printOrigin, 0, Vector2.One * printZoom);
         PaintDeployment(Rig, printOrigin, printZoom);
         ulong frontStart = _traceStage ? Time.GetTicksUsec() : 0;

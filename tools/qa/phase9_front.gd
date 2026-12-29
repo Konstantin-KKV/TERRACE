@@ -37,6 +37,7 @@ func check_empty_plates(proof:Control,picker:OptionButton,expected:int)->bool:
                 await present_frame()
                 var spots:PackedVector2Array=proof.get_meta("front_sites",PackedVector2Array())
                 if not need(spots.size()==people and proof.get_meta("rendered_people")==people and
+                    proof.get_meta("rail_support","")=="Plate" and
                     (view==0 or seen==spots),"Missing people or seats moved in "+key):return false
                 if view==0:
                     seen=spots

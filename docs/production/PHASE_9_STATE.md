@@ -225,3 +225,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following c4e528e3 · six front bays
 
 [Ground registry and placement](../qa/PHASE_9_FRONT.md) with native geometry checks for 480 small formations and camera combinations. The original guest trip now avoids the yellow stair. The 720p test sampled outside the viewport until the texture-space correction. Next check redundant rails, paid home cloth and hand-held away flags.
+
+## Following 2e527ef7 · stand barriers
+
+[Seven localized stand routes](../qa/PHASE_9_RAILS.md) passed after separating photographed rails, measured banner supports and diagram lines. Next verify a fresh restored source point and compare opening trips across different regions using the same workflow.

@@ -20,7 +20,7 @@ public partial class StandSectionProof
 
     private readonly Vector2[] _frontFeet = new Vector2[16];
     private Vector2[] _frontSites = Array.Empty<Vector2>();
-    private float _frontScale;
+    private float _frontScale, _frontWidth;
 
     // TicketRank alternates left and right from the middle. Reproject the
     // exact same sites for the wide, end and section cameras. Store the
@@ -45,7 +45,9 @@ public partial class StandSectionProof
                 if (first == 0)
                 {
                     _railCentre = project((bay.Centre-left)/width,depth);
-                    _frontScale = height * (project(1,depth).X-project(0,depth).X) / width;
+                    float pixels = (project(1,depth).X-project(0,depth).X) / width;
+                    _frontScale = height * pixels;
+                    _frontWidth = bay.Width * pixels;
                 }
                 for (int i = 0; i < row; i++)
                 {

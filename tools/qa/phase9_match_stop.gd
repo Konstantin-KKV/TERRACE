@@ -36,7 +36,8 @@ func until(topic:String,date:String,proof:="")->bool:
     var lens:=replay.find_child("matchday-stand-stage-lens",true,false) as OptionButton
     var wide:=replay.find_child("matchday-stand-stage-wide",true,false) as Button
     print("GUEST STAND ",stage.get_meta("preview_venue")," places=",seats)
-    if not check(seats.size()==3 and stage.get_meta("preview_venue")=="italian-curved" and lens and wide,
+    if not check(seats.size()==3 and stage.get_meta("preview_venue")=="italian-curved" and lens and wide and
+        stage.get_meta("rail_support","")=="Plate",
         "Expected three actual visitors on the curve"):return false
     for foot in seats:
         if not check(foot.x>.39 and foot.x<.488 and foot.y<.69,"A visitor is on the stairs or fence"):return false
