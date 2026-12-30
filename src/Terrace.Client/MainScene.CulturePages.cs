@@ -25,6 +25,9 @@ public partial class MainScene
         {
             PlacePaper(page, heading);
             PlacePaper(page, _workshopTabs);
+            var expand = _expandDraft;
+            expand(true);
+            _putBack.Push(() => expand(false));
             PlacePaper(page, _cultureError);
             var original = _fanzineText.CustomMinimumSize;
             _fanzineText.CustomMinimumSize = new Vector2(original.X, 425);

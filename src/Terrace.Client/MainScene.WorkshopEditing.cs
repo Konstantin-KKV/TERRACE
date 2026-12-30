@@ -356,7 +356,9 @@ public partial class MainScene
         {
             var window = new Window { Name = "design-inspection", Title = title, Transient = true, Exclusive = true,
                 Borderless = true, Visible = false, Theme = _campaignFrame };
-            board.AddChild(window);
+            // The inspection tool can live on the enlarged sheet while its
+            // usual camera rack is hidden. Always open under the active control.
+            inspect.GetParent().AddChild(window);
             var sheet = new PanelContainer();
             window.AddChild(sheet);
             sheet.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

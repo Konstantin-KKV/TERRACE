@@ -189,6 +189,7 @@ public partial class MainScene
     }
 
     private Label _printPitch;
+    private Action<bool> _expandDraft;
     private static VBoxContainer DraftWell(VBoxContainer parent, string name, int minHeight)
     {
         var scroll = new ScrollContainer
@@ -411,6 +412,9 @@ public partial class MainScene
         var materialHead = Columns(supplies);
         var swatchTitle = BoldLabel(materialHead, BiographyText("MATERIAL", "МАТЕРИАЛ"), 21, TerraceDesign.Text);
         swatchTitle.AddThemeFontOverride("font", _displayFont);
+        // Keep the label intact. At large type the flow must wrap the control
+        // as a whole instead of stretching every tool to a column of letters.
+        swatchTitle.AutowrapMode = TextServer.AutowrapMode.Off;
         swatchTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         swatchTitle.VerticalAlignment = VerticalAlignment.Center;
         BuildSwatches(supplies);
@@ -426,6 +430,32 @@ public partial class MainScene
             well.SizeFlagsVertical = !opened && GetViewportRect().Size.Y < 900
                 ? SizeFlags.Fill : SizeFlags.ExpandFill;
         }
+        // The large workbench borrows the same material selector and full-screen
+        // inspection button. Returning to the stand restores both to the proof rack.
+        var enlarged = false;
+        var inspect = (Button)projection.FindChild("design-inspect", true, false);
+        var cameraBar = inspect.GetParent<Control>();
+        var paper = projection.GetParent<Control>();
+        var originalPosition = materialHead.GetIndex();
+        void ArrangeSheet(bool stage)
+        {
+            var wide = enlarged && !stage;
+            if (wide != (materialHead.GetParent() == header))
+            {
+                if (wide)
+                {
+                    materialHead.Reparent(header, false);
+                    inspect.Reparent(header, false);
+                }
+                else
+                {
+                    inspect.Reparent(cameraBar, false);
+                    materialHead.Reparent(supplies, false);
+                    supplies.MoveChild(materialHead, stage ? originalPosition + 1 : originalPosition);
+                }
+            }
+            paper.Visible = !wide;
+        }
         void SetStage(bool opened)
         {
             _campaignScroll.ScrollVertical = 0;
@@ -435,6 +465,8 @@ public partial class MainScene
             supplies.MoveChild(proofExtras, opened ? 0 : supplies.GetChildCount() - 1);
             well.ScrollVertical = 0;
             board.GetParent<Control>().Visible = !opened;
+            ArrangeSheet(opened);
+            FitWorkbench();
             stack.GetParent<Control>().SizeFlagsHorizontal = opened ? SizeFlags.Fill : SizeFlags.ExpandFill;
             _sectionProof.CustomMinimumSize = new Vector2(0, PreviewHeight(opened));
             proofExtras.Folded = !opened;
@@ -579,6 +611,7 @@ public partial class MainScene
             ApplyLayerForm("kind");
         };
         _elementMaterial = CultureSelect(materialHead, WorkshopUi("material"));
+        _elementMaterial.Name = "design-material-choice";
         _elementMaterial.GetParent<Control>().GetChild<Label>(0).Hide();
         _elementColour = CultureEnum<DesignColour>(element, WorkshopUi("colour"), WorkshopColour);
         _elementColour.Name = "design-ink";
@@ -701,7 +734,9 @@ public partial class MainScene
             // Keep the inspection window independent when it temporarily borrows the projection.
             if (_sectionProof.GetParent() == projection)
                 _sectionProof.CustomMinimumSize = new Vector2(0, PreviewHeight(reviewing));
-            var sheetHeight = Mathf.Min(Mathf.Round(space * .60f), space - 256f);
+            var sheetHeight = enlarged && !reviewing
+                ? Mathf.Round(space * .76f)
+                : Mathf.Min(Mathf.Round(space * .60f), space - 256f);
             FitSupplyDrawer(reviewing);
             bench.CustomMinimumSize = new Vector2(0, space);
             worktop.CustomMinimumSize = new Vector2(0, sheetHeight);
@@ -710,6 +745,12 @@ public partial class MainScene
             if (!_designLayerList.Visible && stack.GetNodeOrNull<Control>("design-template-rack") is { } sheets)
                 sheets.CustomMinimumSize = _designLayerList.CustomMinimumSize;
         }
+        _expandDraft = value =>
+        {
+            enlarged = value;
+            ArrangeSheet(!board.GetParent<Control>().Visible);
+            FitWorkbench();
+        };
         FitWorkbench();
         section.Resized += FitWorkbench;
         var strip = PinWorkOrder(section, binding, order, production, sketch, live, estimate, versions);
