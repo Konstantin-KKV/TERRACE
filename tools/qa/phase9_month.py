@@ -15,25 +15,30 @@ STAND = "Arrival Entrance Display Play Interval Tension OurGoals Whistle Respons
 
 def playlist(folder):
     log = (folder / "run.log").read_text()
+    # Accept both the original two fixtures and the longer calendar proof.
+    # Require the exact new command count and dates, never just trailing frames.
+    calendar = "CALENDAR PASS 2026-07-31 2026-08-01 48" in log.splitlines()
+    expected = 48 if calendar else 42
+    chapters = CHAPTERS + (["monthend", "august"] if calendar else [])
     with (folder / "frames.csv").open() as source:
         rows = list(csv.DictReader(source))
     if not rows or len(list((folder / "frames").glob("*.jpg"))) != len(rows):
         raise ValueError("unaccounted frames")
     if any(x in log for x in ("ERROR:", "Unhandled", "WARNING:")) or not all(
             x in log for x in ("save=absent", "resume=false", "RECEIPT 66.0 + 48", "RESULT 1.0 2026-07-10",
-                               "DEPARTURE 0.0 2", f"NATIVE MONTH PASS {len(rows)} frames 42 actions {rows[-1]['us']} us")):
+                               "DEPARTURE 0.0 2", f"NATIVE MONTH PASS {len(rows)} frames {expected} actions {rows[-1]['us']} us")):
         raise ValueError("missing outcome or unsuccessful live run")
-    if [key for key, _ in groupby(r["chapter"] for r in rows)] != CHAPTERS:
+    if [key for key, _ in groupby(r["chapter"] for r in rows)] != chapters:
         raise ValueError("missing chapter or repeated segment")
     if [key for key, _ in groupby(r["beat"] for r in rows if r["beat"])] != STAND:
         raise ValueError("missing or reordered stand movement")
-    if re.findall(r"^TAKE (\w+) ", log, re.M) != CHAPTERS:
+    if re.findall(r"^TAKE (\w+) ", log, re.M) != chapters:
         raise ValueError("chapter log mismatch")
     intervals, previous, motion = [], 0, set()
     parts = ["ffconcat version 1.0"]
     for index, row in enumerate(rows):
         actions = int(row["inputs"])
-        if int(row["frame"]) != index or actions < previous or actions > 42:
+        if int(row["frame"]) != index or actions < previous or actions > expected:
             raise ValueError("frame number or input counter mismatch")
         previous = actions
         name = f"frames/{index:05}.jpg"
@@ -52,7 +57,7 @@ def playlist(folder):
             intervals.append(gap)
             parts.append(f"duration {gap/1e6:.6f}")
     # Show the true duration of loading stalls. No trimming or interpolation.
-    if previous != 42 or int(rows[0]["inputs"]) != 0 or sum(intervals) < 120000000 or len(motion) < 100:
+    if previous != expected or int(rows[0]["inputs"]) != 0 or sum(intervals) < 120000000 or len(motion) < 100:
         raise ValueError("short, incomplete or static route")
     print(f"{len(rows)} frames, {len(motion)} distinct in playback, {sum(intervals)/1e6:.6f}s,"
           f" median {median(intervals)/1000:.3f}ms, max {max(intervals)/1000:.3f}ms")

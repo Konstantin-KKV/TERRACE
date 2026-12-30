@@ -34,6 +34,24 @@ class JulyRouteTests(unittest.TestCase):
             writer.writerows(self.rows)
         return playlist(self.folder)
 
+    def test_calendar_requires_both_dates_and_the_last_six_actions(self):
+        for i in range(-16, 0):
+            self.rows[i][2] = "monthend" if i < -8 else "august"
+            self.rows[i][3] = 44 if i < -8 else 48
+        file = self.folder / "run.log"
+        full = file.read_text().replace("42 actions", "48 actions").replace(
+            "NATIVE MONTH", "TAKE monthend 0 0\nTAKE august 0 0\n"
+            "CALENDAR PASS 2026-07-31 2026-08-01 48\nNATIVE MONTH")
+        file.write_text(full)
+        self.assertIn("ffconcat", self.check())
+        file.write_text(full.replace("2026-08-01", "2026-07-31"))
+        with self.assertRaises(ValueError):
+            self.check()
+        file.write_text(full)
+        self.rows[-1][3] = 47
+        with self.assertRaises(ValueError):
+            self.check()
+
     def test_preserve_delay(self):
         self.rows[29][1] += 150000
         self.assertIn("duration 0.381000\n", self.check())
