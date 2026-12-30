@@ -295,12 +295,12 @@ public partial class MainScene
         var bench = new HBoxContainer { Name = "design-bench", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
         bench.AddThemeConstantOverride("separation", 6);
         section.AddChild(bench);
-        var stack = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .63f, 9, 8);
-        var board = DocumentSurface(bench, "panel_raised", TerraceDesign.Panel, 2.94f, 8, 7);
+        var stack = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .57f, 7, 8);
+        var board = DocumentSurface(bench, "panel_raised", TerraceDesign.Panel, 3.25f, 8, 7);
         board.GetParent<Control>().Name = "design-drawing-area";
-        var projection = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .94f, 8, 7);
+        var projection = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .89f, 6, 7);
         stack.GetParent<Control>().CustomMinimumSize = new Vector2(298, 0);
-        projection.GetParent<Control>().CustomMinimumSize = new Vector2(398, 0);
+        projection.GetParent<Control>().CustomMinimumSize = new Vector2(339, 0);
         foreach (var panel in new[] { board, projection })
             panel.AddThemeConstantOverride("separation", 4);
         var production = new HBoxContainer { Name = "design-production", SizeFlagsHorizontal = SizeFlags.ExpandFill, Theme = _campaignFrame };
@@ -416,17 +416,27 @@ public partial class MainScene
         BuildSwatches(supplies);
         BuildLetteringProof(supplies);
         int SupplyHeight(bool opened) => opened || GetViewportRect().Size.Y < 900 ? 116 : 130;
+        int PreviewHeight(bool opened) => opened ? 385 : GetViewportRect().Size.Y < 900 ? 252 : 340;
+        void FitSupplyDrawer(bool opened)
+        {
+            // At large UI scale the inspector can push this column below the fold.
+            // Keep the cloth samples scrollable while reserving the study controls.
+            var well = supplies.GetParent<ScrollContainer>();
+            well.CustomMinimumSize = new Vector2(0, SupplyHeight(opened));
+            well.SizeFlagsVertical = !opened && GetViewportRect().Size.Y < 900
+                ? SizeFlags.Fill : SizeFlags.ExpandFill;
+        }
         void SetStage(bool opened)
         {
             _campaignScroll.ScrollVertical = 0;
             if (board.GetParent<Control>().Visible == !opened) return;
             var well = supplies.GetParent<ScrollContainer>();
-            well.CustomMinimumSize = new Vector2(0, SupplyHeight(opened));
+            FitSupplyDrawer(opened);
             supplies.MoveChild(proofExtras, opened ? 0 : supplies.GetChildCount() - 1);
             well.ScrollVertical = 0;
             board.GetParent<Control>().Visible = !opened;
             stack.GetParent<Control>().SizeFlagsHorizontal = opened ? SizeFlags.Fill : SizeFlags.ExpandFill;
-            _sectionProof.CustomMinimumSize = new Vector2(0, opened ? 385 : 340);
+            _sectionProof.CustomMinimumSize = new Vector2(0, PreviewHeight(opened));
             proofExtras.Folded = !opened;
         }
         live.Pressed += () => SetStage(true);
@@ -686,9 +696,13 @@ public partial class MainScene
             // One local selector shares the department rail. The paper keeps its
             // physical aspect and a usable inspector below the artwork.
             // Every drawer scrolls independently without changing the printable area.
-            var space = Mathf.Clamp(GetViewportRect().Size.Y - 292f, 541f, 940f);
-            var sheetHeight = Mathf.Min(Mathf.Round(space * .59f), space - 270f);
-            supplies.GetParent<ScrollContainer>().CustomMinimumSize = new Vector2(0, SupplyHeight(!board.GetParent<Control>().Visible));
+            var space = Mathf.Clamp(GetViewportRect().Size.Y - 282f, 541f, 940f);
+            var reviewing = !board.GetParent<Control>().Visible;
+            // Keep the inspection window independent when it temporarily borrows the projection.
+            if (_sectionProof.GetParent() == projection)
+                _sectionProof.CustomMinimumSize = new Vector2(0, PreviewHeight(reviewing));
+            var sheetHeight = Mathf.Min(Mathf.Round(space * .60f), space - 256f);
+            FitSupplyDrawer(reviewing);
             bench.CustomMinimumSize = new Vector2(0, space);
             worktop.CustomMinimumSize = new Vector2(0, sheetHeight);
             _designCanvas.SizeFlagsVertical = SizeFlags.Fill;

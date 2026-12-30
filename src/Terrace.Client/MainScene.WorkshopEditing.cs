@@ -155,6 +155,9 @@ public partial class MainScene
         proofHeader.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         proofHeader.VerticalAlignment = VerticalAlignment.Center;
         proofHeader.Name = "design-sector-proof-title";
+        void FitCaption() => proofHeader.Visible = cameraRow.Size.X >= 379;
+        cameraRow.Resized += FitCaption;
+        FitCaption();
         proofHeader.AddThemeFontOverride("font", _displayFont);
         Rule(board, TerraceDesign.Focus, 2);
         _sectionProof = new StandSectionProof

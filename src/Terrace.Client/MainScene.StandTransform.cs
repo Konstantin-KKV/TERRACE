@@ -22,7 +22,7 @@ public partial class MainScene
             ShowDesign();
         });
         _layerVisibility.Name = "design-layer-visibility";
-        _turnStandLayer = AddButton(parent, _russian ? "Повернуть на 90°" : "Turn 90°", RotateStandLayer);
+        _turnStandLayer = AddButton(parent, _russian ? "Поворот 90°" : "Turn 90°", RotateStandLayer);
         _turnStandLayer.Name = "design-layer-rotate";
         _standLayerOpacity = new OptionButton
         {
@@ -65,7 +65,7 @@ public partial class MainScene
         var together=ActiveLinkedCuts();
         _turnStandLayer.Text=together.Length>0
             ? BiographyText("Turn set 90°","Группу на 90°")
-            : BiographyText("Turn 90°","Повернуть на 90°");
+            : BiographyText("Turn 90°","Поворот 90°");
         if (together.Length>0)
         {
             var reason=BatchProblem(together,"turn");

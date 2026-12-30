@@ -73,7 +73,14 @@ func exercise()->void:
                 tabs.get_current_tab_control().is_visible_in_tree(),"Failed to reach tool "+str(index)+" saw "+str(tabs.current_tab)):return
         if not expect(layers.item_count==count and layers.get_selected_items()==selected and name_input.text==draft,
             "Switching tools changed draft"):return
-    if not await desk_photo("02-layers") or not await click_command("design-inspect"):return
+    if not await desk_photo("02-layers"):return
+    if not reference:
+        for id in ["design-layer-rotate","design-layer-opacity","design-sector-proof-wide","design-sector-proof-lens",
+            "design-inspect","design-print-match","design-print-deadline","design-run-study","design-away-study"]:
+            var action:=named(id)
+            if not expect(action and action.is_visible_in_tree() and window.grow(1).encloses(action.get_global_rect()),
+                "Control outside active workbench "+id+" "+str(action.get_global_rect())+" in "+str(window)):return
+    if not await click_command("design-inspect"):return
     await frames()
     var modal:=game.find_child("design-inspection",true,false) as Window
     if not expect(modal and modal.visible and modal.is_ancestor_of(named("design-sector-proof")),"Missing actual projection"):return
