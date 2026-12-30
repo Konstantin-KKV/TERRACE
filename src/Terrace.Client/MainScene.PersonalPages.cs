@@ -96,7 +96,7 @@ public partial class MainScene
                 foreach (var task in career.Duties?.OrderByDescending(entry => entry.Day).Take(5) ?? [])
                 {
                     if (!_world.Organizations.TryGetValue(task.Group, out var group)) continue;
-                    PrintLine(log, MatchDate(task.Day) + "   /   " + DutyLabel(task.Kind) + " · " + group.Name,
+                    PrintLine(log, MatchDate(task.Day) + "   /   " + DutyLabel(task.Kind) + " · " + OrganizationName(group.Id),
                         task.Hours + BiographyText(" h", " ч"));
                     count++;
                 }
@@ -108,7 +108,7 @@ public partial class MainScene
             var row = Columns(page);
             var cover = ColumnBody(row, .7f);
             var name = Frontispiece(cover, "world_station_hall", BiographyText("Personal account", "Личный счёт"),
-                supporter.Name, 248);
+                CharacterName(supporter.Id), 248);
             BoldLabel(name, Money(_world.PersonalBalance(career.CharacterId)), 29, Sheet);
             var month = payments.Where(item => item.Date.Year == _world.CurrentDate.Year
                 && item.Date.Month == _world.CurrentDate.Month).ToArray();
@@ -156,14 +156,14 @@ public partial class MainScene
         PaperLink(desk, "membership", "Group and people", "Группа и люди", page =>
         {
             var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
-            Frontispiece(page, "world_ground_gate", club.Name, supporter.Name);
+            Frontispiece(page, "world_ground_gate", ClubTableName(club.Id), CharacterName(supporter.Id));
             PlacePaper(page, position);
         });
         PaperLink(desk, "personal-log", "Diary", "Дневник", page =>
         {
             var row = Columns(page);
             var cover = ColumnBody(row, .68f);
-            Frontispiece(cover, "hq_native", BiographyText("Working diary", "Рабочий дневник"), supporter.Name, 290);
+            Frontispiece(cover, "hq_native", BiographyText("Working diary", "Рабочий дневник"), CharacterName(supporter.Id), 290);
             var story = RoomLink(cover, BiographyText("Trace my story", "Мой путь"), () => ReadPaper(desk, "career-path"));
             story.Name = "diary-open-path";
             PlacePaper(row, diary, 1.6f);

@@ -47,27 +47,100 @@ public partial class MainScene
         }
     }
 
-    // Reserve the Back slot even on the cover. The same row should stay
-    // under the pointer as the player opens a chapter or returns to the cover.
+    // A heading groups existing commands without turning a one-click trip into
+    // a menu or changing the keys used by deep links and restored paper state.
     private void FitJournalIndex(ReadingDesk desk)
     {
         var index = desk.Index;
-        var tabs = desk.Pages.Values.Select(page => page.Button).Prepend(desk.Back).ToArray();
-        const int standard = 16, minimum = 5;
-        int padding = standard;
+        index.AddThemeConstantOverride("h_separation", 9);
+        var tabs = new List<Button> { desk.Back };
+        var sectionTitles = new List<Label>();
+        var stripWidths = new List<Button[]>();
+        var groups = new (string Key, string En, string Ru, string[] Pages)[]
+        {
+            ("today", "Today", "Сегодня", ["day", "city-life", "sport"]),
+            ("away", "Match travel", "Матчи и выезды", ["travel-book", "ticket-box", "shirt-counter"]),
+            ("money", "Finances", "Финансы и быт", ["personal-money"]),
+            ("people", "Group & contacts", "Связи и группа", ["membership", "duties", "reporting"]),
+            ("archive", "Profile & archive", "Профиль и архив", ["personal-profile", "career-path", "personal-log", "annual"])
+        };
+        var backSlot = new VBoxContainer { Name = "journal-return" };
+        index.AddChild(backSlot);
+        void Caption(VBoxContainer parent, string title)
+        {
+            var label = BoldLabel(parent, title.ToUpper(UiCulture), 15, new Color("dfcc9f"));
+            label.AutowrapMode = TextServer.AutowrapMode.Off;
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.MouseFilter = MouseFilterEnum.Ignore;
+            sectionTitles.Add(label);
+            parent.AddThemeConstantOverride("separation", 2);
+        }
+        // Keep the command line aligned even when Esc is unavailable on the cover.
+        Caption(backSlot, "Esc");
+        desk.Back.Reparent(backSlot, false);
+        var keyTip = sectionTitles[0];
+        void CoverFocus() => keyTip.Text = desk.Back.Visible ? "Esc" : " ";
+        desk.Back.VisibilityChanged += CoverFocus;
+        CoverFocus();
+        stripWidths.Add([desk.Back]);
+        foreach (var group in groups)
+        {
+            var title = BiographyText(group.En, group.Ru);
+            var part = new VBoxContainer
+            {
+                Name = "journal-section-" + group.Key, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                AccessibilityName = title
+            };
+            index.AddChild(part);
+            Caption(part, title);
+            var row = Columns(part, 2);
+            var links = new List<Button>();
+            foreach (var page in group.Pages)
+            {
+                if (!desk.Pages.TryGetValue(page, out var item)) continue;
+                var tab = item.Button;
+                tab.Reparent(row, false);
+                tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                tab.AccessibilityName = tab.TooltipText = title + " · " + tab.Text;
+                tab.Text = page switch
+                {
+                    "membership" => BiographyText("People", "Люди"),
+                    "ticket-box" => BiographyText("Auction", "Аукцион"),
+                    "personal-money" => BiographyText("My cashbook", "Моя касса"),
+                    "duties" => BiographyText("Duties", "Поручения"),
+                    "personal-profile" => BiographyText("Profile", "Анкета"),
+                    _ => tab.Text
+                };
+                links.Add(tab);
+                tabs.Add(tab);
+            }
+            stripWidths.Add(links.ToArray());
+        }
+        int padding = 16;
         void Fit()
         {
             if (index.Size.X <= 0) return;
-            var textWidth = tabs.Sum(tab => tab.GetCombinedMinimumSize().X - 2 * padding);
-            var room = index.Size.X - textWidth;
-            int gap = room < 2 * minimum * tabs.Length + 3 * (tabs.Length - 1) ? 2 : 3;
-            int inset = Mathf.Clamp(Mathf.FloorToInt((room - gap * (tabs.Length - 1)) / (2 * tabs.Length)),
-                minimum, standard);
-            if (index.GetThemeConstant("h_separation") != gap)
-                index.AddThemeConstantOverride("h_separation", gap);
-            if (inset == padding) return;
-            padding = inset;
-            foreach (var button in tabs) StyleIndexEntry(button, button == desk.Back, padding);
+            int inset = 16;
+            // Width is limited by the greater of the label and the active links.
+            // Reserve the back slot on the cover and round each group separately.
+            for (; inset > 5; --inset)
+            {
+                float width = 9 * (stripWidths.Count - 1);
+                for (int i = 0; i < stripWidths.Count; i++)
+                {
+                    var children = stripWidths[i];
+                    var row = children.Sum(b => b.GetCombinedMinimumSize().X + 2 * (inset - padding))
+                        + 2 * (children.Length - 1);
+                    width += Mathf.Ceil(Mathf.Max(sectionTitles[i].GetCombinedMinimumSize().X, row));
+                }
+                if (width <= index.Size.X - 4) break;
+            }
+            if (padding != inset)
+            {
+                padding = inset;
+                foreach (var button in tabs) StyleIndexEntry(button, button == desk.Back, padding);
+            }
+            backSlot.CustomMinimumSize = new Vector2(desk.Back.GetCombinedMinimumSize().X, 0);
         }
         index.Resized += Fit;
         Fit();
