@@ -142,6 +142,42 @@ public partial class StandSectionProof
         return (palette & ~outer) == 0 ? middle : outer;
     }
 
+    private readonly Vector3[] _projectedSeats = new Vector3[5 * BankWidth];
+
+    // On a bend the back of a wing may project closer than the next seat in the
+    // same row. Only reconsider a silhouette if its measured separation is too
+    // small. Compute this before occupancy so emptying the stand preserves IDs.
+    private int ProjectedPose(int row, int seat, Vector2 foot, float height, int pose, int[] choices, uint style, ulong adjacent)
+    {
+        int col = seat + 4;
+        _projectedSeats[row % 5 * BankWidth + col] = new Vector3(foot.X, foot.Y, height);
+        if (_cutoutCount <= 12) return pose;
+        ulong close = 0, near = 0;
+        for (int d = 0; d <= 4 && d <= row; d++)
+        {
+            int line = (row - d) % 5 * BankWidth;
+            int end = d == 0 ? col - 1 : Math.Min(BankWidth - 1, col + 5);
+            for (int c = Math.Max(0, col - 5); c <= end; c++)
+            {
+                ulong body = _rankPoses[line + c];
+                if (body == 0) continue;
+                var other = _projectedSeats[line + c];
+                float dx = foot.X - other.X, dy = foot.Y - other.Y;
+                float span = height + other.Z;
+                float distance = dx*dx + dy*dy;
+                if (distance < span*span*.40f) close |= body;
+                if (distance < span*span*.63f) near |= body;
+            }
+        }
+        if ((close & (1UL << pose)) == 0) return pose;
+        if (pose is 34 or 35 && (close & (1UL << (pose ^ 1))) == 0) return pose ^ 1;
+        var available = AvailableBodies;
+        if ((available & ~close) == 0) return pose;
+        var avoid = near | adjacent;
+        if ((available & ~avoid) == 0) avoid = near;
+        return ChooseFigure(choices,style,(available & ~avoid) != 0 ? avoid : close);
+    }
+
     private int Remember(int row, int seat, int pose)
     {
         _rankPoses[(row % 5)*BankWidth + seat + 4] = 1UL << pose;
@@ -481,6 +517,8 @@ public partial class StandSectionProof
                     if ((adjacent & (1UL << rest)) == 0) pose = rest;
                     else if ((adjacent & (1UL << (rest ^ 1))) == 0) pose = rest ^ 1;
                 }
+                float length = height*(.87f+.22f*((bits >> 18 & 255)/255f));
+                pose = ProjectedPose(r,slot,feet,length,pose,array,publicView.Site(r,seat,61),adjacent);
                 Remember(r,slot,pose);
                 // Resolve one ordinary place outside the group blocks.
                 // Keep its pose and neighbours stable, including a no-show.
@@ -501,7 +539,6 @@ public partial class StandSectionProof
                     ordinaryRow=t;
                     if(marked<0) continue;
                 }
-                float length = height*(.87f+.22f*((bits >> 18 & 255)/255f));
                 // Let a response travel away from the core in small cohorts.
                 // Seated spectators stay on their tread. A loss quietens the
                 // bank without replacing spectators with other identities.
