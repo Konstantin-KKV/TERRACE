@@ -21,3 +21,7 @@ view,lang,before_rev,before,after_rev,after,note
 Возврат к слоям,RU,,,d38868c4,fit20/zoom/05-return.png,Масштаб 125% после отмены и повтора.
 Разделы дневника,RU,d38868c4,studio20b/held-ru/01-index.png,9c9e76e9,studio22/held-ru/01-index.png,Пятнадцать команд на масштабе 125%. До изменения строка переносилась.
 Разделы дневника,EN,,,9c9e76e9,studio22/held-en/01-index.png,Пять групп и четырнадцать доступных страниц.
+Штаб,RU,d38868c4,fit20b/month/headquarters.png,a3abf369,fit24/city/room-informal.png,Комната до аренды. Каждая из пяти точек открывает рабочий раздел.
+Аренда,RU,,,a3abf369,fit24/city/room-rented.png,Оплачена аренда. Остаток 865 ед.
+Мастерская в штабе,EN,,,a3abf369,fit24/fit/room-fitted.png,После завершения работ доступен уровень 3.
+Культурный центр,RU,,,a3abf369,fit24/city/room-cultural-centre.png,Два предмета и выставка на четвёртом уровне.
