@@ -96,11 +96,11 @@ public partial class MainScene
             result.AddChild(crew);
             foreach (var member in registered.Take(6))
             {
-                if (!_world.Characters.TryGetValue(member, out var participant)) continue;
+                if (!_world.Characters.ContainsKey(member)) continue;
                 var face = new TextureRect { CustomMinimumSize = new Vector2(55, 62),
-                    Texture = SupporterMark(member), TooltipText = participant.Name,
-                    AccessibilityName = participant.Name, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
+                BindSupporterPrint(face, member);
                 crew.AddChild(face);
             }
         }

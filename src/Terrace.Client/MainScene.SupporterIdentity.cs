@@ -48,11 +48,36 @@ public partial class MainScene
     {
         var view = new TextureRect
         {
-            Texture = SupporterMark(id), CustomMinimumSize = new Vector2(edge, edge),
+            CustomMinimumSize = new Vector2(edge, edge),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
+        BindSupporterPrint(view, id);
+        parent.AddChild(view);
+    }
+
+    // Speaker and applications reuse one frame. A change of subject must
+    // remove both the old credit and the date printed on the old negative.
+    private static void ClearSupporterPrint(TextureRect view)
+    {
+        view.Texture = null;
+        view.AccessibilityName = string.Empty;
+        view.TooltipText = string.Empty;
+        view.SelfModulate = Colors.White;
+        foreach (var key in PrintKeys)
+            if (view.HasMeta(key)) view.RemoveMeta(key);
+    }
+
+    private static readonly string[] PrintKeys =
+        { "portrait_id", "portrait_kind", "portrait_cell", "portrait_sheet", "file_photo", "intake_photo_year", "file_imprint" };
+
+    private void BindSupporterPrint(TextureRect view, CharacterId id)
+    {
+        if (view.HasMeta("portrait_id")) ClearSupporterPrint(view);
+        int edge = (int)view.CustomMinimumSize.X;
+        view.Texture = SupporterMark(id);
+        view.AccessibilityName = CharacterName(id);
         view.SetMeta("portrait_id", id.Value.ToString());
         view.SetMeta("portrait_kind","initials");
         if (ChosenIllustration(id) is { } art)
@@ -66,9 +91,9 @@ public partial class MainScene
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);
             if (file.Illustration != null) ApplyCircuitCredit(view, id, file.Illustration);
-            else if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
+            else MarkArchivedPhotograph(view, id, edge);
         }
-        parent.AddChild(view);
+        view.TooltipText = view.AccessibilityName;
     }
 
     // Keep the original negative across careers and elections. A photograph
@@ -89,18 +114,24 @@ public partial class MainScene
             : BiographyText(", file photograph", ", архивное фото");
         view.SetMeta("file_photo", true);
         if (intake is int source) view.SetMeta("intake_photo_year", source);
-        // A warm print stock and a reverse year imprint leave the face and
-        // the cached atlas intact. The small assembly register stays unmarked.
+        // Keep a credit on thumbnails, but don't cover a small face with type.
+        if (edge < 70) return;
+        view.SetMeta("file_imprint", text);
+        view.QueueRedraw();
         float years = filed is int start ? Math.Clamp((_world.CurrentDate.Year - start) / 45f, 0, 1) : 0;
         view.SelfModulate = new Color(1f, 1f - .05f * years, 1f - .13f * years);
-        var face = _figureFont ?? view.GetThemeDefaultFont();
-        int size = edge >= 124 ? 15 : 13;
-        float width = face.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 8;
+        if (view.HasMeta("imprint_bound")) return;
+        view.SetMeta("imprint_bound", true);
         view.Draw += () =>
         {
+            if (!view.HasMeta("file_imprint")) return;
+            var inscription = view.GetMeta("file_imprint").AsString();
+            var face = _figureFont ?? view.GetThemeDefaultFont();
+            int size = view.CustomMinimumSize.X >= 124 ? 15 : 13;
+            float width = face.GetStringSize(inscription, HorizontalAlignment.Left, -1, size).X + 8;
             var origin = new Vector2(0, view.Size.Y - size - 5);
             view.DrawRect(new Rect2(origin, new Vector2(width, size + 5)), new Color(.09f, .08f, .07f, .88f));
-            view.DrawString(face, origin + new Vector2(4, size), text, HorizontalAlignment.Left, -1, size, new Color("f5e4bd"));
+            view.DrawString(face, origin + new Vector2(4, size), inscription, HorizontalAlignment.Left, -1, size, new Color("f5e4bd"));
         };
     }
 

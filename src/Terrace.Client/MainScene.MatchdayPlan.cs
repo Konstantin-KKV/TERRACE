@@ -1210,11 +1210,10 @@ public partial class MainScene
 
     private void AddHolderPrint(Container parent, CharacterId id)
     {
-        var name = CharacterName(id);
         var face = new TextureRect { CustomMinimumSize = new Vector2(48, 56),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Texture = SupporterMark(id), TooltipText = name, AccessibilityName = name,
             MouseFilter = MouseFilterEnum.Pass };
+        BindSupporterPrint(face, id);
         face.SetMeta("member", id.Value.ToString());
         parent.AddChild(face);
     }

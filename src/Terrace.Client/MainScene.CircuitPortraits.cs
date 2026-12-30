@@ -192,14 +192,8 @@ public partial class MainScene
             foreach (var node in _careerMode.FindChildren("*", "TextureRect", true, false))
             {
                 if (node is not TextureRect view || !view.HasMeta("portrait_id") ||
-                    view.GetMeta("portrait_id").AsString() != id.Value.ToString() ||
-                    view.GetParent() is not Container host) continue;
-                var positionInRow=view.GetIndex();
-                var edge=(int)view.CustomMinimumSize.X;
-                host.RemoveChild(view);
-                view.QueueFree();
-                AddSupporterMark(host,id,edge);
-                host.MoveChild(host.GetChild(-1),positionInRow);
+                    view.GetMeta("portrait_id").AsString() != id.Value.ToString()) continue;
+                BindSupporterPrint(view, id);
             }
             RefreshNotice();
             Show();

@@ -303,7 +303,7 @@ public partial class MainScene
             _sponsorBook.Visible = false;
             ClearChildren(_sponsorBook);
             _candidateProfile.Text = _candidateName.Text = _admissionStage.Text = _admissionNext.Text = "";
-            _admissionPortrait.Texture = null;
+            ClearSupporterPrint(_admissionPortrait);
             ClearChildren(_admissionSources);
             ClearChildren(_recruitButtons);
             return;
@@ -338,8 +338,7 @@ public partial class MainScene
         var pending = _simulator.OpenCandidacy(organization.Id, characterId);
         var article = pending == null ? _simulator.AdmissionAt(organization.Id) : pending.Article;
         var character = _world.Characters[characterId];
-        _admissionPortrait.Texture = SupporterMark(characterId);
-        _admissionPortrait.AccessibilityName = CharacterName(view.CharacterId);
+        BindSupporterPrint(_admissionPortrait, characterId);
         DescribeApplication(organization, view, pending, character);
         var links = view.PublicTies.ToHashSet(StringComparer.Ordinal);
         var lines = view.Grounds.Where(line => !links.Contains(line))

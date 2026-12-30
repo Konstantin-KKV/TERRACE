@@ -748,20 +748,6 @@ public partial class MainScene
         }
     }
 
-    private void BindCouncilCredit(TextureRect view,CharacterId id)
-    {
-        view.SetMeta("portrait_id",id.Value.ToString());
-        // The speaker frame is reused when the player moves to another person.
-        // Do not leave a previous illustration credit on a photograph or initials.
-        view.AccessibilityName=CharacterName(id);
-        foreach(var key in new[]{"portrait_sheet","portrait_cell","portrait_kind"})
-            if(view.HasMeta(key)) view.RemoveMeta(key);
-        if (ChosenIllustration(id) is { } art)
-        {
-            if (CircuitPortraits.Texture(art.Number,art.Sha256)!=null) ApplyCircuitCredit(view,id,art);
-            else MissingPrint(view,id,art.Number);
-        }
-    }
 
     private void ReadAssemblyRoll()
     {
@@ -1046,13 +1032,12 @@ public partial class MainScene
 
             var frame = new TextureRect
             {
-                Texture = SupporterMark(id),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 CustomMinimumSize = new Vector2(96, 104), SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
             };
-            BindCouncilCredit(frame,id);
+            BindSupporterPrint(frame, id);
             person.AddChild(frame);
             // A small mounted portrait on the desk. Keep the entire atlas cell and the hit target together.
             person.Draw += () =>
@@ -1116,8 +1101,7 @@ public partial class MainScene
                     person.QueueRedraw();
                 }
                 _speakerImage.GetParent<Control>().Visible = true;
-                _speakerImage.Texture = SupporterMark(id);
-                BindCouncilCredit(_speakerImage,id);
+                BindSupporterPrint(_speakerImage, id);
                 _speakerName.Text = CharacterName(id);
                 _speakerStanding.Text = seat is null ? MembershipStatusLabel(organization.Members[id])
                     : BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}");
