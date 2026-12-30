@@ -146,6 +146,9 @@ func first_day()->bool:
         await wait_for_reader(1.6)
     if not await use("design-save",3):return false
     if not await use("workshop-review-saved-design",4.4):return false
+    var cut:=view("order-proof-cuts") as Label
+    if not need(cut and "бумага × 7" in cut.text and "картон × 10" in cut.text and "ткань × 15" in cut.text and
+        not view("order-proof-reason"),"Wrong saved revision in cut list"):return false
     var forecast:=view("home-order-quality") as Label
     if not need(forecast and "Прогноз · 49 × 2/3 ≈ 33/100" in forecast.text and
         not view("home-order-rent") and not view("matchday-display-grade"),"Wrong estimate, rent or leaked outcome"):return false

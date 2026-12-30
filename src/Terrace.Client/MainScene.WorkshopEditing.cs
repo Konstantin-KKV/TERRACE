@@ -619,7 +619,7 @@ public partial class MainScene
         _workshopMeter.AddThemeStyleboxOverride("background", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 0, 0));
         _workshopMeter.AddThemeStyleboxOverride("fill", TerraceDesign.FlatStyle(missing > 0 ? TerraceDesign.Focus :
             TerraceDesign.Success, TerraceDesign.Rule, 0, 0, 0));
-        var names = roster?.Select(id => _world.Characters[id].Name).ToArray() ?? Array.Empty<string>();
+        var names = roster?.Select(id => CharacterName(id)).ToArray() ?? Array.Empty<string>();
         _workshopHolderNames.Text = string.Join(", ", names.Take(2)) + (names.Length > 2 ? $" (+{names.Length - 2})" : string.Empty);
         _workshopHolderNames.Visible = names.Length > 0;
         // The quote refreshes on every drag. Reuse the four proof portraits

@@ -16,7 +16,7 @@ internal static partial class TerraceDesign
     internal static readonly Color PanelPressed = new("293138");
     internal static readonly Color Text = new("EEEAE2");
     internal static readonly Color Muted = new("AEB8BB");
-    internal static readonly Color DisabledText = new("78848A");
+    internal static readonly Color DisabledText = new("939FA4");
     internal static readonly Color Focus = new("E8AE43");
     internal static readonly Color Interaction = Focus;
     internal static readonly Color Warning = new("D37864");
@@ -362,7 +362,8 @@ internal static partial class TerraceDesign
         var ink = paper ? new Color("672129") : new Color("f5ce92");
         // Reading links are ink on the page. A commitment has a solid plate.
         var edge = paper ? new Color("8a463764") : new Color("d8b27d66");
-        var fill = paper ? new Color("fff3d523") : new Color("10131690");
+        // Shared links can straddle dark photographic stock or a pale ticket edge.
+        var fill = paper ? new Color("f4ebd8ef") : new Color("101316d8");
         theme.SetTypeVariation(role, "Button");
         theme.SetFont("font", role, label);
         theme.SetFontSize("font_size", role, 19);
@@ -376,7 +377,7 @@ internal static partial class TerraceDesign
                 down ? 4 : 0, disabled ? 0 : hover ? 3 : 1, 9, 5);
             TerracePresentation.UseStyle(theme, state, role, plate);
             theme.SetColor(TextKey(state), role, down ? Colors.White : hover ? Base :
-                disabled ? (paper ? new Color("63594a") : Muted) : ink);
+                disabled ? (paper ? new Color("564d42") : Muted) : ink);
         }
         theme.SetColor("font_focus_color", role, ink);
         TerracePresentation.UseStyle(theme, "focus", role, FocusStyle(paper ? new Color("075974") : Focus, 3));
@@ -519,6 +520,8 @@ internal static partial class TerraceDesign
         theme.SetFont("font", "PopupMenu", label);
         theme.SetFontSize("font_size", "PopupMenu", 19);
         theme.SetConstant("v_separation", "PopupMenu", 9);
+        theme.SetFont("font", "PopupMenu", label);
+        theme.SetFontSize("font_size", "PopupMenu", 19);
         Paint("PopupMenu", "panel", Binding("panel_dark", 10, 7, Panel, Rule));
         theme.SetColor("font_disabled_color", "PopupMenu", Muted);
         theme.SetColor("font_accelerator_color", "PopupMenu", Muted);

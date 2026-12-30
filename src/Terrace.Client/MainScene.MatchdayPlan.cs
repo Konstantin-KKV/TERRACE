@@ -1495,27 +1495,14 @@ public partial class MainScene
             TicketItem(ticket, Ui("matchday-display"), DisplayStatus(organization, fixture, display), displayAction);
             if (display?.Design != null && _simulator.PrintMaterialsFor(organization.Id, fixture.Id) is { } lot)
             {
-                var state = lot.Custody switch
-                {
-                    PrintCustody.Reserved => BiographyText("Reserved", "В резерве"),
-                    PrintCustody.Retained => BiographyText("Retained", "На хранении"),
-                    _ => BiographyText("Used", "Израсходовано")
-                };
-                if (!lot.Ready)
-                {
-                    var due = MatchDate(lot.ReadyOn);
-                    state = lot.Custody == PrintCustody.Retained
-                        ? BiographyText($"Printing · Retained from {due}", $"Печать · На хранении с {due}")
-                        : BiographyText($"Reserved · printing until {due}", $"В резерве · печать до {due}");
-                }
+                var state = LotState(lot);
                 var lotLabel = OverviewLabel(ticket, BiographyText(
                     $"{state} · {lot.Total} cells   /   r{lot.Revision}",
                     $"{state} · {lot.Total} яч.   /   версия {lot.Revision}"), 18, Ink);
                 lotLabel.Name = "order-material-lot";
                 lotLabel.SetMeta("material_cells", lot.Total);
                 lotLabel.SetMeta("ready", lot.Ready);
-                var cut = string.Join("  ·  ",lot.Cells.OrderBy(m => m.Key)
-                    .Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}"));
+                var cut = CutLabel(lot.Cells);
                 if (cut.Length > 0) OverviewLabel(ticket, BiographyText("Paid cut list · ", "Оплаченный раскрой · ") +
                     cut, 18, Ink).Name = "matchday-paid-materials";
                 if (!played) ReservedStudy(ticket,organization,fixture,lot);

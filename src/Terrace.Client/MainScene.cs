@@ -437,7 +437,7 @@ public partial class MainScene : Control
         _choreographySection.AddChild(new HSeparator());
         _choreographySection.AddChild(new Label { Text = Ui("matchday-choreography") });
         _choreoDetails = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _choreographySection.AddChild(_choreoDetails);
+
         _choreoChoiceRow = new HFlowContainer();
         _choreographySection.AddChild(_choreoChoiceRow);
         _choreoChoiceRow.AddChild(new Label { Text = Ui("matchday-layout") });
@@ -454,7 +454,7 @@ public partial class MainScene : Control
         _choreoGrid = new GridContainer();
         _choreoGrid.AddThemeConstantOverride("h_separation", 2);
         _choreoGrid.AddThemeConstantOverride("v_separation", 2);
-        _choreographySection.AddChild(_choreoGrid);
+        BuildOrderBench();
         _choreoPreview = new Label { Name = "joint-display-terms", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _choreographySection.AddChild(_choreoPreview);
         BuildHomeOrder(_choreographySection);
@@ -624,7 +624,7 @@ public partial class MainScene : Control
                 MatchDate(confirmed.ConfirmedOn), confirmed.MinimumParticipants, who);
             if (confirmed.Cancellation != null)
                 _choreoDetails.Text += "\n" + DisplayCalledOff(confirmed.Cancellation);
-            RenderChoreographyPattern(confirmed.Pattern, confirmed.Cancellation == null ? 1f : 0f, confirmed.Design);
+            RenderChoreographyPattern(confirmed.Pattern, confirmed.Cancellation == null ? 1f : 0.4f, confirmed.Design);
             if (confirmed.Design is { } printed)
             {
                 var source=_simulator.GetStandDesign(printed.DesignId).Revisions.Single(r=>r.Number==printed.Revision);
@@ -633,6 +633,7 @@ public partial class MainScene : Control
                     exchanged.Add(BiographyText("Programme","Программка")+"   /   "+SignedCaption(source,approval));
             }
             _choreoPreview.Text = string.Join("\n", exchanged);
+            BindOrderBench(organization, fixture, null, confirmed);
             return;
         }
 
@@ -645,7 +646,7 @@ public partial class MainScene : Control
         _choreoPartnerSelector.Select(0);
         for (var index = 0; index < partners.Count; index++)
         {
-            _choreoPartnerSelector.AddItem(Ui("matchday-display-joint", partners[index].Name));
+            _choreoPartnerSelector.AddItem(Ui("matchday-display-joint", OrganizationName(partners[index].Id)));
             _choreoPartnerSelector.SetItemMetadata(index + 1, partners[index].Id.Value.ToString());
             if (partners[index].Id == _choreoPartnerId)
                 _choreoPartnerSelector.Select(index + 1);
@@ -663,6 +664,7 @@ public partial class MainScene : Control
             _choreoDetails.Text = Ui("matchday-display-unavailable");
             _choreoPreview.Text = string.Empty;
             _choreoCommit.Disabled = true;
+            BindOrderBench(organization, fixture, null, null);
             return;
         }
 
@@ -694,13 +696,14 @@ public partial class MainScene : Control
             }
         }
         _choreoPreview.Text = string.Join("\n", notes);
-        RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f, selected.Layout.Design);
+        RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.85f, selected.Layout.Design);
 
         _choreoCommit.Text = selected.PartnerId is { } proposeTo
             ? Ui("matchday-display-propose", OrganizationName(proposeTo), MatchDate(fixture.Date), Money(selected.OrganizerCost))
             : Ui("matchday-book-dated", Money(selected.OrganizerCost), LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         _choreoCommit.Disabled = selected.UnavailableReason is not null;
         _choreoCommit.AccessibilityDescription = _choreoCommit.TooltipText = DisplayBlock(organization, fixture, selected) ?? string.Empty;
+        BindOrderBench(organization, fixture, selected, null);
     }
 
     /// <summary>Draws a stored pattern as coloured cells. A dimmed grid means the projected display would be incomplete.</summary>
@@ -1155,6 +1158,7 @@ public partial class MainScene : Control
                 var heading = $"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)}";
                 if (fixture.Result is not null) heading += " · " + Ui("matchday-played-picker");
                 _matchdayPicker.AddItem(heading);
+                _matchdayPicker.SetItemTooltip(_matchdayPicker.ItemCount - 1, heading);
                 _matchdayPicker.SetItemMetadata(_matchdayPicker.ItemCount - 1, fixture.Id.Value.ToString());
                 if (fixture.Id == active.Id) selected = _matchdayPicker.ItemCount - 1;
             }
