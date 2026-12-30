@@ -24,6 +24,11 @@ public partial class MainScene
         ReadPaper(_collectionBook, "visits");
     }
 
+    // A translated caption is a reading of the original stamped venue.
+    // Keep the search key and the dated name even after a stadium move.
+    private string StampedGround(PassportEntry entry) =>
+        PilotNames.Ground(entry.GroundId, entry.Ground).In(_russian);
+
     private void BuildVisitAlbum(VBoxContainer album)
     {
         var group = GetSelectedOrganization();
@@ -41,7 +46,7 @@ public partial class MainScene
         string LocalMatch(PassportEntry item) => _russian && fixtures.TryGetValue(item.FixtureId, out var f)
             ? FixtureLabel(f) : item.Match;
         var archive = new VisitArchive(passport.Entries, _world.Seasons, displays,
-            v => LocalMatch(v) + " " + AtlasCityLabel(v.City),
+            v => LocalMatch(v) + " " + AtlasCityLabel(v.City) + " " + StampedGround(v),
             id => fixtures.GetValueOrDefault(id)?.Kind switch
             {
                 FootballFixtureKind.InternationalClubFriendly => BiographyText("International friendly", "Международный товарищеский матч"),
@@ -81,7 +86,7 @@ public partial class MainScene
         var imprint = ColumnBody(cover);
         var title = EditorialLabel(imprint, BiographyText("Match album", "Альбом матчей"), roomy ? 41 : 33, Ink);
         title.AddThemeFontOverride("font", _editorialFont);
-        BoldLabel(imprint, group.Name, 19, Burgundy);
+        BoldLabel(imprint, OrganizationName(group.Id), 19, Burgundy);
         var edging = new Control { Name = "album-knit", CustomMinimumSize = new Vector2(0, 9), MouseFilter = MouseFilterEnum.Ignore };
         index.AddChild(edging);
         edging.Resized += edging.QueueRedraw;
@@ -130,7 +135,14 @@ public partial class MainScene
         var season = Filter(years, "season", BiographyText("Season","Сезон"), archive.Pages.Select(p => p.Season?.DisplayName));
         var fields = Columns(filters, 4);
         var cup = Filter(fields, "competition", BiographyText("Competition","Турнир"), archive.Pages.Select(p => p.Competition));
-        var venue = Filter(fields,"venue",BiographyText("Ground","Стадион"),archive.Pages.Select(p => p.Visit.Ground));
+        var venues = archive.Pages.Select(p => p.Visit).Where(p => !string.IsNullOrEmpty(p.Ground))
+            .DistinctBy(p => p.Ground).ToArray();
+        var venue = Filter(fields,"venue",BiographyText("Ground","Стадион"),venues.Select(p => p.Ground));
+        for (var i = 0; i < venues.Length; i++)
+        {
+            venue.SetItemMetadata(i + 1, venues[i].Ground);
+            venue.SetItemText(i + 1, StampedGround(venues[i]));
+        }
         var events = Columns(filters,4);
         var history = Filter(events,"event",BiographyText("All visits","Все визиты"),
             new [] { BiographyText("Home only","Только дома"), BiographyText("First visits","Первые визиты"),
@@ -218,7 +230,7 @@ public partial class MainScene
             var returnLine = ordinal <= 1 ? BiographyText("First visit", "Первое посещение")
                 : BiographyText($"Visit {ordinal} · first here {MatchDate(record.FirstHere)}",
                     $"Визит № {ordinal} · впервые здесь {MatchDate(record.FirstHere)}");
-            AlbumDateline(leaf, visit.Date, AtlasCityLabel(visit.City), visit.Ground);
+            AlbumDateline(leaf, visit.Date, AtlasCityLabel(visit.City), StampedGround(visit));
             var mounts = Columns(leaf, 23);
             var location = fixtures.GetValueOrDefault(visit.FixtureId);
             var view = location == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(location)?.Value);
@@ -274,7 +286,8 @@ public partial class MainScene
             || venue.Selected > 0 || !string.IsNullOrWhiteSpace(words.Text);
         void Populate()
         {
-            entries = archive.Find(int.TryParse(Value(year),out var n) ? n : null, Value(season), Value(cup), Value(venue),
+            entries = archive.Find(int.TryParse(Value(year),out var n) ? n : null, Value(season), Value(cup),
+                venue.Selected <= 0 ? null : venue.GetItemMetadata(venue.Selected).AsString(),
                 _albumAway ? MatchdayVenue.Away : history.Selected == 1 ? MatchdayVenue.Home : null,
                 history.Selected == 2, history.Selected == 3, words.Text).Select(p => p.Visit).ToArray();
             openIndex.Text = BiographyText($"Find a ticket   ·   {entries.Length} / {archive.Pages.Count}",
@@ -288,7 +301,7 @@ public partial class MainScene
             foreach (var item in entries)
             {
                 int row = list.AddItem($" {item.Date:dd.MM.yy}     {item.Score}     {AtlasCityLabel(item.City)}");
-                list.SetItemTooltip(row, LocalMatch(item) + "   /   " + item.Ground);
+                list.SetItemTooltip(row, LocalMatch(item) + "   /   " + StampedGround(item));
             }
             int selected = Math.Max(0, Array.FindIndex(entries, e => e.FixtureId == _albumMark));
             if (list.Visible)
@@ -537,7 +550,7 @@ public partial class MainScene
             var crest = team == null ? null : ClubBadge(team.Id);
             var sticker = new Button { Name = "visit-sticker-" + game.Id.Value, CustomMinimumSize = new Vector2(136, 128),
                 MouseDefaultCursorShape = CursorShape.PointingHand, ClipContents = true,
-                TooltipText = caption + "   /   " + visit.Ground + "   /   " + MatchDate(visit.Date) };
+                TooltipText = caption + "   /   " + StampedGround(visit) + "   /   " + MatchDate(visit.Date) };
             sticker.AccessibilityName = sticker.TooltipText;
             line.AddChild(sticker);
             foreach (string state in new[] { "normal", "pressed", "hover", "focus" })
@@ -578,7 +591,12 @@ public partial class MainScene
         stub.AddThemeConstantOverride("separation", wide ? 11 : 6);
         var game = _world.Fixtures.FirstOrDefault(f => f.Id == mark.FixtureId);
         bool clubMatch = game != null && game.Kind != FootballFixtureKind.NationalFriendly;
-        var banner = Columns(stub, 15);
+        // The printed tear runs through the final quarter of the stock.
+        // Set the type on the main leaf and keep the serial on the counterfoil.
+        var band = Columns(stub, 20);
+        var banner = Columns(band, 10);
+        banner.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        banner.SizeFlagsStretchRatio = 2.64f;
         var side = CareerUi(mark.Venue == MatchdayVenue.Away ? "away" : "home");
         var heading = BoldLabel(banner, side.ToUpper(UiCulture), wide ? 27 : 21, Burgundy);
         heading.AddThemeFontOverride("font", _displayFont);
@@ -590,8 +608,10 @@ public partial class MainScene
         date.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         if (_simulator.SeasonRoundOf(mark.FixtureId) is { } place)
         {
-            var serial = BoldLabel(banner, BiographyText("RND", "ТУР") + $" {place.Round:00}", wide ? 20 : 16, MutedInk);
+            var serial = BoldLabel(band, BiographyText("RND", "ТУР") + $" {place.Round:00}", wide ? 20 : 16, MutedInk);
             serial.Name = key + "-edition";
+            serial.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            serial.HorizontalAlignment = HorizontalAlignment.Right;
             serial.AddThemeFontOverride("font", _figureFont);
             serial.AutowrapMode = TextServer.AutowrapMode.Off;
             serial.VerticalAlignment = VerticalAlignment.Center;
@@ -607,33 +627,50 @@ public partial class MainScene
             DrawClubBinding(strip, _world.Clubs[game.AwayClubId], new Rect2(half + 2, 0, half - 2, 9));
         };
         strip.Resized += strip.QueueRedraw;
-        var row = Columns(stub, 8);
-        var description = ColumnBody(row, 3.28f);
+        var row = Columns(stub, 22);
+        var description = ColumnBody(row, 2.64f);
+        description.Name = key + "-leaf";
         if (clubMatch)
         {
             foreach (var team in new[] { _world.Clubs[game.HomeClubId], _world.Clubs[game.AwayClubId] })
             {
                 var club = Columns(description, 10);
                 ClubPrint(club, team, wide ? 58 : 46);
-                var name = BoldLabel(club, team.Name, wide ? 31 : 25, Ink);
+                var name = BoldLabel(club, ClubTableName(team.Id), wide ? 31 : 25, Ink);
+                name.Name = team.Id == game.HomeClubId ? key + "-home" : key + "-visitor";
+                name.TooltipText = name.AccessibilityName = name.Text;
+                name.MouseFilter = MouseFilterEnum.Pass;
+                name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 name.AddThemeFontOverride("font", _displayFont);
                 name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 name.VerticalAlignment = VerticalAlignment.Center;
             }
         }
         else EditorialLabel(description, WorkshopMatch(mark.FixtureId, mark.Match), 24, Ink);
+        Rule(description, RuleInk, 1);
+        var venueLine = OverviewLabel(description, StampedGround(mark) + "\n" + AtlasCityLabel(mark.City),
+            wide ? 21 : 18, Ink);
+        venueLine.Name = key + "-venue";
+        venueLine.TooltipText = venueLine.AccessibilityName = venueLine.Text;
+        venueLine.MouseFilter = MouseFilterEnum.Pass;
+        venueLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        BoldLabel(description, BiographyText($"Group attendance  {mark.Party}", $"От группы  {mark.Party}"), wide ? 20 : 17, Burgundy);
         var end = ColumnBody(row, 1);
         end.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mount = new CenterContainer { CustomMinimumSize = new Vector2(0, 80), MouseFilter = MouseFilterEnum.Ignore };
         end.AddChild(mount);
         var seal = new PanelContainer { Name = key + "-seal", MouseFilter = MouseFilterEnum.Ignore };
-        var border = PaperStyle(Colors.Transparent, StampViolet, wide ? 9 : 6, 4);
+        var border = PaperStyle(Colors.Transparent, StampViolet, wide ? 7 : 4, 4);
         border.SetBorderWidthAll(3);
         border.SetCornerRadiusAll(mark.Venue == MatchdayVenue.Away ? 16 : 2);
         seal.AddThemeStyleboxOverride("panel", border);
         mount.AddChild(seal);
         var score = EditorialLabel(seal, mark.Score ?? "—", wide ? 39 : 30, StampViolet);
         score.AddThemeFontOverride("font", _figureFont);
+        var full = wide ? 39 : 30;
+        var width = _figureFont.GetStringSize(score.Text, HorizontalAlignment.Left, -1, full).X;
+        if (width > (wide ? 85 : 63))
+            score.AddThemeFontSizeOverride("font_size", Math.Max(17, (int)(full * (wide ? 85 : 63) / width)));
         score.AutowrapMode = TextServer.AutowrapMode.Off;
         // Containers reset the transform of their immediate children during a sort.
         // Apply the impression after sizing and keep the dry impression in static mode.
@@ -642,7 +679,8 @@ public partial class MainScene
         {
             seal.PivotOffset = seal.Size * .5f;
             seal.Rotation = angle * (1f + .7f * (1f - pressure));
-            seal.Scale = Vector2.One * (1 + .21f * (1 - pressure));
+            // Grow into the reserved footprint. Overshoot would cross the perforation at 720p.
+            seal.Scale = Vector2.One * (.88f + .12f * pressure);
             seal.SelfModulate = score.SelfModulate = new Color(1, 1, 1, .32f + .68f * pressure);
         }
         mount.SortChildren += () => SetInk(1);
@@ -651,9 +689,6 @@ public partial class MainScene
             var imprint = seal.CreateTween();
             imprint.TweenMethod(Callable.From<float>(SetInk), 0f, 1f, .16).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
         }
-        Rule(stub, RuleInk, 1);
-        OverviewLabel(stub, mark.Ground + "   /   " + AtlasCityLabel(mark.City), wide ? 21 : 18, Ink);
-        BoldLabel(stub, BiographyText($"Group attendance  {mark.Party}", $"От группы  {mark.Party}"), wide ? 20 : 17, Burgundy);
         var tear = new Control { CustomMinimumSize = new Vector2(0,14), MouseFilter = MouseFilterEnum.Ignore };
         stub.AddChild(tear);
         tear.Draw += () =>

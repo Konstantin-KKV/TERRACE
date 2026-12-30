@@ -72,12 +72,10 @@ public partial class MainScene
         right.CustomMinimumSize = new Vector2(360, 0);
         right.AddThemeConstantOverride("separation", 9);
         var journey = away && !played;
-        var bus = journey && plan == null && CityJourneyRegistry.RegularBus(_world,club.Id,game);
-        var key = journey && !bus && plan?.Cancellation == null && (rail || plan == null)
-            ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
-        Texture2D print = journey && plan?.Cancellation == null &&
-            (bus || cover == ProgrammeVehicle.Coach)
-            ? CoachPrint() : null;
+        // An open fare is not a reservation. The cover shows the ground until a route is filed.
+        var vehicle = journey && plan is { Cancellation: null } ? cover : ProgrammeVehicle.None;
+        var key = vehicle == ProgrammeVehicle.Rail ? "world_station_platform" : "world_ground_gate";
+        Texture2D print = vehicle == ProgrammeVehicle.Coach ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {
             // Art-only crops of the supporter photographs, leaving out the kit's mock ticket and lettering.
@@ -89,9 +87,21 @@ public partial class MainScene
             else if (final.HomeGoals != final.AwayGoals)
                 print = TerraceKitArt.Crop("ref01", win ? new Rect2(876, 173, 292, 179) : new Rect2(1236, 757, 432, 181));
         }
-        if (!journey) print ??= StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
+        if (vehicle == ProgrammeVehicle.None) print ??= StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
         print ??= TerraceKitArt.Photo(key);
-        ProgrammePhotograph(photo, print, key, venue.Ground, club, mark?.Party ?? 0);
+        string scene = vehicle switch
+        {
+            ProgrammeVehicle.Rail => BiographyText("Rail journey", "Поезд"),
+            ProgrammeVehicle.Coach => BiographyText("Road journey", "Автобус"),
+            _ when played => BiographyText("After the whistle", "После свистка"),
+            _ => BiographyText("Match venue", "Место встречи")
+        };
+        var credit = BiographyText("Illustration", "Иллюстрация") + "   /   " + scene;
+        ProgrammePhotograph(photo, print, key, credit, club, mark?.Party ?? 0);
+        var photoCredit = BoldLabel(photo, credit, 17, MutedInk);
+        photoCredit.Name = "programme-photo-credit";
+        photoCredit.SetMeta("transport", vehicle.ToString());
+        photoCredit.SetMeta("fixture_id", game.Id.Value.ToString());
         var place = journey ? home + "  →  " + destination : GroundName(game);
         EditorialLabel(photo, place, 24, Ink).Name = "programme-gate";
         if (!journey) BoldLabel(photo, destination, 18, Burgundy);
@@ -128,7 +138,7 @@ public partial class MainScene
             if(report!=null)
                 foreach(var who in report.Signed)
                     if(NeighbourhoodVoices.Public(_world,who) is {Memory:not null} witness)
-                        EditorialLabel(photo,_world.Characters[who].Name+"   /   "+
+                        EditorialLabel(photo,CharacterName(who)+"   /   "+
                             BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»"),18,Ink).Name=
                             who==captions.Host ? "derby-first" : "derby-second";
         }
@@ -158,7 +168,7 @@ public partial class MainScene
             VisitStub(right, mark, () => OpenVisit(game.Id), "programme-visit", BiographyText("Open visit album", "Открыть альбом"));
         else
         {
-            var slip = DocumentSurface(right, "ticket", Sheet);
+            var slip = DocumentSurface(right, "document", Sheet);
             EditorialLabel(slip, played ? BiographyText("No group stamp", "Нет штампа группы") :
                 BiographyText("Before the match", "До матча"), 25, Ink);
             if (played)
@@ -176,11 +186,13 @@ public partial class MainScene
                 }
                 if (plan?.Cancellation is null)
                 {
-                    var names = _simulator.ProjectedMatchdayMembers(group.Id, game.Id);
+                    var names = away && plan == null && ready != null
+                        ? _simulator.PreviewAwayParty(group.Id, game.Id, ready)
+                        : _simulator.ProjectedMatchdayMembers(group.Id, game.Id);
                     if (names.Count > 0)
                     {
                         var line = Columns(writing, 6);
-                        var seats = plan?.Capacity ?? ready?.Option.Capacity ?? 4;
+                        var seats = plan == null ? ready?.ProjectedAttendance ?? 0 : reading.People;
                         foreach (var id in names.Take(Math.Min(seats, 4))) AddHolderPrint(line, id);
                     }
                 }
@@ -277,7 +289,7 @@ public partial class MainScene
         void Team(FootballClub side, bool first)
         {
             if (!first) ClubPrint(head, side, 80);
-            var team = EditorialLabel(head, side.Name.ToUpper(UiCulture), played ? 50 : 41, Ink);
+            var team = EditorialLabel(head, ClubTableName(side.Id).ToUpper(UiCulture), played ? 50 : 41, Ink);
             team.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             team.VerticalAlignment = VerticalAlignment.Center;
             team.HorizontalAlignment = first ? HorizontalAlignment.Right : HorizontalAlignment.Left;
@@ -304,19 +316,19 @@ public partial class MainScene
         Rule(issue, Ink, 2);
     }
 
-    private static void ProgrammePhotograph(Container parent, Texture2D texture, string key, string ground, FootballClub club, int attendance)
+    private static void ProgrammePhotograph(Container parent, Texture2D texture, string key, string credit, FootballClub club, int attendance)
     {
         var photo = new Control { Name = "programme-photo", CustomMinimumSize = new Vector2(0, 204),
             SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, ClipContents = true,
-            AccessibilityName = ground };
+            AccessibilityName = credit };
         parent.AddChild(photo);
         photo.Draw += () =>
         {
             var area = photo.Size;
             if (area.X < 20 || area.Y < 20) return;
-            photo.DrawRect(new Rect2(Vector2.Zero, area), Ink);
+            photo.DrawRect(new Rect2(Vector2.Zero, area), new Color("f5eddb"));
             if (texture != null)
-                DrawBleed(photo, texture, new Rect2(4, 12, area.X - 8, area.Y - 24), 1f);
+                DrawBleed(photo, texture, new Rect2(7, 7, area.X - 14, area.Y - 14), 1f);
             else
             {
                 DrawWorldLinocut(photo, key);
@@ -339,15 +351,9 @@ public partial class MainScene
                             head + new Vector2(side * 2.6f*r, -1.65f*r), dusk, .68f*r);
                     DrawClubBinding(photo, club, new Rect2(x - 3.2f*r, y - 2.12f*r, 6.4f*r, .76f*r));
                 }
-                photo.DrawRect(new Rect2(0, 0, area.X, 12), Ink);
-                photo.DrawRect(new Rect2(0, area.Y - 12, area.X, 12), Ink);
             }
-            // The two punched edges belong to the negative. The caption stays live on the paper below it.
-            for (float x = 7; x < area.X - 10; x += 16)
-            {
-                photo.DrawRect(new Rect2(x, 4, 8, 4), Sheet);
-                photo.DrawRect(new Rect2(x, area.Y - 8, 8, 4), Sheet);
-            }
+            photo.DrawRect(new Rect2(Vector2.Zero, area), RuleInk, false, 1);
+            photo.DrawRect(new Rect2(0, area.Y - 3, area.X, 3), Burgundy);
         };
         photo.Resized += photo.QueueRedraw;
     }

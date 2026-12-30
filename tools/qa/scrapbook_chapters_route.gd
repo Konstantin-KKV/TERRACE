@@ -20,6 +20,27 @@ func print_page(file_name: String, empty := false) -> bool:
     if not empty:
         var stub := named("album-open-match-stub")
         var people := named("album-attendees") as Label
+        var left:=named("album-open-match-leaf")
+        var score:=named("album-open-match-seal")
+        if not verify(stub and left and score,"No ticket and counterfoil"):return false
+        var tear:float=stub.global_position.x+stub.size.x*.76
+        for line in ["home","visitor","venue"]:
+            var label:=named("album-open-match-"+line) as Label
+            if not verify(label and label.get_global_rect().end.x<tear-8 and label.text==label.tooltip_text
+                and label.text==label.accessibility_name and label.get_line_count()>0
+                and label.get_visible_line_count()==label.get_line_count(),"Clipped ticket "+line):return false
+        if not verify(score.get_global_rect().position.x>tear+2,"Score intrudes into perforation "+str(score.get_global_rect())+" cut="+str(tear)):return false
+        if file_name=="02-first-ticket" and OS.get_cmdline_user_args().has("--type-proof"):
+            var long_name:=named("album-open-match-visitor") as Label
+            var original:=long_name.text
+            long_name.text=local("Ayleswick and Old Borough Railway Athletic Supporters","Спортивное общество железнодорожников Северной набережной")
+            for frame in 7:await process_frame
+            var ground:=named("album-open-match-venue") as Label
+            if not verify(long_name.get_line_count()>=2 and long_name.get_line_count()==long_name.get_visible_line_count()
+                and long_name.get_global_rect().end.x<tear-8 and long_name.get_global_rect().end.y<=ground.global_position.y,
+                "Long ticket line clipped or crossed into venue"):return false
+            long_name.text=original
+            for frame in 7:await process_frame
         if not verify(stub != null and stub.size.x < stub.size.y * 2.4 and people != null and not people.text.is_empty(),
             "Stretched stub or missing witnesses: " + file_name): return false
         if not verify(photo.size.y >= (280 if OS.get_cmdline_user_args().has("--large-ui") else 400),

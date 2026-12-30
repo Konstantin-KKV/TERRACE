@@ -413,7 +413,7 @@ public partial class MainScene
         var fixture = new OptionButton { FitToLongestItem = false, Name = "passport-scrapbook-fixture" };
         foreach (var entry in entries)
         {
-            fixture.AddItem($"{OverviewDate(entry.Date)} · {entry.Ground}");
+            fixture.AddItem($"{OverviewDate(entry.Date)} · {StampedGround(entry)}");
             fixture.SetItemMetadata(fixture.ItemCount-1,entry.FixtureId.Value.ToString());
         }
         contents.AddChild(fixture);
@@ -470,7 +470,7 @@ public partial class MainScene
                 var actual = _world.Fixtures.FirstOrDefault(item => item.Id == selected.FixtureId);
                 var match = actual is null ? selected.Match : FixtureLabel(actual);
                 EditorialLabel(saved, match + (selected.Score is { } score ? "   " + score : ""), 30, Ink);
-                OverviewLabel(saved, $"{selected.Ground} · {AtlasCityLabel(selected.City)}", 17, Ink);
+                OverviewLabel(saved, $"{StampedGround(selected)} · {AtlasCityLabel(selected.City)}", 17, Ink);
                 Rule(saved, RuleInk, 1);
                 if (note.Source is { } fact) MemorySourceLine(saved,fact,"passport-memory",true);
                 EditorialLabel(saved, note.Caption, 23, Ink);
@@ -635,7 +635,7 @@ public partial class MainScene
         head.AutowrapMode = TextServer.AutowrapMode.Off;
         var match = _world.Fixtures.FirstOrDefault(item => item.Id == entry.FixtureId) is { } fixture ? FixtureLabel(fixture) : entry.Match;
         BoldLabel(body, entry.Score is { } score ? $"{match} {score}" : match, 18, Ink);
-        OverviewLabel(body, $"{entry.Ground}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? " · " + PassportCountry(country) : string.Empty),
+        OverviewLabel(body, $"{StampedGround(entry)}, {AtlasCityLabel(entry.City)}" + (entry.Country is { } country ? " · " + PassportCountry(country) : string.Empty),
             17, MutedInk);
         var company = entry.OrganizationId is null
             ? BiographyText("Independently", "Самостоятельно")
@@ -690,7 +690,7 @@ public partial class MainScene
         {
             var role = MembershipStatusLabel(group.Members[id]);
             if (group.LeaderId == id) role += BiographyText(" · holds office", " · занимает должность");
-            RecordLine(body, group.Name, role, Ink, gutter: gutter);
+            RecordLine(body, OrganizationName(group.Id), role, Ink, gutter: gutter);
         }
 
         Rule(body, RuleInk, 1);

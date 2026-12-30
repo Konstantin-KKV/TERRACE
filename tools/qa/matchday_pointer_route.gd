@@ -1365,7 +1365,7 @@ func review_away_fares() -> bool:
     var warning := current_scene.find_child("travel-fare-warning", true, false) as Label
     var date := current_scene.find_child("travel-booking-date", true, false) as Label
     if not check(fares != null and fares.get_meta("option") == "away-charter" and party != null
-        and party.text.contains("Karimova") and party.text.contains("Orlov")
+        and party.text.contains(choose("Karimova","Каримова")) and party.text.contains(choose("Orlov","Орлов"))
         and warning != null and warning.is_visible_in_tree() and warning.text.contains("190")
         and date != null and date.text.contains("620"), "Charter projection, fare difference or balance incorrect"): return false
     var scroll := current_scene.find_child("campaign-scroll", true, false) as ScrollContainer
@@ -1391,7 +1391,7 @@ func review_away_fares() -> bool:
         for i in fields.size():
             var id := "travel-%s-%s" % [fields[i], mode]
             var value := fares.find_child(id, true, false) as Label
-            if not check(value != null and value.is_visible_in_tree() and value.text == expected[mode][i]
+            if not check(value != null and value.is_visible_in_tree() and value.text == expected[mode][i] + (choose("\u00a0CU","\u00a0ед.") if i<3 else "")
                 and bounds.encloses(value.get_global_rect()), "Fare missing, wrong or below the fold: " + id): return false
     for field in [review, coach, train, cash, date, warning, party]:
         if not check(bounds.encloses(field.get_global_rect()), "Fare control below the fold: " + str(field.name)): return false
@@ -1431,7 +1431,7 @@ func programme_route() -> void:
         "Expected a single order instead of a comparison"): return
     for field in ["cash","cost","balance"]:
         var number := quote.find_child("programme-" + field, true, false) as Label
-        if not check(number != null and number.text == {"cash":"1000","cost":"−80","balance":"920"}[field],
+        if not check(number != null and number.text == {"cash":"1000","cost":"−80","balance":"920"}[field]+choose("\u00a0CU","\u00a0ед."),
             "Home banner quote has the wrong " + field): return
     if not await click("match-programme", true): return
     if not await click("matchday-book-on-ticket-home-banner", true): return
@@ -1464,7 +1464,7 @@ func programme_route() -> void:
     var banner := find_button("programme-receipt", true)
     var total := current_scene.find_child("matchday-net-paid", true, false) as Label
     if not check(rehearsal != null and banner != null and "−80" in banner.text and "−20" in rehearsal.text
-        and banner.get_meta("transaction") != rehearsal.get_meta("transaction") and total != null and total.text == "100",
+        and banner.get_meta("transaction") != rehearsal.get_meta("transaction") and total != null and total.text == "100"+choose("\u00a0CU","\u00a0ед."),
         "Banner and rehearsal must be two distinct receipts on one 100 ticket"): return
     var back_to_room := find_button("programme-return", true)
     if not check(back_to_room != null and back_to_room.size.x > 60 and back_to_room.size.y < 70,
@@ -1517,6 +1517,28 @@ func programme_route() -> void:
     if not await page_print("08-full-time") or not await click("programme-return", true): return
     if not await page_print("09-return") or not await click("hq-visit-", true, true): return
     if not await page_print("10-visits"): return
+    if OS.get_cmdline_user_args().has("--album-search"):
+        if not await click("album-find",true):return
+        var search:=current_scene.find_child("album-query",true,false) as LineEdit
+        var venue:=current_scene.find_child("album-venue",true,false) as OptionButton
+        var items:=current_scene.find_child("album-index",true,false) as ItemList
+        if not check(search and venue and venue.item_count==3 and items.item_count==2,"Missing ground index"):return
+        var idx:=0
+        for i in range(1,venue.item_count):
+            if venue.get_item_metadata(i)=="White Borough Oval":idx=i
+        if not check(idx>0 and venue.get_item_text(idx)==choose("White Borough Oval","Овал Белой слободы"),"Wrong caption or archive key"):return
+        venue.select(idx)
+        venue.item_selected.emit(idx)
+        if not check(items.item_count==1 and find_button("album-open-match",true).get_meta("fixture_id")!=fixture,"Wrong stadium"):return
+        venue.select(0)
+        venue.item_selected.emit(0)
+        for word in ["White Borough Oval",choose("White Borough Oval","Овал Белой слободы")]:
+            search.text=word
+            search.text_changed.emit(word)
+            if not check(items.item_count==1,"Missing ground match "+word):return
+        search.clear()
+        search.text_changed.emit("")
+        if not await click("album-find",true) or not check(items.item_count==2,"Lost home visit"):return
     var filter := find_button("album-away", true)
     var visits := current_scene.find_child("album-index", true, false) as ItemList
     if not check(filter != null and visits != null and visits.item_count == 2, "Visit filter missing from the album"): return
