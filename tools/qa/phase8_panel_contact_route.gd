@@ -22,7 +22,8 @@ func frame(label:String) -> bool:
         if label=="03-centred" and not need(evidence.panel_lower_lines==1 and evidence.panel_lower_cuts==5 and
             evidence.panel_lower_grips==1,"Expected one centred span with a single real holder"):return false
         if label=="03-centred" and not need(stage.get_meta("panel_bystanders",0)>0 and stage.get_meta("panel_bystanders")<=4,"No spare spectators or duplicated flank"):return false
-        var public_count := 179 if label=="01-held" else (67 if label=="02-sparse" else 68)
+        # Phase 9 gangway exclusions. Measured on bdd8d28f, before the rigging changes.
+        var public_count := 164 if label=="01-held" else 61
         if not need(stage.get_meta("background_marks")==public_count,"Changed the number of ordinary spectators"):return false
         var action := local("Try one fewer","Убрать одного") if hands==2 else local("Bring one back","Вернуть одного")
         if not need((named("run-sparse") as Button).text==action,"Toggle should state the next action"):return false

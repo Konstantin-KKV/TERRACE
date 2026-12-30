@@ -139,7 +139,7 @@ func quota_exercise() -> void:
     if not await change("sparse") or not await frame("02-sparse"):return
     if not need(named("run-sight").get_meta("pieces")==10 and is_equal_approx(named("run-stage").get_meta("coverage"),1.0/3),"Absence ignored"):return
     if not await tap("centred",true) or not await tap("review") or not await frame("03-centred"):return
-    if not need(is_equal_approx(named("run-stage").get_meta("coverage"),1.0) and (named("run-stats") as Label).text.ends_with("20"),"Fit is infeasible"):return
+    if not need(is_equal_approx(named("run-stage").get_meta("coverage"),1.0) and (named("run-stats") as Label).text.ends_with("20"+char(160)+local("CU","ед.")),"Fit is infeasible"):return
     if not await tap("apply") or not await use("design-layer-undo"):return
     if not need(impression()==draft and original==await quota_snapshot(),"Receipt or draft changed"):return
     print("GODOT AWAY QUOTA PASS ",root.size," ",local("EN","RU")," paid=8 allocated=2 waiting=6 sparse=1 fit=20")
