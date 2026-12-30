@@ -36,7 +36,11 @@ func capacity(before:Dictionary)->bool:
         if not flags and not check(layers==0,"Unpaid effect "+now):return false
         if now=="Display":
             if not check(stage.get_meta("positioned_holders")==2 and layers==32,"Unpaid display or missing pair"):return false
+        var returned:=int(stage.get_meta("returned_flags_drawn",-1))
+        if not check(int(stage.get_meta("hand_flag_painted",0))==0,"Fabricated personal flag"):return false
+        if now in ["Display","Interval"] and not check(returned==0,"Repeated flag "+now):return false
         if now=="Response":
+            if not check(returned==(2 if flags and us>=them else 0),"Pole holders drawn "+str(returned)):return false
             if not check(mood==outcome and layers==(32 if flags and us>=them else 0),
                 "Result not reflected "+str([us,them,mood,layers])):return false
         if now in ["Display","Interval","OurGoals","TheirGoals","Response"]:

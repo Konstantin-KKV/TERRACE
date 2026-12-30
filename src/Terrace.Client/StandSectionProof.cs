@@ -40,7 +40,7 @@ public partial class StandSectionProof : Control
 
     private RailPiece[] _handFlags=Array.Empty<RailPiece>();
     private Texture2D _flagWeave;
-    private int _handPainted;
+    private int _handPainted, _returnPainted = -1;
 
     private static RailPiece CutCloth(BannerArtifact cloth, Func<DesignColour,Color> ink) =>
         new(cloth.Slogan,ink(cloth.Colour),ink(cloth.TextColour),
@@ -933,7 +933,7 @@ public partial class StandSectionProof : Control
         // An issued flag replaces the generic overlay. The rail and the paid
         // deployment have their own independent drawing passes.
         var flag = showFlag && occupied && _handFlags.Length == 0 ? _flagInk : null;
-        int handPainted = 0, parts = 0;
+        int handPainted = 0, returnPainted = 0, parts = 0;
         int poses = occupied ? _poseCount : 0, size = occupied ? _wardrobeCount : 0;
         if (_poses != poses) SetMeta("poses", _poses = poses);
         if (_atlasSize != size) SetMeta("wardrobe", _atlasSize = size);
@@ -1194,11 +1194,26 @@ public partial class StandSectionProof : Control
         }
         if (_cutouts != null && alongHem > 0)
         {
+            // A small group may have no spare people beyond the deployment crew.
+            // Reuse the recorded pole, grip and print only when the sequence
+            // calls for flags again. An assigned personal flag takes precedence.
+            bool recall = _inReview && _coverage <= 0 && Has(Terrace.Simulation.StandLayers.Flags) && FlagsUp;
+            bool RaiseAgain(int i)
+            {
+                if (!recall || !_grips[i].Pole || _grips[i].Engaged || _rotation?.FlagAt(i,false) >= 0)
+                    return false;
+                // Two carriers can have helped the same panel.
+                for (int j=0;j<i;j++)
+                    if (_supports[i].Row == _supports[j].Row && _supports[i].Col == _supports[j].Col
+                        && (_rotation?.FlagAt(j,false) ?? -1) < 0) return false;
+                return true;
+            }
             for (int i = 0; i < alongHem; i++)
             {
                 ref readonly var grip = ref _grips[i];
                 bool waving = _rotation?.FlagAt(i,_coverage>0) >= 0 && !grip.Engaged;
-                int pose = waving ? (expanded ? 32+i%2 : 5) : SupportPose(grip);
+                int pose = waving ? (expanded ? 32+i%2 : 5)
+                    : RaiseAgain(i) ? grip.Pose : SupportPose(grip);
                 // A former holder can join once the sheet is down. Feet and
                 // contact anchors stay fixed as long as any fabric is raised.
                 var feet = grip.Feet;
@@ -1209,18 +1224,33 @@ public partial class StandSectionProof : Control
                     NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f,holder:true);
             }
             PaintRank(alongHem);
-            if (SharedPoles>0 && _coverage<=0)
+            if ((SharedPoles>0 || recall) && _coverage<=0)
                 for (int i=0;i<alongHem;i++)
                 {
-                    int flagIndex = _rotation.FlagAt(i,false);
-                    if (flagIndex<0 || _grips[i].Engaged) continue;
+                    if (_grips[i].Engaged) continue;
+                    int flagIndex = _rotation?.FlagAt(i,false) ?? -1;
+                    RailPiece piece;
+                    if (flagIndex >= 0) piece = _handFlags[flagIndex];
+                    else if (RaiseAgain(i))
+                    {
+                        ref readonly var pin = ref _supports[i];
+                        var colour = Palette?.Invoke(_pattern[pin.Row][pin.Col]) ?? ClubInk;
+                        piece = new("",colour,colour,2,1,_material?.Invoke(pin.Row,pin.Col) switch
+                        {
+                            DesignMaterial.Foil => .68f, DesignMaterial.Paper => .29f, _ => 1f
+                        });
+                    }
+                    else continue;
                     ref readonly var bearer = ref _rowFigures[i];
                     _flags++;
-                    if (PaintHandFlag(_handFlags[flagIndex],bearer.Feet,bearer.Height,bearer.Pose,bearer.Mirror,
-                        wind+i*.72f,CueReaction(i*.07f))) handPainted++;
+                    if (!PaintHandFlag(piece,bearer.Feet,bearer.Height,bearer.Pose,bearer.Mirror,
+                        wind+i*.72f,CueReaction(i*.07f))) continue;
+                    if (flagIndex >= 0) handPainted++;
+                    else returnPainted++;
                 }
         }
         if (_line != null && parts != _lastParts) SetMeta("active_voice_parts",_lastParts=parts);
+        if (_returnPainted != returnPainted) SetMeta("returned_flags_drawn",_returnPainted = returnPainted);
         if (_handPainted != handPainted) SetMeta("hand_flag_painted",_handPainted = handPainted);
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
