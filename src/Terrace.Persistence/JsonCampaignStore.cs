@@ -691,6 +691,9 @@ public sealed partial class JsonCampaignStore
         return StandardFormatVersion;
     }
 
+    /// <summary>Prepare this process's JSON contracts without a world, a path or a real write.</summary>
+    public static void PrepareSerialization() => JsonSerializer.Serialize(Stream.Null, new CampaignSnapshot(), Options);
+
     /// <summary>Large campaigns can store the same snapshot inside a gzip stream.</summary>
     public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
         => WriteSave(world, path, writeSummary, compress, null);

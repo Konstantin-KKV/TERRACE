@@ -149,8 +149,21 @@ public partial class MainScene : Control
 
     internal bool StartWithSupporter { get; set; }
 
+    // A cold contract build takes longer than the actual write. Run once while
+    // building a fresh campaign. This worker never touches a node or live state.
+    private static readonly Lazy<Task> FirstSaveContracts = new(() => Task.Run(() =>
+    {
+        try { JsonCampaignStore.PrepareSerialization(); }
+        catch (Exception error) when (error is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            // The real save must still run through the usual localized error path.
+            System.Diagnostics.Trace.TraceWarning($"Save contract preparation failed ({error.GetType().Name}).");
+        }
+    }));
+
     public override void _Ready()
     {
+        if (!_launchResume && _study == null) _ = FirstSaveContracts.Value;
         // Deserialize large resumes while the main thread builds the UI. PrepareCampaign uses only
         // the independent save and simulation data. Scene nodes and Godot paths stay on this thread.
         if (_launchResume)
