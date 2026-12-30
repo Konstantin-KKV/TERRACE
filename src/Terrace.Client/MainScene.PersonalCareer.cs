@@ -511,7 +511,7 @@ public partial class MainScene
         var chosen = choices.First(item => item.Id == _careerCandidate);
         var supporters = new OptionButton
         {
-            Name = "career-candidate", ClipText = true, FitToLongestItem = false, TooltipText = chosen.Name,
+            Name = "career-candidate", ClipText = true, FitToLongestItem = false, TooltipText = CharacterName(chosen.Id),
             CustomMinimumSize = new Vector2(395, 0), SizeFlagsHorizontal = SizeFlags.ShrinkBegin
         };
         pickers.AddChild(supporters);
@@ -606,7 +606,7 @@ public partial class MainScene
                 FocusCareer("career-candidate");
             });
             face.Name = "candidate-face-" + choice.Id.Value;
-            face.TooltipText = face.AccessibilityName = choice.Name + " · " + _world.Clubs[choice.ClubAffinity].Name;
+            face.TooltipText = face.AccessibilityName = CharacterName(choice.Id) + " · " + ClubTableName(choice.ClubAffinity);
             face.Icon = SupporterMark(choice.Id);
             face.IconAlignment = HorizontalAlignment.Center;
             face.ExpandIcon = true;
@@ -2297,12 +2297,12 @@ public partial class MainScene
                 Name = "career-group", SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(280, 0), ClipText = true, FitToLongestItem = false,
-                TooltipText = organization.Name
+                TooltipText = OrganizationName(organization.Id)
             };
             head.AddChild(list);
             for (var index = 0; index < groups.Count; index++)
             {
-                list.AddItem(groups[index].Name);
+                list.AddItem(OrganizationName(groups[index].Id));
                 if (groups[index].Id == organization.Id) list.Select(index);
             }
             list.ItemSelected += index =>
@@ -2457,7 +2457,7 @@ public partial class MainScene
                 var choice = roles[index];
                 var label = choice.Kind switch
                 {
-                    CareerCommitmentKind.Apply => BiographyText(choice.Label, $"Подать заявку в группу «{organization.Name}»"),
+                    CareerCommitmentKind.Apply => BiographyText(choice.Label, $"Подать заявку в группу «{OrganizationName(organization.Id)}»"),
                     CareerCommitmentKind.Retire when status==MembershipStatus.Veteran =>
                         BiographyText("Take a break from active duties","Сделать перерыв в работе группы"),
                     CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
@@ -2468,7 +2468,7 @@ public partial class MainScene
                     CareerCommitmentKind.StandForOffice => BiographyText("Stand for leadership · 2h", "Выдвинуться в лидеры · 2 ч"),
                     CareerCommitmentKind.Resign when application != null =>
                         BiographyText("Withdraw application", "Отозвать заявку"),
-                    CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{organization.Name}»"),
+                    CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{OrganizationName(organization.Id)}»"),
                     _ => choice.Label
                 };
                 if (choice.Kind == CareerCommitmentKind.ReturnToActivity && choice.UnavailableReason is not null)

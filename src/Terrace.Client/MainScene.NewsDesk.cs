@@ -225,7 +225,7 @@ public partial class MainScene
                 _simulator.PublishedScoreSeason(observer,article.Id) is {} season)
             {
                 var table = RoomLink(_newsColumns, BiographyText("League table   /   ","Таблица   /   ") +
-                    season.DisplayName, () =>
+                    LeagueEdition(season), () =>
                 {
                     ShowWorkspace(Workspace.World);
                     OpenFiledTable(season);

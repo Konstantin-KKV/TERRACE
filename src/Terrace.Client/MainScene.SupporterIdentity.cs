@@ -271,7 +271,7 @@ public partial class MainScene
         var clubRow = Columns(subject, 11);
         ClubPrint(clubRow, club, 55);
         var lines = ColumnBody(clubRow);
-        BoldLabel(lines, club.Name.ToUpper(UiCulture), 19, Burgundy);
+        BoldLabel(lines, ClubTableName(club.Id).ToUpper(UiCulture), 19, Burgundy);
         OverviewLabel(lines, AtlasCityLabel(character.Locality ?? club.City), 18, Ink);
         var signature = BuildSignature(subject,career);
         page = ColumnBody(spread);

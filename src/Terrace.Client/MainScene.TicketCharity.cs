@@ -73,7 +73,7 @@ public partial class MainScene
         }
         string score = game.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
         MemberPrint(box,"stub-picture",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value)),
-            $"{MatchDate(stub.Acquired)}   /   {stamp.Ground}",FixtureLabel(game)+score,128,26);
+            $"{MatchDate(stub.Acquired)}   /   {Terrace.Application.PilotNames.Ground(_world.GroundIdOf(game), stamp.Ground).In(_russian)}",FixtureLabel(game)+score,128,26);
         PrintLine(box,BiographyText("Used admission","Использованный билет"),"№ " + stub.Id.ToString("N")[..10].ToUpperInvariant());
         PrintLine(box,BiographyText("Condition","Сохранность"),$"{stub.Condition(today)} / 100");
         OverviewLabel(box,stub.Away

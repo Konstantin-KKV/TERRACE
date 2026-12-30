@@ -339,7 +339,7 @@ public partial class MainScene
                 AnnualChangeKind.Artwork => BiographyText("On the stand","На трибуне"),
                 _ => BiographyText("Unclassified change","Неизвестная смена статуса")
             };
-            var who = item.Person is { } member ? " · " + _world.Characters[member].Name :
+            var who = item.Person is { } member ? " · " + CharacterName(member) :
                 item.Count > 1 ? " × " + item.Count : "";
             index.AddItem(MatchDate(item.Day) + "   /   " + topic + who);
             index.SetItemMetadata(index.ItemCount - 1,item.Kind.ToString());
@@ -486,7 +486,7 @@ public partial class MainScene
     private void BuildYearbook(VBoxContainer page,SupporterYearbook book)
     {
         ClearChildren(page);
-        var owner = book.Personal ? _world.Characters[_world.Career.CharacterId].Name : GetSelectedOrganization().Name;
+        var owner = book.Personal ? CharacterName(_world.Career.CharacterId) : OrganizationName(GetSelectedOrganization().Id);
         var diary = book.Personal ? PersonalStory(_world.Career) : null;
         var contacts = diary?.Where(e => StoryContact(e).HasValue).GroupBy(e => e.Date.Year)
             .ToDictionary(g => g.Key,g => g.Select(StoryContact).Distinct().Count());
@@ -611,7 +611,7 @@ public partial class MainScene
                 stage.AddChild(index);
                 foreach (var row in rows)
                 {
-                    var name = row.Contributor is { } person ? _world.Characters[person].Name : _world.Organizations[row.Group].Name;
+                    var name = row.Contributor is { } person ? CharacterName(person) : OrganizationName(row.Group);
                     var status = row.Awarded ? BiographyText("Winner","Лауреат") : BiographyText("Nominee","Номинант");
                     var line = $"{status}   /   {AwardTitle(row.Category)}   ·   {name}";
                     int ordinal = index.AddItem(line);
@@ -803,7 +803,7 @@ public partial class MainScene
                     Refresh(item);
                 });
                 action.SetMeta("source",item.Evidence[0].Source.Value.ToString());
-                action.TooltipText = _world.Organizations[item.Group].Name + "   /   " + AwardSource(item.Evidence[0]);
+                action.TooltipText = OrganizationName(item.Group) + "   /   " + AwardSource(item.Evidence[0]);
             }
             Clipping(false);
             if (book.Region != null) Clipping(true);

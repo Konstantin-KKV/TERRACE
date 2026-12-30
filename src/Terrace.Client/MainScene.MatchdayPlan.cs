@@ -599,7 +599,7 @@ public partial class MainScene
                 : placement.Season.CompetitionId==InterruptedSeason.Cup
                 ? BiographyText("Harbour Cup","Кубок гавани")+"   ·   "+(placement.Round==1
                     ? BiographyText("First leg","Первый матч") : BiographyText("Return leg","Ответный матч"))
-                : placement.Season.CompetitionName+"   ·   "+BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
+                : CompetitionLabel(placement.Season)+"   ·   "+BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
             occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + label;
         }
         if (occasion.Length > 0) venueLine.Text += "  /  " + occasion.ToUpper(UiCulture);

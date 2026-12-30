@@ -22,16 +22,26 @@ public partial class MainScene
 
     // Index only records already visible to this observer. Searching long careers
     // should not scan the full campaign again for each matchday in the results.
+    private readonly Dictionary<Guid, Guid> _visibleSponsors = new();
+
     private void IndexMemberWork()
     {
         _archiveMemberWork.Clear();
+        _visibleSponsors.Clear();
         var visible = _archiveEntries.Where(e => e.Type is CampaignSimulator.NpcIntroductionType
             or CampaignSimulator.NpcSupporterDutyType or CampaignSimulator.NpcSupporterRoleType
             or VolunteerEvening.Invited or VolunteerEvening.Signed or VolunteerEvening.Absent or "NpcLeaderSteppedBack"
+            or "CandidateAdmitted" or "CandidateDeclined" or "RecommendationRecorded"
+            or "RecommendationDeclined" or "AdmissionRuleWaived" or "CandidateNominated" or "MemberRecruited"
             || ClubInvitations.IsAnswer(e.Type)).Select(e => e.Id).ToHashSet();
         if (visible.Count == 0) return;
         foreach (var item in _world.History)
-            if (visible.Contains(item.Id)) _archiveMemberWork[item.Id] = item;
+            if (visible.Contains(item.Id))
+            {
+                _archiveMemberWork[item.Id] = item;
+                if (item.Type == "RecommendationRecorded" && item.RelatedEntityIds.Count >= 4)
+                    _visibleSponsors[item.RelatedEntityIds.First()] = item.RelatedEntityIds.ElementAt(3);
+            }
     }
     private bool _archiveNeedsRefresh = true;
     private int _archivePreferredYear;
@@ -1473,6 +1483,23 @@ public partial class MainScene
         return null;
     }
 
+    private string ReceiptName(HistoricalEvent source, int index, string original) =>
+        Terrace.Application.PilotNames.Recorded(source.RelatedEntityIds.ElementAtOrDefault(index), original).In(_russian);
+
+    private AdmissionReceipt PrintedAdmission(VisibleHistoryEntry entry, AdmissionReceipt note)
+    {
+        if (!_archiveMemberWork.TryGetValue(entry.Id, out var source)) return note;
+        var ids = source.RelatedEntityIds;
+        var memberId = entry.Type is "RecommendationRecorded" or "RecommendationDeclined" or "AdmissionRuleWaived"
+            ? ids.ElementAtOrDefault(3) : _visibleSponsors.GetValueOrDefault(ids.FirstOrDefault());
+        return note with
+        {
+            Candidate = ReceiptName(source, 2, note.Candidate),
+            Group = note.Group == null ? null : ReceiptName(source, 1, note.Group),
+            Member = note.Member == null ? null : Terrace.Application.PilotNames.Recorded(memberId, note.Member).In(_russian)
+        };
+    }
+
     private static string AdmissionArchive(AdmissionReceipt receipt, string original) =>
         receipt.Kind switch
         {
@@ -1537,15 +1564,24 @@ public partial class MainScene
         if (entry.Type == "MembershipChanged" && RosterTransition.ReadBody(entry.Text) is { } movement)
             return $"{movement.Person}   ·   {movement.Group}\n{MembershipStatusLabel(movement.Change.From)}  →  {MembershipStatusLabel(movement.Change.To)}";
         if (_russian && AdmissionReceipt.Read(entry.Type, entry.Text) is { } membershipNote)
-            return AdmissionArchive(membershipNote, entry.Text);
+            return AdmissionArchive(PrintedAdmission(entry, membershipNote), entry.Text);
         if (_russian && entry.Type is "MemberRecruited" or "CandidateNominated")
         {
             var join = entry.Type == "MemberRecruited";
             var wording = join ? " joined " : " became a candidate for ";
             int split = entry.Text.IndexOf(wording,StringComparison.Ordinal);
             if (split > 0 && entry.Text.EndsWith('.'))
-                return entry.Text[..split] + "   /   " + entry.Text[(split + wording.Length)..^1] + "   ·   " +
+            {
+                var candidate = entry.Text[..split];
+                var team = entry.Text[(split + wording.Length)..^1];
+                if (_archiveMemberWork.TryGetValue(entry.Id, out var record))
+                {
+                    candidate = ReceiptName(record, 0, candidate);
+                    team = ReceiptName(record, 1, team);
+                }
+                return candidate + "   /   " + team + "   ·   " +
                     MembershipStatusLabel(join ? MembershipStatus.RegularMember : MembershipStatus.Candidate);
+            }
         }
         if (PrintFor(entry) is { } displayFile) return FiledCredit(displayFile);
         if(entry.Type==ArchivePrint.Recalled) return BiographyText("The photographer ended the display early.",

@@ -228,7 +228,7 @@ public partial class MainScene
         if (latest == null || AdmissionReceipt.Read(latest.Type, latest.Description) is not { } entry) return;
         Rule(_admissionRecord, RuleInk, 1);
         var title = entry.Kind == AdmissionNote.Refused ? BiographyText("Declined", "Отказ") : BiographyText("Admitted", "Приём");
-        var link = RoomLink(_admissionRecord, $"{title}   /   {entry.Candidate}   /   {MatchDate(latest.Date)}",
+        var link = RoomLink(_admissionRecord, $"{title}   /   {ReceiptName(latest, 2, entry.Candidate)}   /   {MatchDate(latest.Date)}",
             () => OpenArchiveRecord(latest.Id));
         link.Name = "admission-last-record";
         link.SizeFlagsHorizontal = SizeFlags.ExpandFill;

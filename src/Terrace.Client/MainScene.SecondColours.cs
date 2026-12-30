@@ -6,7 +6,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private ClubId? _otherTeam;
-    private string OtherClubTitle(ClubFollowing side) => _world.Clubs[side.Other].Name + " · " +
+    private string OtherClubTitle(ClubFollowing side) => ClubTableName(side.Other) + " · " +
         (side.Response switch
         {
             ClubResponse.Follow => BiographyText("A second club","Ещё один клуб"),
@@ -19,8 +19,8 @@ public partial class MainScene
 
     private void ClubStory(VBoxContainer note,HFlowContainer links,PersonalCareer career,ClubFollowing side)
     {
-        PrintLine(note,BiographyText("Main club","Основной клуб"),_world.Clubs[side.Primary].Name);
-        PrintLine(note,BiographyText("Also following","Дополнительная симпатия"),_world.Clubs[side.Other].Name);
+        PrintLine(note,BiographyText("Main club","Основной клуб"),ClubTableName(side.Primary));
+        PrintLine(note,BiographyText("Also following","Дополнительная симпатия"),ClubTableName(side.Other));
         foreach (var home in new[]{true,false})
         {
             if (!home && side.FamilyStory is { } family)
@@ -58,7 +58,7 @@ public partial class MainScene
             var clubs = new OptionButton { Name="other-options", SizeFlagsHorizontal=SizeFlags.ExpandFill };
             foreach (var option in options)
             {
-                clubs.AddItem(_world.Clubs[option.Team].Name);
+                clubs.AddItem(ClubTableName(option.Team));
                 if (option.Team == item.Team) clubs.Select(clubs.ItemCount-1);
             }
             clubs.ItemSelected += index =>
@@ -72,14 +72,14 @@ public partial class MainScene
         var heading = Columns(paper,10);
         ClubPrint(heading,team,44);
         var side = item.Current ?? item.Choice;
-        var title = BoldLabel(heading,item.Current == null ? team.Name : OtherClubTitle(side),21,Ink);
+        var title = BoldLabel(heading,item.Current == null ? ClubTableName(team.Id) : OtherClubTitle(side),21,Ink);
         title.Name = "other-team";
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var first = MatchDate(OtherStamp(career,side.Home).Date);
         var family = side.FamilyStory.HasValue;
         var second = MatchDate(family ? career.AwayDays.Single(d=>d.Outcome==side.Away).Day : OtherStamp(career,side.Away).Date);
-        var primary = _world.Clubs[side.Primary].Name;
+        var primary = ClubTableName(side.Primary);
         if (family && career.Origin?.FormerTown?.Address(career) is { } past)
             OverviewLabel(paper,BiographyText($"Former home · {past.City}, {past.Country} · {past.From}–{past.Until}",
                 $"Прежний дом · {past.City}, {past.Country} · {past.From}–{past.Until}"),17,Burgundy).Name="other-town";
@@ -94,7 +94,7 @@ public partial class MainScene
         else
         {
             var date = OverviewDate(side.On);
-            BoldLabel(paper,primary+"   /   "+team.Name+" · "+FollowingLabel(career.OtherInterest(item.Team)),
+            BoldLabel(paper,primary+"   /   "+ClubTableName(team.Id)+" · "+FollowingLabel(career.OtherInterest(item.Team)),
                 17,Burgundy).Name="other-strength";
             RoomLink(paper,BiographyText($"Diary · {date} · trips together {item.Visits}",
                 $"Дневник · {date} · выездов за клуб {item.Visits}"),()=>OpenLifeSource(side.Record)).Name="other-source";

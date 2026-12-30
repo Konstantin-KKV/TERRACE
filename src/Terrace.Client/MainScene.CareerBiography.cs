@@ -113,7 +113,7 @@ public partial class MainScene
             firsts.Add(BiographyText($"first away {LongDate(firstAway)}", $"первый выезд: {LongDate(firstAway)}"));
         if (firsts.Count > 0) OverviewLabel(holder, string.Join(" · ", firsts), 18, MutedInk);
         if (passport.Grounds.Count > 0)
-            FieldLine(holder, BiographyText("Grounds visited", "Посещённые стадионы"), string.Join(", ", passport.Grounds));
+            FieldLine(holder, BiographyText("Grounds visited", "Посещённые стадионы"), string.Join(", ", passport.Entries.DistinctBy(item => item.Site).Select(StampedGround)));
         if (passport.Cities.Count > 0)
             FieldLine(holder, BiographyText("Cities", "Города"), string.Join(", ", passport.Cities.Select(AtlasCityLabel)));
         if (passport.Countries.Count > 0)
@@ -210,7 +210,7 @@ public partial class MainScene
                     _simulator.FrameDisplay(stamp.FixtureId,PressLens.Panorama)==null)) continue;
                 var label=shot==null ? BiographyText("Frame a display","Выбрать кадр") :
                     BiographyText("My print","Мой снимок")+"   ·   "+FrameName(shot.Print.Lens);
-                RoomLink(film,$"{MatchDate(stamp.Date)}   /   {stamp.Ground}   /   {label}",()=>
+                RoomLink(film,$"{MatchDate(stamp.Date)}   /   {StampedGround(stamp)}   /   {label}",()=>
                 {
                     SelectReporter(career);
                     _pressFixture=stamp.FixtureId;
@@ -639,7 +639,7 @@ public partial class MainScene
             17, MutedInk);
         var company = entry.OrganizationId is null
             ? BiographyText("Independently", "Самостоятельно")
-            : BiographyText($"With {entry.With}", $"С группой «{entry.With}»");
+            : BiographyText($"With {entry.With}", $"С группой «{OrganizationName(entry.OrganizationId.Value)}»");
         if (entry.OrganizationId is not null && entry.Party > 1)
             company += BiographyText($" · {entry.Party} members", $" · {entry.Party} чел.");
         if(scope=="career" && entry.OrganizationId==null && _world.Career is {IsPersonalMode:true} buyer &&
@@ -784,7 +784,7 @@ public partial class MainScene
         if (record.Type==ClubContinuity.Evidence && career.Continuity is { } choice)
             return ContinuityTitle(choice);
         if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)
-            return _world.Clubs[start.Primary].Name+" · "+ClubReasonText(start.Reason);
+            return ClubTableName(start.Primary)+" · "+ClubReasonText(start.Reason);
         if (record.Type is ClubLetter.Posted or ClubLetter.Answered &&
             career.ClubLetters?.Find(m=>m.Record==record.Id || m.Cutting?.Record==record.Id) is {} mail)
             return LetterByline(mail,mail.Record!=record.Id);

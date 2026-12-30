@@ -190,7 +190,7 @@ public partial class MainScene
             {
                 var pageStatus = !file.TryGetValue(entry.FixtureId,out var row) ? "" :
                     "    /    " + PressAction(row.Published == null ? PressBook.Drafted : PressBook.Issued);
-                pick.AddItem($"{MatchDate(entry.Date)}    {entry.Match}    {entry.Score}{pageStatus}");
+                pick.AddItem($"{MatchDate(entry.Date)}    {PrintedMatch(entry)}    {entry.Score}{pageStatus}");
             }
             pick.Select(index);
             sheet.AddChild(pick);
@@ -217,7 +217,7 @@ public partial class MainScene
             else
             {
                 var ground = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
-                MemberPrint(sheet,"press-ground",ground,LongDate(stamp.Date) + "   /   " + stamp.Ground,
+                MemberPrint(sheet,"press-ground",ground,LongDate(stamp.Date) + "   /   " + StampedGround(stamp),
                     (article?.Match ?? FixtureLabel(game)) + "    " + (article?.Score ?? stamp.Score),197,31);
             }
             var proof = Columns(sheet,14);

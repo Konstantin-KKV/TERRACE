@@ -121,7 +121,7 @@ public partial class MainScene
         var dates = DocumentSurface(rows, "document", Sheet, 1, 16, 12);
         var pitch = DocumentSurface(rows, "fanzine", Newsprint, 1.35f, 16, 12);
         CareerKicker(dates, BiographyText("SPORT   /   NEXT 14 DAYS", "СПОРТ   /   БЛИЖАЙШИЕ 14 ДНЕЙ"), Burgundy);
-        EditorialLabel(dates, supporter.Name, 28, Ink);
+        EditorialLabel(dates, CharacterName(supporter.Id), 28, Ink);
         CourtRoleSwitch(dates, last);
         if (certified)
         {
@@ -232,7 +232,7 @@ public partial class MainScene
         var slot = chosen.Slot;
         CityTrainingLink(dates,slot.Day);
         var current = career.Sport?.FindLast(s => s.Day == slot.Day && s.Meet == null);
-        var site = _world.Venues[slot.Venue].Name;
+        var site = Terrace.Application.PilotNames.Ground(slot.Venue, _world.Venues[slot.Venue].Name).In(_russian);
         MemberPrint(pitch, "sport-header", StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(slot.Venue.Value)),
             $"{MatchDate(slot.Day)}   /   {site}", CourtTitle(slot.Class), 142, 31);
         var staff = slot.Instructor;

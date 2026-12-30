@@ -130,7 +130,7 @@ public partial class MainScene
         var imprint = ColumnBody(team);
         CareerKicker(imprint,BiographyText("Seller’s claim","Со слов продавца"),MutedInk);
         EditorialLabel(imprint,ShirtLabel(piece.Claim),26,Ink);
-        OverviewLabel(card,club.Name + "   /   " + piece.Season,19,Burgundy);
+        OverviewLabel(card,ClubTableName(club.Id) + "   /   " + piece.Season,19,Burgundy);
         BoldLabel(card,"№ " + piece.Mark(),20,Ink).Name = "shirt-serial";
         PrintLine(card,BiographyText("Condition","Сохранность"),$"{piece.Condition(item.On)} / 100");
         Rule(lot,RuleInk,1);
@@ -366,7 +366,7 @@ public partial class MainScene
             var record = ColumnBody(item);
             CareerKicker(record,title+"   /   "+piece.Mark(),Burgundy);
             EditorialLabel(record,ShirtLabel(piece.Claim),24,Ink);
-            OverviewLabel(record,team.Name+"   /   "+piece.Season,18,Ink);
+            OverviewLabel(record,ClubTableName(team.Id)+"   /   "+piece.Season,18,Ink);
             OverviewLabel(record,ShirtVerdict(entry.Finding),17,MutedInk);
             var score = match.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
             OverviewLabel(side,MatchDate(stub.Acquired)+"   /   "+FixtureLabel(match)+score,17,Ink);

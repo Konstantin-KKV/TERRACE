@@ -1781,7 +1781,7 @@ public partial class MainScene : Control
         {
             var result = fixture.Result is { } score ? $"  {score.HomeGoals}-{score.AwayGoals}" : string.Empty;
             var round = rounds.TryGetValue(fixture.Id, out var placement)
-                ? Ui("calendar-round", placement.Season.CompetitionName, placement.Round)
+                ? Ui("calendar-round", CompetitionLabel(placement.Season), placement.Round)
                 : string.Empty;
             var international = fixture.Kind == FootballFixtureKind.Club ? string.Empty
                 : Ui(fixture.Kind == FootballFixtureKind.NationalFriendly ? "calendar-national" : "calendar-exchange", _world.VenueOf(fixture).City);
@@ -1822,7 +1822,7 @@ public partial class MainScene : Control
             ?? competitions.FirstOrDefault(group => group.Last().Participants.Contains(club))
             ?? competitions[0];
         _competitionPicker.Visible = competitions.Count > 1;
-        Fill(_competitionPicker, competitions.Select(group => (group.Last().CompetitionName, group.Key.Value.ToString())),
+        Fill(_competitionPicker, competitions.Select(group => (CompetitionLabel(group.Last()), group.Key.Value.ToString())),
             selectedCompetition.Key.Value.ToString());
         var seasons = selectedCompetition.ToList();
         var explicitSeason = seasons.FirstOrDefault(item => item.Id == _tableSeason);
@@ -1845,7 +1845,7 @@ public partial class MainScene : Control
         if (season.IsComplete)
         {
             var record = _world.History.SingleOrDefault(item => item.Id == season.CompletionHistoryId);
-            var finished = _russian || record is null ? Ui("table-completed", season.DisplayName,
+            var finished = _russian || record is null ? Ui("table-completed", LeagueEdition(season),
                 string.Join(", ", status.Champions.Select(champion => ClubTableName(champion)))) : record.Description;
             _seasonStatus.Text = Ui("table-final", FormatDate(season.CompletedOn!.Value)) + "\n" + finished;
             if (scheduled is not null)
@@ -1857,7 +1857,7 @@ public partial class MainScene : Control
         }
         else
         {
-            _seasonStatus.Text = Ui("table-progress", season.DisplayName, Ui($"table-provenance-{season.Provenance}"),
+            _seasonStatus.Text = Ui("table-progress", LeagueEdition(season), Ui($"table-provenance-{season.Provenance}"),
                 status.RoundsPlayed, status.RoundsTotal, status.FixturesPlayed, status.FixturesTotal,
                 status.NextRoundDate is { } next ? FormatDate(next) : "—", FormatDate(status.FinalRoundDate));
         }
@@ -1889,7 +1889,7 @@ public partial class MainScene : Control
             label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             for (var i = 0; i < stats.Length; i++) Stat(stats[i], i < 4 ? 44 : 68, i == 6);
         }
-        TableLine(null, "№", BiographyText("Club", "Клуб"), season.DisplayName,
+        TableLine(null, "№", BiographyText("Club", "Клуб"), LeagueEdition(season),
             _russian ? new[] { "И", "В", "Н", "П", "Мячи", "+/−", "О" } : new[] { "P", "W", "D", "L", "GF:GA", "+/−", "Pts" });
         foreach (var row in status.Standings)
         {
@@ -1904,6 +1904,11 @@ public partial class MainScene : Control
                 $"{row.GoalDifference:+0;-0;0}", $"{row.Points}");
         }
     }
+
+    private string CompetitionLabel(LeagueSeason season) =>
+        Terrace.Application.PilotNames.Competition(season).In(_russian);
+
+    private string LeagueEdition(LeagueSeason season) => CompetitionLabel(season) + " " + season.Name;
 
     private string ClubTableName(ClubId id) => Terrace.Application.PilotNames.Of(_world.Clubs[id]).In(_russian);
 

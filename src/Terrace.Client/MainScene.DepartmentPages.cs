@@ -57,7 +57,7 @@ public partial class MainScene
             var heading=link==null ? BiographyText("Our group","Наша группа") : link.IsAffiliated
                 ? BiographyText("Parent group","Головная группа") : BiographyText("Founding group","Группа-учредитель");
             MemberPrint(list, "branch-origin-print", TerraceKitArt.Photo("hq_native"),
-                heading, link==null?selected.Name:OrganizationName(link.ParentId),214);
+                heading, link==null?OrganizationName(selected.Id):OrganizationName(link.ParentId),214);
             PlacePaper(list, rules);
         });
         PaperLink(desk, "minutes", "Minutes", "Протоколы", CouncilMinuteBook);
@@ -200,7 +200,7 @@ public partial class MainScene
             void RefreshFixtures()
             {
                 var group = GetSelectedOrganization();
-                cover.GetChild<Label>(1).Text = group.Name;
+                cover.GetChild<Label>(1).Text = OrganizationName(group.Id);
                 ClearChildren(schedule);
                 var fixtures = _simulator.UpcomingMatchdays(group.Id).Take(3).ToArray();
                 schedule.GetParent<Control>().Visible = fixtures.Length > 0;

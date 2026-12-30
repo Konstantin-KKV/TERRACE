@@ -43,7 +43,7 @@ public partial class MainScene
         CareerKicker(menu,BiographyText("Give the stub to a museum","Подарить корешок музею"),Burgundy);
         foreach (var group in museums)
         {
-            var choose = RoomLink(menu,group.Name,() =>
+            var choose = RoomLink(menu,OrganizationName(group.Id),() =>
             {
                 ClearChildren(review);
                 menu.Hide();
@@ -51,7 +51,7 @@ public partial class MainScene
                 var otherTerms = terms.GetChildren().OfType<Control>().Where(c => c != review && c.Visible).ToArray();
                 foreach (var field in otherTerms) field.Hide();
                 CareerKicker(review,BiographyText("Gift to a museum","Передача в музей"),Burgundy);
-                EditorialLabel(review,group.Name,26,Ink);
+                EditorialLabel(review,OrganizationName(group.Id),26,Ink);
                 PrintLine(review,BiographyText("Match date","Дата матча"),LongDate(entry.Stub.Acquired));
                 PrintLine(review,BiographyText("Received on","Дата передачи"),LongDate(_world.CurrentDate));
                 PrintLine(review,BiographyText("Payment","Оплата"),Money(0));

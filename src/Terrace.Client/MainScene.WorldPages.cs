@@ -332,7 +332,7 @@ public partial class MainScene
         var day = next?.Date ?? games.LastOrDefault()?.Date;
         var banner = WorldPhotograph(_leaguePrint, "league-mast", "stadium_mountain_ground", 1.65f, 182,
             BiographyText("League edition", "Выпуск лиги") + "   /   " + MatchDate(season.CompletedOn ?? _world.CurrentDate),
-            season.DisplayName);
+            LeagueEdition(season));
         var progress = BoldLabel(banner, BiographyText(
             $"Matches played   {completed} / {games.Length}    ·    Clubs   {season.Participants.Count()}",
             $"Сыграно матчей   {completed} / {games.Length}    ·    Клубов   {season.Participants.Count()}"), 18, Sheet);

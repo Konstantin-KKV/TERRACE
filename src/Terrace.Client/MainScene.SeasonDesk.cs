@@ -47,7 +47,7 @@ public partial class MainScene
 
     private void ShowFiligranaDraw(FootballClub side,FiligranaBracket bracket)
     {
-        string Team(ClubId id)=>_world.Clubs[id].Name;
+        string Team(ClubId id)=>ClubTableName(id);
         var line=bracket.Direct ? BiographyText("Third goes up directly · ","Третья прямая путёвка · ")+Team(bracket.LeagueOrder[2])
             : bracket.Winner is { } up ? BiographyText("Promoted after the final · ","Через финал выходит · ")+Team(up)
             : BiographyText("Playoffs · places 3–8","Стыки · места 3–8");
@@ -93,7 +93,7 @@ public partial class MainScene
     private void ShowPromotionDraw(FootballClub side,TurnaBracket bracket,LeagueSeason feeder)
     {
         if(feeder.CompletedOn is not { } last || _world.CurrentDate.DayNumber-last.DayNumber>65) return;
-        string Team(ClubId id)=>_world.Clubs[id].Name;
+        string Team(ClubId id)=>ClubTableName(id);
         var line=bracket.Winner is { } up
             ? BiographyText("Promoted after the final · ","Через финал выходит · ")+Team(up)
             : BiographyText("Waiting in the final · ","В финале ждёт · ")+Team(bracket.LeagueOrder[2]);
@@ -204,10 +204,10 @@ public partial class MainScene
             title.AddThemeConstantOverride("shadow_offset_x", 1);
             title.AddThemeConstantOverride("shadow_offset_y", 2);
             title.AddThemeConstantOverride("shadow_outline_size", 2);
-            var venueLabel = OverviewLabel(sheet, venue.Ground + "  ·  " + AtlasCityLabel(venue.City), 20, TerracePlanView.Stock);
+            var venueLabel = OverviewLabel(sheet, GroundName(next) + "  ·  " + AtlasCityLabel(venue.City), 20, TerracePlanView.Stock);
             venueLabel.Name = "season-next-ground";
             if (round is { } match)
-                OverviewLabel(sheet, match.Season.DisplayName + "   ·   " + FanzineCopy($"Round {match.Round}", $"Тур {match.Round}"), 17, TerracePlanView.Stock);
+                OverviewLabel(sheet, LeagueEdition(match.Season) + "   ·   " + FanzineCopy($"Round {match.Round}", $"Тур {match.Round}"), 17, TerracePlanView.Stock);
             _seasonDeskLead = SeasonLink(sheet, FanzineCopy("Open matchday", "Открыть день матча"), "season-open-next", () => OpenMatchday(next.Id));
             _seasonDeskLead.SetMeta("fixture_id", next.Id.Value.ToString());
         }
@@ -348,7 +348,7 @@ public partial class MainScene
             }
             var standing = _simulator.SeasonStatus(current.Id).Standings.FirstOrDefault(row => row.ClubId == club.Id);
             if (standing is not null)
-                OverviewLabel(_seasonDesk, club.Name + "   ·   " + current.DisplayName + "   ·   " + SeasonRankText(standing), 18, Ink)
+                OverviewLabel(_seasonDesk, ClubTableName(club.Id) + "   ·   " + LeagueEdition(current) + "   ·   " + SeasonRankText(standing), 18, Ink)
                     .Name = "season-desk-club-position";
         }
     }
@@ -358,7 +358,7 @@ public partial class MainScene
         var venue = _world.VenueOf(fixture);
         var destination = prefix == "season-away" ? FanzineCopy("Away  /  ", "Выезд  /  ") : "";
         EditorialLabel(paper, destination + AtlasCityLabel(venue.City), 28, Ink).Name = prefix + "-city";
-        OverviewLabel(paper, MatchDate(fixture.Date) + "   ·   " + _world.Clubs[fixture.HomeClubId].Name, 19, Ink);
+        OverviewLabel(paper, MatchDate(fixture.Date) + "   ·   " + ClubTableName(fixture.HomeClubId), 19, Ink);
         Rule(paper, Burgundy, 1);
         var payment = _simulator.MatchdayPlanFor(group.Id, fixture.Id);
         var withdrawn = _simulator.CancelledMatchdayPlanFor(group.Id, fixture.Id)?.Cancellation;

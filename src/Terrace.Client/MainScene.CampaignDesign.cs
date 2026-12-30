@@ -759,7 +759,7 @@ public partial class MainScene
             _organizationHeader.TooltipText = club.Name;
             _campaignAllegiance.Text = _world.OverseasRoom()?.BranchOrganizationId==organization.Id
                 ? BiographyText("Berlin","Берлин") : AtlasCityLabel(club.City);
-            _organizationSelector.TooltipText = organization.Name + " · " + ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
+            _organizationSelector.TooltipText = OrganizationName(organization.Id) + " · " + ClockUi("allegiance", ClubTableName(club.Id), AtlasCityLabel(club.City));
         }
         _careerModeButton.TooltipText = personal ? Ui("organization-mode") : Ui("career");
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;

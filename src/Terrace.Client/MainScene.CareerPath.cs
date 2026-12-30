@@ -866,7 +866,7 @@ public partial class MainScene
                     back.Name = "career-issue-return";
                     var number = _simulator.FanzineIssuesOf(group.Id).TakeWhile(item => item.Id != issue.Id).Count() + 1;
                     var plate = BuildEditionPlate(detail, "career-issue", 1f);
-                    FillEditionPlate(plate, issue, number, group.Name);
+                    FillEditionPlate(plate, issue, number, OrganizationName(group.Id));
                     back.GrabFocus();
                 });
                 read.Name = "career-read-issue";
@@ -878,7 +878,7 @@ public partial class MainScene
         else if (entry.Commitment is { } role)
         {
             if (role.OrganizationId is { } id && _world.Organizations.TryGetValue(id, out var organization))
-                BoldLabel(note, organization.Name, 22, Burgundy);
+                BoldLabel(note, OrganizationName(organization.Id), 22, Burgundy);
             var colleague = role.Counterpart ?? role.Partner?.Pupil ?? role.OpeningPair?.Peer;
             if (colleague is { } person && _world.Characters.TryGetValue(person, out var other))
             {

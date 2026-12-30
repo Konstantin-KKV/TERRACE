@@ -47,7 +47,7 @@ public partial class MainScene
     };
 
     private string VisitTitle(CityVisit visit) =>
-        ActivityTitle(visit.Activity) + "   /   " + FiledPlace(visit.Place) + "   ·   " + _world.Characters[visit.Host].Name;
+        ActivityTitle(visit.Activity) + "   /   " + FiledPlace(visit.Place) + "   ·   " + CharacterName(visit.Host);
 
     private string CityReplyText(CityVisit visit,HistoricalEvent reply)
     {
@@ -80,12 +80,12 @@ public partial class MainScene
     private string InterviewCaption(OralLeaf page)
     {
         var subject=NeighbourhoodVoices.Subject(_world,page.Group);
-        var line=BiographyText(subject.Title,subject.Ru)+"   ·   "+_world.Characters[page.Host].Name;
+        var line=BiographyText(subject.Title,subject.Ru)+"   ·   "+CharacterName(page.Host);
         if(page.Partner is not { } partner) return line+BiographyText("   /   Private notebook","   /   Личная тетрадь");
-        line+=" + "+_world.Characters[partner].Name+"   /   ";
+        line+=" + "+CharacterName(partner)+"   /   ";
         if(page.Bilingual(_world) && NeighbourhoodVoices.Pair(_world,page.Host,partner) is { } pair)
             line+=ProofLanguages(pair)+(page.Edition==OralEdition.CoEdited ? BiographyText(" · with "," · вычитка с ")+
-                _world.Characters[pair.Reader].Name : "")+"   /   ";
+                CharacterName(pair.Reader) : "")+"   /   ";
         else if(page.Edition==OralEdition.Parallel)
             line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
         if(page.Derby is { } match)
@@ -126,7 +126,7 @@ public partial class MainScene
                 return line+(page.FirstUse(_world,page.Host) is { } drive
                     ? BiographyText("Four extra food parcels · ","Четыре дополнительных набора · ")+LongDate(drive.EventDate)
                     : BiographyText("Food drive · ","Сбор продуктов · ")+pending);
-            string Reading(CharacterId id) => _world.Characters[id].Name+" · "+
+            string Reading(CharacterId id) => CharacterName(id)+" · "+
                 (page.FirstUse(_world,id) is { } use ? LongDate(use.EventDate) : pending);
             return BiographyText(subject.Title,subject.Ru)+BiographyText("   /   Separate readings · ","   /   Отдельные чтения · ")+
                 Reading(page.Host)+"   /   "+Reading(partner);
@@ -161,7 +161,7 @@ public partial class MainScene
             if(page.Edition is OralEdition.Parallel or OralEdition.CoEdited)
                 text=witness.Original==(_russian ? witness.MemoryRu : witness.Memory)
                     ? PrintRun(witness.Language)+"\n"+text : PrintRun(witness.Language)+"   /   "+PrintRun(witness.Original)+"\n"+text;
-            OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
+            OverviewLabel(parent,CharacterName(id)+"   /   "+text,19,Ink).Name=key+part;
         }
         Quote(page.Host,"-first");
         if(page.Partner is { } partner) Quote(partner,"-second");
@@ -189,11 +189,11 @@ public partial class MainScene
         Choice(note,BiographyText("Private notebook · host trust +2","В тетрадь · доверие ведущего +2"));
         if(shared?.Partner is { } partner)
         {
-            var name=_world.Characters[partner].Name;
+            var name=CharacterName(partner);
             Choice(shared,BiographyText("Two voices · −","Два голоса · −")+Money(shared.Fee));
             if(NeighbourhoodVoices.Pair(_world,visit.Host,partner) is { } pair)
             {
-                var reader=_world.Characters[pair.Reader].Name;
+                var reader=CharacterName(pair.Reader);
                 var own=_simulator.InterviewOffer(OralEdition.Parallel);
                 var sharedProof=_simulator.InterviewOffer(OralEdition.CoEdited);
                 if(own!=null || sharedProof!=null) row=Columns(desk,8);
@@ -368,7 +368,7 @@ public partial class MainScene
 
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
     {
-        var host = _world.Characters[visit.Host].Name;
+        var host = CharacterName(visit.Host);
         var lesson = _simulator.LessonWithHost(visit.Meeting);
         if (lesson != null) CityLessonLink(desk, lesson);
         var reply = _simulator.CityReply(visit);
@@ -615,7 +615,7 @@ public partial class MainScene
         if (club.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home,out var stadium)
             || !_world.Cities.TryGetValue(stadium.CityId,out var town) || town.Name != room.City
             || VarzeaPrints.FirstOrDefault(p => p.Venue == home.Value) is not { } print) return;
-        var title = club.Name+"   /   "+stadium.Name;
+        var title = ClubTableName(club.Id)+"   /   "+Terrace.Application.PilotNames.Ground(stadium.Id,stadium.Name).In(_russian);
         var story = OverviewLabel(board,title+"   ·   "+BiographyText(print.En,print.Ru),18,Ink);
         story.Name = "city-ground-note";
         story.SetMeta("venue",home.Value.ToString("D"));
@@ -702,7 +702,7 @@ public partial class MainScene
                 if (next.Day == date.Day) continue;
                 var state = next.Block is { } reason ? CityReason(reason)
                     : T($"{next.Capacity-next.Crew.Count} free",$"Свободно {next.Capacity-next.Crew.Count}")+
-                        (next.Host is { } host ? "   ·   "+_world.Characters[host].Name : "")+
+                        (next.Host is { } host ? "   ·   "+CharacterName(host) : "")+
                         T("   ·   Fee ","   ·   Взнос ")+Money(next.Cost);
                 var text = MatchDate(next.Day)+"   /   "+state;
                 var route = SeasonLink(board,text,"city-place-date-"+next.Day.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture),() =>
@@ -716,7 +716,7 @@ public partial class MainScene
             if (file.Visits.FirstOrDefault(v => v.On < date.Day) is { } last)
             {
                 var note = SeasonLink(board,T("Last time here · ","Прошлая встреча здесь · ")+MatchDate(last.On)+"   /   "+
-                    _world.Characters[last.Host].Name,"city-place-memory",()=>ReadLocalMeeting(last));
+                    CharacterName(last.Host),"city-place-memory",()=>ReadLocalMeeting(last));
                 note.SetMeta("receipt",last.Receipt.Value.ToString("N"));
             }
             if (date.Activity == CityActivity.PrintTable && StandPrinter.Available(_world) &&
@@ -1013,7 +1013,7 @@ public partial class MainScene
         else
         {
             var choose = new OptionButton { Name = "city-group", FitToLongestItem = false };
-            foreach (var group in hosts) choose.AddItem(group.Name);
+            foreach (var group in hosts) choose.AddItem(OrganizationName(group.Id));
             calendar.AddChild(choose);
             var today = career.CityVisits?.LastOrDefault(v => v.On == _world.CurrentDate);
             var position = Math.Max(0,hosts.FindIndex(g => g.Id == (_cityHost ?? today?.Group ?? _careerGroup)));
@@ -1102,7 +1102,7 @@ public partial class MainScene
                     _ => table ?? TerraceKitArt.Photo("hq_native")
                 };
                 spread.SizeFlagsVertical=art!=null ? SizeFlags.ExpandFill : SizeFlags.Fill;
-                var groundCaption = LongDate(date.Day) + "    /    " + owner.Name;
+                var groundCaption = LongDate(date.Day) + "    /    " + OrganizationName(owner.Id);
                 if (ground != null && art != null) groundCaption += BiographyText("    /    Club print","    /    Клубная графика");
                 var photo=CityRoom(desk,art,groundCaption,SessionName(date),FiledPlace(place),
                     table!=null,date.Block!=null && recent==null);
@@ -1147,7 +1147,7 @@ public partial class MainScene
                     {
                         statement.Name="city-drill-terms";
                         if(date.Crew.Count==2)
-                            OverviewLabel(desk,string.Join("  /  ",date.Crew.Select(id=>_world.Characters[id].Name)),19,Burgundy);
+                            OverviewLabel(desk,string.Join("  /  ",date.Crew.Select(id=>CharacterName(id))),19,Burgundy);
                     }
                     Rule(desk,RuleInk,1);
                     if (date.Activity == CityActivity.PrintTable)
@@ -1191,7 +1191,7 @@ public partial class MainScene
                             var pick = new OptionButton { Name = "city-regular", FitToLongestItem = false,
                                 SizeFlagsHorizontal = SizeFlags.ExpandFill };
                             foreach (var candidate in choices)
-                                pick.AddItem(_world.Characters[candidate].Name + (candidate == firstHost
+                                pick.AddItem(CharacterName(candidate) + (candidate == firstHost
                                     ? BiographyText("   ·   on duty","   ·   дежурит")
                                     : candidate==colleague?.Visit.Host
                                         ? BiographyText("   ·   last week","   ·   на прошлой неделе")
@@ -1207,7 +1207,7 @@ public partial class MainScene
                             AddCareerPortrait(welcome,_world.Characters[person],64);
                             var who=ColumnBody(welcome);
                             who.SizeFlagsVertical=SizeFlags.ShrinkCenter;
-                            BoldLabel(who,_world.Characters[person].Name,20,Burgundy).Name="city-host-name";
+                            BoldLabel(who,CharacterName(person),20,Burgundy).Name="city-host-name";
                             var left=date.Capacity-date.Crew.Count;
                             OverviewLabel(who,BiographyText("Host   /   Places remaining ","Ведущий   /   Свободно мест ")+
                                 $"{left} / {date.Capacity}",17,Ink);
@@ -1260,10 +1260,10 @@ public partial class MainScene
                             int ordinal = 0;
                             foreach (var other in options.Take(3))
                             {
-                                var mentor = _world.Characters[other.Host!.Value].Name;
+                                var mentor = CharacterName(other.Host!.Value);
                                 var seats = other.Capacity-other.Crew.Count;
                                 var location = FiledPlace(other.Place);
-                                var hostGroup = _world.Organizations[other.Group].Name;
+                                var hostGroup = OrganizationName(other.Group);
                                 var open = RoomLink(desk,hostGroup+"   /   "+location+"   ·   "+mentor,() =>
                                 {
                                     _cityHost = other.Group;
@@ -1328,7 +1328,7 @@ public partial class MainScene
                     string status = row.Day == _world.CurrentDate ? BiographyText("TODAY","СЕГОДНЯ") : digits;
                     var line = status + "    /    " + SessionName(row);
                     string place = FiledPlace(row.Place);
-                    string host = row.Host is { } id ? _world.Characters[id].Name : "";
+                    string host = row.Host is { } id ? CharacterName(id) : "";
                     var notes = row.Block is { } why ? CityReason(why) : place+"   /   "+host;
                     if (!Match($"{line} {digits} {LongDate(row.Day)} {place} {host} {notes}")) continue;
                     dates.Add(row);
@@ -1392,7 +1392,7 @@ public partial class MainScene
         Rule(calendar,Ink,2);
         var last = visits[^1];
         BoldLabel(calendar,LongDate(last.On) + "   /   " + ActivityTitle(last.Activity),18,Burgundy).Name = "city-recent";
-        OverviewLabel(calendar,FiledPlace(last.Place) + "  ·  " + _world.Characters[last.Host].Name,18,Ink);
+        OverviewLabel(calendar,FiledPlace(last.Place) + "  ·  " + CharacterName(last.Host),18,Ink);
         var links = Columns(calendar,8);
         SeasonLink(links,BiographyText("Meeting","Встреча"),"city-meeting",() => ReadLocalMeeting(last));
         SeasonLink(links,BiographyText("Receipt","Оплата") + "   −" + Money(CityVisit.Quote(last.Activity,last.Rate)),"city-payment",() =>

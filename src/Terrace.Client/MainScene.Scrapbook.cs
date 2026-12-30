@@ -26,6 +26,10 @@ public partial class MainScene
 
     // A translated caption is a reading of the original stamped venue.
     // Keep the search key and the dated name even after a stadium move.
+    private string PrintedMatch(PassportEntry entry) =>
+        _russian && _world.Fixtures.FirstOrDefault(game => game.Id == entry.FixtureId) is { } game
+            ? FixtureLabel(game) : entry.Match;
+
     private string StampedGround(PassportEntry entry) =>
         PilotNames.Ground(entry.GroundId, entry.Ground).In(_russian);
 
@@ -659,7 +663,7 @@ public partial class MainScene
             serial.AddThemeFontOverride("font", _figureFont);
             serial.AutowrapMode = TextServer.AutowrapMode.Off;
             serial.VerticalAlignment = VerticalAlignment.Center;
-            serial.TooltipText = place.Season.CompetitionName;
+            serial.TooltipText = CompetitionLabel(place.Season);
         }
         var strip = new Control { CustomMinimumSize = new Vector2(0, 9), MouseFilter = MouseFilterEnum.Ignore };
         stub.AddChild(strip);

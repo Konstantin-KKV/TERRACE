@@ -14,7 +14,7 @@ public partial class MainScene
             _world.MatchdayPlans.FirstOrDefault(p => p.Id.Value == duty.Subject) is { } plan &&
             _world.Fixtures.FirstOrDefault(f => f.Id == plan.FixtureId) is { } game)
         {
-            var (ground,_) = _world.VenueOf(game);
+            var ground = GroundName(game);
             var outcome = plan.Cancellation != null ? BiographyText("Cancelled","Отменено")
                 : plan.Outcome != null ? BiographyText($"Travelled {plan.Outcome.Attendance}",$"Поехали {plan.Outcome.Attendance}")
                 : BiographyText("Booked","Бронь");
@@ -28,6 +28,15 @@ public partial class MainScene
         };
     }
 
+    private string ContributionSubject(PersonalCareer career, ContributionSource source)
+    {
+        if (!_russian || source.Kind != ContributionKind.Journey ||
+            career.Duties?.Find(item => item.Record == source.Evidence) is not { } booking ||
+            _world.MatchdayPlans.Find(plan => plan.Id.Value == booking.Subject) is not { } trip ||
+            _world.Fixtures.Find(f => f.Id == trip.FixtureId) is not { } game) return source.Title;
+        return Terrace.Application.PilotNames.Ground(_world.GroundIdOf(game), source.Title).In(true);
+    }
+
     private string ContributionTitle(ContributionKind kind) => kind switch
     {
         ContributionKind.Edition => BiographyText("A first byline", "Первая заметка"),
@@ -39,7 +48,7 @@ public partial class MainScene
     {
         var source = career.ContributionSources(_world,item.OrganizationId.Value,item.On)
             .First(s => s.Evidence.Value == item.Subject);
-        return $"{CharacterName(item.Counterpart.Value)}   /   {ContributionTitle(source.Kind)}   /   {source.Title} · {source.Date:dd.MM.yyyy}";
+        return $"{CharacterName(item.Counterpart.Value)}   /   {ContributionTitle(source.Kind)}   /   {ContributionSubject(career, source)} · {source.Date:dd.MM.yyyy}";
     }
 
     private void BuildContributions(VBoxContainer desk, PersonalCareer career, Organization group)
@@ -83,7 +92,7 @@ public partial class MainScene
         var head = Columns(copy,14);
         AddCareerPortrait(head,guest,96);
         var contact = ColumnBody(head);
-        BoldLabel(contact,guest.Name,23,Burgundy);
+        BoldLabel(contact,CharacterName(guest.Id),23,Burgundy);
         var contactDate = _world.History.First(h => h.Id == work[0].Contact).Date.ToString("dd.MM.yyyy",UiCulture);
         var request = work[0].Source.Kind switch
         {
@@ -126,7 +135,7 @@ public partial class MainScene
                 ContributionKind.Archive => BiographyText("Your passport", "Ваш паспорт"),
                 _ => BiographyText("Trip you arranged", "Ваш выезд")
             };
-            var source = $"{origin}  /  {example.Title}  /  {example.Date:dd.MM.yyyy}";
+            var source = $"{origin}  /  {ContributionSubject(career, example)}  /  {example.Date:dd.MM.yyyy}";
             BoldLabel(copy,source,18,Ink);
             var action = Columns(copy,14);
             var button = AddButton(action,label + BiographyText(" · 2h", " · 2 ч"),() => RunCareerAction(() =>

@@ -542,7 +542,7 @@ public partial class MainScene
                     var wins = games.Count(f => f.Result.Value.HomeGoals != f.Result.Value.AwayGoals &&
                         (f.HomeClubId == club.Id) == (f.Result.Value.HomeGoals > f.Result.Value.AwayGoals));
                     var draws = games.Count(f => f.Result.Value.HomeGoals == f.Result.Value.AwayGoals);
-                    _atlasRegistration.Text += $"\n{club.Name}   /   " + BiographyText("30 days · W D L","30 дней · В Н П") +
+                    _atlasRegistration.Text += $"\n{ClubTableName(club.Id)}   /   " + BiographyText("30 days · W D L","30 дней · В Н П") +
                         $"   {wins}  {draws}  {games.Count-wins-draws}";
                 }
             }
@@ -550,7 +550,7 @@ public partial class MainScene
                 if (_simulator.RecentPublicArrival(club.Id) is { } publicDebut)
                     _atlasRegistration.Text += "\n" + BiographyText("New on the stand", "Новый болельщик") +
                         $"   /   {publicDebut.Since:dd.MM.yy}   {publicDebut.Person.Name}" +
-                        (clubs.Count > 1 ? $" · {club.Name}" : "");
+                        (clubs.Count > 1 ? $" · {ClubTableName(club.Id)}" : "");
             if (_world.Harbour is { } port && city.Ids.Contains(port.City))
                 _atlasRegistration.Text += "\n"+HarbourReport(port,_world.CurrentDate);
             _atlasRegistration.Show();
@@ -580,7 +580,7 @@ public partial class MainScene
             RoomLink(_atlasFacts, note, () => OpenArchiveRecord(last.HistoryId)).Name = "atlas-last-visit";
         }
         FieldLine(_atlasFacts, AtlasUi("clubs"), clubs.Count == 0 ? AtlasUi("no-clubs")
-            : string.Join("\n", clubs.Select(club => ClubGround(club) is { } ground ? AtlasUi("club-ground", club.Name, ground) : club.Name)));
+            : string.Join("\n", clubs.Select(club => ClubGround(club) is { } ground ? AtlasUi("club-ground", ClubTableName(club.Id), ground) : ClubTableName(club.Id))));
 
         var clubIds = clubs.Select(club => club.Id).ToHashSet();
         var groups = _world.Organizations.Values
@@ -590,8 +590,8 @@ public partial class MainScene
         FieldLine(_atlasFacts, AtlasUi("groups"), groups.Count == 0 ? AtlasUi("no-groups") : string.Join("\n", groups.Select(group =>
         {
             var text = group.Locality is { } locality && !string.Equals(locality, city.Name, StringComparison.Ordinal)
-                ? AtlasUi("group-based", group.Name, AtlasCityLabel(locality))
-                : group.Name;
+                ? AtlasUi("group-based", OrganizationName(group.Id), AtlasCityLabel(locality))
+                : OrganizationName(group.Id);
             return group.Id == organization.Id ? AtlasUi("group-yours", text) : text;
         })));
         var stories = new List<(Organization Group, IcebergEntry Note)>();
@@ -603,7 +603,7 @@ public partial class MainScene
             if (witness != null) stories.Add((group, witness));
             if (known is null && witness == null) continue;
             Rule(_atlasFacts, RuleInk, 1);
-            var heading = known == null ? group.Name : group.Name + "   /   " + known.TierLabel;
+            var heading = known == null ? OrganizationName(group.Id) : OrganizationName(group.Id) + "   /   " + known.TierLabel;
             var inspect = RoomLink(_atlasFacts, heading, () => OpenRelationshipsFor(group.Id));
             inspect.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inspect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -617,7 +617,7 @@ public partial class MainScene
         var homeHere = organization.Locality is { } home
             ? string.Equals(home, city.Name, StringComparison.Ordinal)
             : clubIds.Contains(organization.ClubId);
-        _atlasHomeMark.Text = homeHere ? AtlasUi("home-city", organization.Name) : string.Empty;
+        _atlasHomeMark.Text = homeHere ? AtlasUi("home-city", OrganizationName(organization.Id)) : string.Empty;
         _atlasHomeMark.Visible = homeHere;
         ShowAtlasTrips(organization, city);
 
@@ -637,7 +637,7 @@ public partial class MainScene
         {
             var plate = TerraceKitArt.Plate(picture, "atlas-ground-print", 120);
             plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-            plate.TooltipText = _world.VenueOf(next).Ground;
+            plate.TooltipText = GroundName(next);
             _atlasFacts.AddChild(plate);
             _atlasFacts.MoveChild(plate, 0);
         }
@@ -661,9 +661,9 @@ public partial class MainScene
         _atlasFixtureDate.Text = MatchDate(next.Date);
         _atlasFixtureTitle.Text = FixtureLabel(next);
         var lines = new List<string>();
-        var ground = _world.VenueOf(next).Ground;
+        var ground = GroundName(next);
         if (_simulator.SeasonRoundOf(next.Id) is { } placement)
-            lines.Add(AtlasUi("ground-round", ground, AtlasUi("round", placement.Season.CompetitionName, placement.Round)));
+            lines.Add(AtlasUi("ground-round", ground, AtlasUi("round", CompetitionLabel(placement.Season), placement.Round)));
         else if (next.Kind != FootballFixtureKind.Club)
             lines.Add(AtlasUi("ground-round", ground, AtlasUi(next.Kind == FootballFixtureKind.NationalFriendly ? "national" : "exchange")));
         else
@@ -672,9 +672,9 @@ public partial class MainScene
         var venue = _simulator.MatchdayVenueFor(organization.Id, next.Id);
         var implication = venue switch
         {
-            MatchdayVenue.Home => AtlasUi("for-home", organization.Name),
-            MatchdayVenue.Away => AtlasUi("for-away", organization.Name),
-            _ => AtlasUi("for-none", organization.Name)
+            MatchdayVenue.Home => AtlasUi("for-home", OrganizationName(organization.Id)),
+            MatchdayVenue.Away => AtlasUi("for-away", OrganizationName(organization.Id)),
+            _ => AtlasUi("for-none", OrganizationName(organization.Id))
         };
         if (_simulator.CancelledMatchdayPlanFor(organization.Id, next.Id)?.Cancellation is { } cancelled)
             implication = CancelledTravelText(cancelled);
@@ -695,7 +695,7 @@ public partial class MainScene
         if (_atlasAwayButton.Visible)
         {
             _atlasAwayButton.Text = AtlasUi("own-trip", MatchDate(ownAway.Date), FixtureLabel(ownAway)) + "  →";
-            _atlasAwayButton.TooltipText = _world.VenueOf(ownAway).Ground;
+            _atlasAwayButton.TooltipText = GroundName(ownAway);
         }
 
     }
@@ -736,7 +736,7 @@ public partial class MainScene
         if (_russian && _world.CircuitOrigin != null && city.Ids.Count == 1
             && _world.RegionFor(city.Ids.Single()) is { } region) country = region.CountryRu;
         var title = string.IsNullOrEmpty(country) ? cityLabel : cityLabel + "   /   " + (_russian && country == "Russia" ? "Россия" : country);
-        var ground = next == null ? clubs.Select(ClubGround).FirstOrDefault(g => g != null) : _world.VenueOf(next).Ground;
+        var ground = next == null ? clubs.Select(ClubGround).FirstOrDefault(g => g != null) : GroundName(next);
         var place = PhotoLink(rail, "atlas-city-cutting", print, title,
             (ground ?? BiographyText("City file", "Досье города")) + "   →", () =>
             {
@@ -749,7 +749,7 @@ public partial class MainScene
             var credit = snippet.Date is { } date ? OverviewDate(date) + "   /   " : "";
             var teaser = snippet.WordingKey == "leader" ? IcebergEvidenceWording(snippet) : IcebergEvidenceBasis(snippet);
             var link = PhotoLink(rail, "atlas-neighbour-cutting", TerraceKitArt.Photo("world_ground_gate"),
-                subject.Name, credit + teaser + "   →", () => OpenRelationshipsFor(subject.Id), 108);
+                OrganizationName(subject.Id), credit + teaser + "   →", () => OpenRelationshipsFor(subject.Id), 108);
             link.AccessibilityDescription = IcebergEvidenceWording(snippet);
             link.TooltipText += "\n" + link.AccessibilityDescription;
             place.SizeFlagsStretchRatio = .8f;
@@ -899,7 +899,7 @@ public partial class MainScene
                 var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 tables.AddChild(list);
                 BoldLabel(list, season.CompetitionName, 19, TerracePlanView.Stock);
-                OverviewLabel(list, string.Join(" · ", season.Participants.Select(club => _world.Clubs[club].Name)), 17, TerracePlanView.Pencil);
+                OverviewLabel(list, string.Join(" · ", season.Participants.Select(club => ClubTableName(club))), 17, TerracePlanView.Pencil);
             }
 
         if (reviewing && upperYear is not null)
@@ -1026,8 +1026,8 @@ public partial class MainScene
     {
         var fixtures = SerrandiaSeasonFixtures(season);
         var row = LeagueTable.Project(season, fixtures).FirstOrDefault(item => item.ClubId == club);
-        var text = row is null ? $"{move} · {_world.Clubs[club].Name}"
-            : AtlasUi("move-basis", move, _world.Clubs[club].Name, SerrandiaPosition(row), season.Participants.Count, season.DisplayName, row.Points);
+        var text = row is null ? $"{move} · {ClubTableName(club)}"
+            : AtlasUi("move-basis", move, ClubTableName(club), SerrandiaPosition(row), season.Participants.Count, LeagueEdition(season), row.Points);
         var last = fixtures.Where(fixture => fixture.Result is not null && (fixture.HomeClubId == club || fixture.AwayClubId == club))
             .OrderBy(fixture => fixture.Date).LastOrDefault();
         return last is null ? text : text + "\n" + AtlasUi("move-last-fixture", MatchDate(last.Date), SerrandiaScoreLine(last));
@@ -1040,12 +1040,12 @@ public partial class MainScene
         var position = top ? rows[0].Position : rows[^1].Position;
         var shared = rows.Where(row => row.Position == position).ToList();
         if (shared.Count < 2) return null;
-        return AtlasUi(top ? "shared-top" : "shared-bottom", season.DisplayName,
-            string.Join(", ", shared.Select(row => _world.Clubs[row.ClubId].Name)), shared[0].Points);
+        return AtlasUi(top ? "shared-top" : "shared-bottom", LeagueEdition(season),
+            string.Join(", ", shared.Select(row => ClubTableName(row.ClubId))), shared[0].Points);
     }
 
     private string SerrandiaScoreLine(Fixture fixture) => fixture.Result is { } score
-        ? $"{_world.Clubs[fixture.HomeClubId].Name} {score.HomeGoals}–{score.AwayGoals} {_world.Clubs[fixture.AwayClubId].Name}"
+        ? $"{ClubTableName(fixture.HomeClubId)} {score.HomeGoals}–{score.AwayGoals} {ClubTableName(fixture.AwayClubId)}"
         : FixtureLabel(fixture);
 
     private static string SerrandiaPosition(LeagueStandingRow row) => row.SharedPosition ? $"{row.Position}=" : $"{row.Position}";
@@ -1066,13 +1066,13 @@ public partial class MainScene
         var card = Panel(_atlasLeagueSheet, (StyleBox)TerraceKitArt.Skin("document", 14) ?? style, 1);
         card.AddThemeConstantOverride("separation", 4);
         ((Control)card.GetParent()).Name = "season-own-panel";
-        BoldLabel(card, AtlasUi("own-heading", organization.Name, upperYear.Name), 15, MutedInk).Name = "season-own-heading";
+        BoldLabel(card, AtlasUi("own-heading", OrganizationName(organization.Id), upperYear.Name), 15, MutedInk).Name = "season-own-heading";
 
         var season = upperYear.Participants.Contains(club) ? upperYear : lowerYear.Participants.Contains(club) ? lowerYear : null;
         var clubName = _world.Clubs.TryGetValue(club, out var ownClub) ? ownClub.Name : null;
         if (season is null || clubName is null)
         {
-            OverviewLabel(card, AtlasUi("own-absent", clubName ?? organization.Name, upperYear.Name), 18, Ink).Name = "season-own-standing";
+            OverviewLabel(card, AtlasUi("own-absent", clubName ?? OrganizationName(organization.Id), upperYear.Name), 18, Ink).Name = "season-own-standing";
         }
         else
         {
@@ -1082,13 +1082,13 @@ public partial class MainScene
             var place = AtlasUi(row.SharedPosition ? "own-place-shared" : "own-place", SerrandiaOrdinal(row.Position), rows.Count);
             EditorialLabel(card, place, 32, Ink).Name = "season-own-place";
             BoldLabel(card, AtlasUi("own-standing", clubName, row.Played, row.Points), 19, Ink).Name = "season-own-standing";
-            OverviewLabel(card, season.DisplayName, 18, Ink).Name = "season-own-division";
+            OverviewLabel(card, LeagueEdition(season), 18, Ink).Name = "season-own-division";
             var basis = new List<string>
             {
                 season.CompletedOn is { } closed ? AtlasUi("table-final", MatchDate(closed))
                     : AtlasUi("table-partial", fixtures.Count(fixture => fixture.Result is not null), fixtures.Count)
             };
-            var level = rows.Where(item => item.Position == row.Position && item.ClubId != club).Select(item => _world.Clubs[item.ClubId].Name).ToList();
+            var level = rows.Where(item => item.Position == row.Position && item.ClubId != club).Select(item => ClubTableName(item.ClubId)).ToList();
             if (row.SharedPosition && level.Count > 0) basis.Add(AtlasUi("own-shared-with", string.Join(", ", level)));
             OverviewLabel(card, string.Join("\n", basis), 16, MutedInk).Name = "season-own-basis";
 
@@ -1109,7 +1109,7 @@ public partial class MainScene
                 var move = SerrandiaOwnMove(after, club);
                 if (move.HasValue)
                 {
-                    var route = next is null ? season.DisplayName : season.DisplayName + " → " + next.DisplayName;
+                    var route = next is null ? LeagueEdition(season) : LeagueEdition(season) + " → " + next.DisplayName;
                     consequence.Add((AtlasUi(move.Value ? "own-promoted-after" : "own-relegated-after", upperYear.Name,
                         MatchDate(after.Date), route), true));
                 }
@@ -1154,11 +1154,11 @@ public partial class MainScene
         var list = new VBoxContainer { Name = $"serrandia-review-table-{season.Id.Value:N}", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 2);
         tables.AddChild(list);
-        BoldLabel(list, season.DisplayName, 19, TerracePlanView.Stock);
+        BoldLabel(list, LeagueEdition(season), 19, TerracePlanView.Stock);
         var own = GetSelectedOrganization().ClubId;
         foreach (var row in LeagueTable.Project(season, fixtures))
         {
-            var text = AtlasUi("table-row", SerrandiaPosition(row), _world.Clubs[row.ClubId].Name, row.Played, row.Points);
+            var text = AtlasUi("table-row", SerrandiaPosition(row), ClubTableName(row.ClubId), row.Played, row.Points);
             // The group's own club is set in the bold stock ink so the eye finds it in the archived roster.
             if (row.ClubId == own) BoldLabel(list, text, 17, TerracePlanView.Stock);
             else OverviewLabel(list, text, 17, TerracePlanView.Pencil);
@@ -1213,7 +1213,7 @@ public partial class MainScene
         }
         if (trips.Count == 0) return;
 
-        BoldLabel(_atlasTrips, AtlasUi("trips-title", organization.Name), 21, Burgundy);
+        BoldLabel(_atlasTrips, AtlasUi("trips-title", OrganizationName(organization.Id)), 21, Burgundy);
         Rule(_atlasTrips, Ink, 2);
         var places = _atlasCities.Concat(_atlasDirectoryCities).ToList();
         foreach (var fixture in trips)

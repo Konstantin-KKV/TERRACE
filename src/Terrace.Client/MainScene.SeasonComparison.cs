@@ -21,7 +21,7 @@ public partial class MainScene
         }
         var club = _world.Clubs[group.ClubId];
         var passport = _simulator.OrganizationPassport(group.Id);
-        InnerMast(page, "comparison-heading", "world_ground_gate", group.Name + "    /    " + MatchDate(_world.CurrentDate),
+        InnerMast(page, "comparison-heading", "world_ground_gate", OrganizationName(group.Id) + "    /    " + MatchDate(_world.CurrentDate),
             BiographyText("Season book", "Книга сезонов"), 106);
         var spread = Columns(page, 8);
         var sporting = DocumentSurface(spread, "document", Sheet, 1.24f);
@@ -29,7 +29,7 @@ public partial class MainScene
         var seasons = _world.Seasons.Where(s => s.Participants.Contains(club.Id)).Reverse().ToArray();
         var clubTitle = Columns(sporting);
         ClubPrint(clubTitle, club, 49);
-        var name = EditorialLabel(clubTitle, club.Name, 30, Ink);
+        var name = EditorialLabel(clubTitle, ClubTableName(club.Id), 30, Ink);
         name.VerticalAlignment = VerticalAlignment.Center;
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         OverviewLabel(sporting, BiographyText("League points and group attendance by competition",
@@ -53,7 +53,7 @@ public partial class MainScene
             string flag = season.IsComplete ? BiographyText("Final", "Итог") :
                 rank.Played > 0 ? BiographyText("Open", "Идёт") : BiographyText("Scheduled", "В планах");
             string points = BiographyText($"{rank.Points} pts", $"{rank.Points} очк.");
-            var label = $"{season.DisplayName}   /   {flag}   /   {points}   /   {attended.Length} ";
+            var label = $"{LeagueEdition(season)}   /   {flag}   /   {points}   /   {attended.Length} ";
             var row = selector.AddItem(label + BiographyText("visits", "посещ."));
             selector.SetItemMetadata(row, season.Id.Value.ToString());
             selector.SetItemTooltip(row, label + " · " + SeasonRankText(rank));
@@ -65,7 +65,7 @@ public partial class MainScene
             ClearChildren(detail);
             var date = season.CompletedOn is { } end ? MatchDate(end) :
                 rank.Played > 0 ? MatchDate(_world.CurrentDate) : MatchDate(season.FixtureIds.Min(id => fixtures[id].Date));
-            EditorialLabel(detail, season.DisplayName + "   /   " + date, 24, Burgundy).Name = "comparison-current";
+            EditorialLabel(detail, LeagueEdition(season) + "   /   " + date, 24, Burgundy).Name = "comparison-current";
             OverviewLabel(detail, SeasonRankText(rank), 19, Ink);
             var record = BiographyText($"W {rank.Won}   D {rank.Drawn}   L {rank.Lost}     Goals {rank.GoalsFor}–{rank.GoalsAgainst}",
                 $"В {rank.Won}   Н {rank.Drawn}   П {rank.Lost}     Мячи {rank.GoalsFor}–{rank.GoalsAgainst}");

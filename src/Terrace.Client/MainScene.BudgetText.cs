@@ -95,12 +95,12 @@ public partial class MainScene
         return $"{label} · {amount} · проводок: {entries}";
     }
 
-    private static string LocalBudgetReviewScope(string original)
+    private string LocalBudgetReviewScope(string original, Terrace.Core.CharacterId? treasurer)
     {
         const string keeper = " keeps the accounts, so findings can be established.";
         var at = original.IndexOf(keeper, StringComparison.Ordinal);
         if (at < 0 && !original.StartsWith("No member keeps accounts (finance skill)", StringComparison.Ordinal)) return original;
-        var scope = at >= 0 ? $"Кассу ведёт {original[..at]}. Нарушения можно подтвердить по отчётности."
+        var scope = at >= 0 ? $"Кассу ведёт {(treasurer is { } id ? CharacterName(id) : original[..at])}. Нарушения можно подтвердить по отчётности."
             : "В группе нет участника с навыком ведения кассы. Ревизия может выявить признаки нарушений, но для подтверждения не хватает отчётности.";
         return scope + " Проверка охватывает наши целевые средства и деньги, выделенные нашим отделениям.";
     }

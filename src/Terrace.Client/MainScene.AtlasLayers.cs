@@ -78,7 +78,7 @@ public partial class MainScene
             AtlasLayer.Relationships => organizations.Where(item => item.Id != group.Id)
                 .Select(item => RelationshipMapNode(_simulator.ViewIceberg(group.Id, item.Id))).OfType<RelationshipNetworkView.Node>()
                 .Select(item => $"{item.Title} · {item.TierLabel}"),
-            AtlasLayer.Competitions => _world.Seasons.Where(season => season.FixtureIds.Any(fixtureIds.Contains)).Select(season => season.CompetitionName),
+            AtlasLayer.Competitions => _world.Seasons.Where(season => season.FixtureIds.Any(fixtureIds.Contains)).Select(CompetitionLabel),
             AtlasLayer.History => AtlasVisibleCityHistory(city, group, fixtureIds, clubIds),
             _ => Array.Empty<string>()
         };
@@ -146,9 +146,8 @@ public partial class MainScene
             PressBand(_atlasDepartures, BiographyText("Next destinations", "Ближайшие выезды"));
             foreach (var (fixture, city) in journeys)
             {
-                var place = _world.VenueOf(fixture);
                 var go = RoomLink(_atlasDepartures,
-                    MatchDate(fixture.Date) + "     " + AtlasCityLabel(city.Name) + "   /   " + place.Ground,
+                    MatchDate(fixture.Date) + "     " + AtlasCityLabel(city.Name) + "   /   " + GroundName(fixture),
                     () =>
                     {
                         ChooseAtlasCity(city.Name, fixture.Id);
@@ -467,7 +466,7 @@ public partial class MainScene
             page.SetMeta("team", team.Club.Id.Value.ToString());
             var line = Columns(page, 8);
             ClubPrint(line, team.Club, 40);
-            var label = BoldLabel(line, team.Club.Name + " · " + team.Ground.Name, 18, Ink);
+            var label = BoldLabel(line, ClubTableName(team.Club.Id) + " · " + Terrace.Application.PilotNames.Ground(team.Ground.Id, team.Ground.Name).In(_russian), 18, Ink);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             label.Name = "city-programme-ground";
@@ -488,7 +487,7 @@ public partial class MainScene
                 OverviewLabel(page, BiographyText("No local home dates yet.", "Дома пока нет матчей в расписании."), 17, Ink);
             foreach (var match in team.Dates)
             {
-                var place = _world.GroundIdOf(match) == team.Ground.Id ? "" : " · " + _world.VenueOf(match).Ground;
+                var place = _world.GroundIdOf(match) == team.Ground.Id ? "" : " · " + GroundName(match);
                 var text = MatchDate(match.Date) + " · " + FixtureLabel(match) + place;
                 var open = RoomLink(page, text, () => OpenAtlasFixture(match.Id));
                 open.SizeFlagsHorizontal = SizeFlags.ExpandFill;

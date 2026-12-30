@@ -897,7 +897,7 @@ public partial class MainScene
     {
         ShowCouncilMargin(organization, view, policy);
         _assemblyHeading.Text = OrganizationName(organization.Id).ToUpper(UiCulture);
-        _assemblyHeading.TooltipText = organization.Name;
+        _assemblyHeading.TooltipText = OrganizationName(organization.Id);
         int count = organization.Members.Count(entry => WorldState.IsCurrentMember(entry.Value));
         var heading = organization.Governance switch
         {

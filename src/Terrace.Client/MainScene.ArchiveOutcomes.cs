@@ -345,7 +345,7 @@ public partial class MainScene
                 if(season.CompetitionId==InvitationShield.Competition)
                     return ShieldTitle()+"   /   "+MatchDate(entry.Date)+"   ·   "+
                         (leaders.Length>1 ? "Общий титул — " : "Победитель — ")+clubs;
-                return $"{season.DisplayName} · сезон завершён {MatchDate(entry.Date)}. "
+                return $"{LeagueEdition(season)} · сезон завершён {MatchDate(entry.Date)}. "
                     + $"{(leaders.Length == 1 ? "Первое место" : "Первое место разделили")}: {clubs}. Очки: {leaders[0].Points}.";
         }
         return null;

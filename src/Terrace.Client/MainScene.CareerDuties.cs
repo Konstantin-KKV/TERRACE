@@ -174,7 +174,7 @@ public partial class MainScene
         desk.AddThemeConstantOverride("h_separation", 14);
         page.AddChild(desk);
         desk.AddChild(groupPicker);
-        foreach (var group in groups) groupPicker.AddItem(group.Name);
+        foreach (var group in groups) groupPicker.AddItem(OrganizationName(group.Id));
         var kinds = Enum.GetValues<CareerDutyKind>();
         var selector = new OptionButton { Name = "career-duty-kind", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         desk.AddChild(selector);
@@ -221,7 +221,7 @@ public partial class MainScene
             var header = Columns(details, 14);
             ClubPrint(header, _world.Clubs[group.ClubId], 49);
             var signer = ColumnBody(header);
-            BoldLabel(signer, group.Name.ToUpper(UiCulture), 19, Burgundy);
+            BoldLabel(signer, OrganizationName(group.Id).ToUpper(UiCulture), 19, Burgundy);
             OverviewLabel(signer, CharacterName(career.CharacterId), 18, Ink);
             Rule(details, Burgundy, 2);
             if (_simulator.PersonalDutyBlock(group.Id, kind) is { } block)

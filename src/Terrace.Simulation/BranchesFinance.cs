@@ -116,7 +116,10 @@ public sealed record BranchProjection(string Summary, IReadOnlyList<string> Line
 public sealed record LocalLeaderOption(CharacterId Id, string Name, string? UnavailableReason);
 
 public sealed record BranchSiteOption(string SiteId, string Locality, string Venue, string Summary, IReadOnlyList<string> KnownLocals,
-    IReadOnlyList<LocalLeaderOption> Leaders, string? UnavailableReason);
+    IReadOnlyList<LocalLeaderOption> Leaders, string? UnavailableReason)
+{
+    public IReadOnlyList<CharacterId> LocalIds { get; init; } = [];
+}
 
 public sealed record BranchSummary(OrganizationId BranchId, string Name, BranchStatus Status, BranchAutonomy Autonomy, IReadOnlyList<string> Lines,
     string? AutonomyUnavailableReason);
@@ -151,7 +154,10 @@ public sealed record FinanceView(
     IReadOnlyList<string> Commitments,
     string ReviewScope,
     string? ReviewUnavailableReason,
-    IReadOnlyList<string> Reviews);
+    IReadOnlyList<string> Reviews)
+{
+    public CharacterId? TreasurerId { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -1168,7 +1174,7 @@ public sealed partial class CampaignSimulator
                 .Select(id => new LocalLeaderOption(id, Name(id), FoundingUnavailableReason(organizationId, site.Id, id, BranchAutonomy.Supervised))).ToList();
             sites.Add(new BranchSiteOption(site.Id, site.Locality, site.Venue, site.Summary, known, leaders,
                 siteReason ?? (leaders.Any(option => option.UnavailableReason is null) ? null
-                    : $"None of our members who live in {site.Locality} can lead a branch yet: a local leader must be a regular member or above of {organization.Name}.")));
+                    : $"None of our members who live in {site.Locality} can lead a branch yet: a local leader must be a regular member or above of {organization.Name}.")) { LocalIds = locals });
         }
 
         var branches = _world.RegionalBranches.Where(link => link.ParentId == organizationId).Select(link =>
@@ -1280,7 +1286,7 @@ public sealed partial class CampaignSimulator
         var reviews = _world.FinancialReviews.Where(item => item.ReviewerId == organizationId).OrderByDescending(item => item.On)
             .Select(item => $"{item.On:yyyy-MM-dd}: {HistoryTextFor(item.HistoryId, organizationId)}").ToList();
         return new FinanceView(organization.Cash, held.Where(fund => fund.IsOpen).Sum(fund => fund.Balance), funds, granted, expenses, fundraisers, report,
-            commitments, scope, ReviewUnavailableReason(organizationId), reviews);
+            commitments, scope, ReviewUnavailableReason(organizationId), reviews) { TreasurerId = treasurer };
     }
 
     private static string MovementText(FundMovementKind kind) => kind switch

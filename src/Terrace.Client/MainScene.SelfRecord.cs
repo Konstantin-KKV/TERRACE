@@ -133,7 +133,7 @@ public partial class MainScene
     }
 
     private string NationalTitle(NationalFollowing choice)=>choice.Team is { } team
-        ? BiographyText("I follow ","Болею за ")+_world.Clubs[team].Name
+        ? BiographyText("I follow ","Болею за ")+ClubTableName(team)
         : BiographyText("I watch as a neutral","Смотрю как нейтральный зритель");
 
     private void NationalCard(VBoxContainer page,PersonalCareer career,Fixture fixture,bool profile)
@@ -199,7 +199,7 @@ public partial class MainScene
                 OverviewLabel(sheet,career.Trips.Any(t=>t.FixtureId==fixture.Id && t.Result==null)
                     ? T("You have a personal ticket.","Личный билет уже оплачен.")
                     : T("To attend independently, buy a personal ticket.","Для самостоятельного посещения нужен личный билет."),18,Ink);
-            else OverviewLabel(sheet,T("You can attend with ","Можно пойти с группой ")+group.Name,18,Ink);
+            else OverviewLabel(sheet,T("You can attend with ","Можно пойти с группой ")+OrganizationName(group.Id),18,Ink);
             return;
         }
         OverviewLabel(sheet,T("Who will you follow? If you choose a different side from your group or stay neutral, you need your own ticket. Your club stays the same.",
@@ -210,7 +210,7 @@ public partial class MainScene
         {
             var offer=_simulator.NationalOption(team);
             if (offer==null) return;
-            var caption=team.HasValue ? _world.Clubs[team.Value].Name : T("Neutral","Нейтрально");
+            var caption=team.HasValue ? ClubTableName(team.Value) : T("Neutral","Нейтрально");
             var button=AddButton(line,caption,()=>RunCareerAction(()=>
                 NationalTitle(_simulator.FollowNational(offer)),key+"-source"));
             button.Name=key+"-"+keyPart;
@@ -236,7 +236,7 @@ public partial class MainScene
             AccessibilityName=T("Club and season","Клуб и сезон")};
         var years=_world.Seasons.ToDictionary(s=>s.Id);
         foreach(var item in books.AsEnumerable().Reverse())
-            picker.AddItem(_world.Clubs[item.Club].Name+"  /  "+years[item.Season].Name);
+            picker.AddItem(ClubTableName(item.Club)+"  /  "+years[item.Season].Name);
         card.AddChild(picker);
         var holder=new VBoxContainer();
         card.AddChild(holder);
@@ -253,7 +253,7 @@ public partial class MainScene
                 band.AddChild(new TextureRect{Texture=badge,CustomMinimumSize=new Vector2(58,58),
                     ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered});
             var info=ColumnBody(band);
-            EditorialLabel(info,_world.Characters[entry.Holder].Name,25,Ink);
+            EditorialLabel(info,CharacterName(entry.Holder),25,Ink);
             BoldLabel(info,T("Card","Карта")+"  /  "+membership.Payment.ToString("N")[..8].ToUpperInvariant(),17,Burgundy);
             Rule(holder,RuleInk,1);
             string Date(DateOnly d)=>d.ToString("dd.MM.yyyy");
@@ -306,7 +306,7 @@ public partial class MainScene
                     if(trip is { Result:PersonalTripResult.Cancelled }) state+=" +"+Money(ReturnedFare(trip).Amount);
                     var stamp=paid ? T("Pass","Абонемент") : T("Card","Карта");
                     Rule(list,RuleInk,1);
-                    OverviewLabel(list,$"{place.Day:dd.MM}   /   "+_world.Clubs[game.AwayClubId].Name+"   ·   "+stamp+"   ·   "+state,
+                    OverviewLabel(list,$"{place.Day:dd.MM}   /   "+ClubTableName(game.AwayClubId)+"   ·   "+stamp+"   ·   "+state,
                         17,seen.Contains(place.Game) ? Burgundy : Ink).Name="home-date-"+place.Game.Value;
                 }
             }
@@ -345,7 +345,7 @@ public partial class MainScene
                 ? InterruptedSeason.First : InterruptedSeason.Second));
             var score=match.Result!.Value;
             var caption=MatchDate(stored.Day)+" · "+Place(kept.Roots)+"\n"+MatchDate(match.Date)+" · "+
-                _world.Clubs[match.HomeClubId].Name+"  "+score.HomeGoals+"–"+score.AwayGoals+"  "+_world.Clubs[match.AwayClubId].Name;
+                ClubTableName(match.HomeClubId)+"  "+score.HomeGoals+"–"+score.AwayGoals+"  "+ClubTableName(match.AwayClubId);
             OverviewLabel(paper,caption,18,Ink).Name="family-reading-saved";
             OverviewLabel(paper,T("Recorded at home after Erik’s lesson. Editing the profile leaves the original entry intact.",
                 "Записано дома после занятия с Эриком. Запись сохранится при изменении профиля."),17,Ink);
@@ -367,7 +367,7 @@ public partial class MainScene
         origin.AccessibilityName=origin.Text;
         foreach (var club in new[]{HarbourLease.Northport,InterruptedSeason.TownClub.Id})
         {
-            var button=RoomLink(choices,_world.Clubs[club].Name,()=>RunCareerAction(()=>
+            var button=RoomLink(choices,ClubTableName(club),()=>RunCareerAction(()=>
             {
                 var offer=_simulator.FamilyEdition((FamilyRoots)origin.Selected,club);
                 _simulator.ReadWithFamily(offer);

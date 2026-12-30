@@ -98,7 +98,7 @@ public partial class MainScene
                 var club = _world.Clubs[group.ClubId];
                 var spread = Columns(_registerSheet, 14);
                 var jacket = MemberPrint(spread, "charter-print", PhaseSixArt.Environment("meeting-room"),
-                    GovernanceLabel(group.Governance), group.Name, 254, 40, .9f);
+                    GovernanceLabel(group.Governance), OrganizationName(group.Id), 254, 40, .9f);
                 var crest = Columns(jacket, 12);
                 ClubPrint(crest, club, 47);
                 var clubName = BoldLabel(crest, club.Name, 22, Sheet);
@@ -567,7 +567,7 @@ public partial class MainScene
     private void RegisterInventory(Organization group)
     {
         MemberPrint(_registerSheet, "register-inventory-print", PhaseSixArt.Environment("gallery"),
-            group.Name, BiographyText("Inventory", "Опись имущества"), 150);
+            OrganizationName(group.Id), BiographyText("Inventory", "Опись имущества"), 150);
         var rows = new List<(DateOnly Day, string Kind, string Name, Action Open)>();
         rows.AddRange(_simulator.BannersOf(group.Id).Select(banner => (banner.CreatedOn, BiographyText("Banner", "Баннер"), banner.Name, (Action)(() =>
         {

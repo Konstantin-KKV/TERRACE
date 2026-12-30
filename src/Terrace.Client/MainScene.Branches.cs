@@ -20,15 +20,15 @@ public partial class MainScene
     private Button _branchAdmissions;
     private VBoxContainer _foundingControls = null!;
     private OptionButton _siteSelector = null!;
-    private string LocalSupporterLine(string line)
+    private string LocalSupporterLine(string line, CharacterId id)
     {
         if (!_russian) return line;
         const string none = " (in no group)";
-        if (line.EndsWith(none, StringComparison.Ordinal)) return line[..^none.Length] + " (вне групп)";
+        if (line.EndsWith(none, StringComparison.Ordinal)) return CharacterName(id) + " (вне групп)";
         const string prefix = " (our ";
         var start = line.LastIndexOf(prefix, StringComparison.Ordinal);
         return start >= 0 && line.EndsWith(')') && Enum.TryParse<MembershipStatus>(line[(start + prefix.Length)..^1], out var status)
-            ? $"{line[..start]} ({MembershipStatusLabel(status)})" : line;
+            ? $"{CharacterName(id)} ({MembershipStatusLabel(status)})" : line;
     }
 
     private OptionButton _localLeaderSelector = null!;
@@ -214,7 +214,7 @@ public partial class MainScene
         // Do not propose founding the group's own seat or a duplicate branch.
         view=view with {Sites=view.Sites.Where(s=>s.Locality!=organization.Locality &&
             !_world.RegionalBranches.Any(b=>b.ParentId==organization.Id && b.SiteId==s.SiteId)).ToArray()};
-        _branchLocation.Text = organization.Name;
+        _branchLocation.Text = OrganizationName(organization.Id);
         var lines = new List<string> { _russian ? view.Seat.Replace("Based in Moscow", "Москва")
             .Replace(", meeting at the supporters' room under the north stand.", " · комната под северной трибуной.") : view.Seat };
 
@@ -249,18 +249,18 @@ public partial class MainScene
                 : _russian && site.SiteId==MillhavenLetter.Site
                 ? "Читатели двух программ познакомились с Эриком на вечерах историй в Миллхейвене."
                 : _russian && site.SiteId == BranchPolicy.Kalinovka
-                ? "Калиновка · два часа до стадиона. Местные болельщики Red Stars ездят вместе на каждый домашний матч."
+                ? "Калиновка · два часа до стадиона. Отсюда вместе ездят на каждый домашний матч."
                 : $"Site {site.Locality}: {site.Summary}");
             lines.Add(site.KnownLocals.Count > 0
-                ? BiographyText("Local supporters", "Местные болельщики") + " · " + string.Join(", ", site.KnownLocals.Select(LocalSupporterLine))
+                ? BiographyText("Local supporters", "Местные болельщики") + " · " + string.Join(", ", site.KnownLocals.Select((line, i) => i < site.LocalIds.Count ? LocalSupporterLine(line, site.LocalIds[i]) : line))
                 : BiographyText("No supporters of our club are known to live there.", "Здесь пока нет знакомых болельщиков клуба."));
             if (site.UnavailableReason is { } siteReason)
                 lines.Add(_russian && siteReason.StartsWith("None of our members who live in ", StringComparison.Ordinal)
-                    ? $"Руководитель должен жить в этом городе и быть как минимум постоянным участником {organization.Name}."
+                    ? $"Руководить может местный житель со статусом постоянного участника группы «{OrganizationName(organization.Id)}» или выше."
                     : BiographyText("Founding unavailable · ", "Открытие недоступно · ") + siteReason);
             if (_localLeaderId is { } chosen && site.Leaders.All(option => option.Id != chosen)) _localLeaderId = null;
             _localLeaderId ??= site.Leaders.FirstOrDefault(option => option.UnavailableReason is null)?.Id ?? site.Leaders.FirstOrDefault()?.Id;
-            Fill(_localLeaderSelector, site.Leaders.Count == 0 ? new[] { (BiographyText("Nobody eligible", "Нет кандидатов"), string.Empty) } : site.Leaders.Select(option => (option.Name, option.Id.Value.ToString())),
+            Fill(_localLeaderSelector, site.Leaders.Count == 0 ? new[] { (BiographyText("Nobody eligible", "Нет кандидатов"), string.Empty) } : site.Leaders.Select(option => (CharacterName(option.Id), option.Id.Value.ToString())),
                 _localLeaderId?.Value.ToString() ?? string.Empty);
             Fill(_foundingAutonomySelector, Enum.GetValues<BranchAutonomy>().Select(autonomy => (_russian ? autonomy == BranchAutonomy.Supervised ? "Под контролем" : "Самоуправление"
                 : BranchPolicy.AutonomyLabel(autonomy), autonomy.ToString())), _foundingAutonomy.ToString());
@@ -501,7 +501,7 @@ public partial class MainScene
         var view = _simulator.ViewFinances(organization.Id);
         ClearChildren(_fundPosition);
         MemberPrint(_fundPosition, "budget-owner", TerraceKitArt.Photo("hq_native"),
-            MatchDate(_world.CurrentDate), organization.Name, 125, 31);
+            MatchDate(_world.CurrentDate), OrganizationName(organization.Id), 125, 31);
         Rule(_fundPosition, Ink, 2);
         PrintLine(_fundPosition, BiographyText("Spendable", "Свободно"), Money(view.OrdinaryCash));
         PrintLine(_fundPosition, BiographyText("Restricted", "Целевые средства"), Money(view.RestrictedTotal));
@@ -586,7 +586,7 @@ public partial class MainScene
         lines.Add(examiners.Count > 0
             ? BiographyText("Review restricted spending and branch grants. A volunteer can verify the entries once.",
                 "Проверка целевых расходов и средств отделений. Волонтёр может разово подтвердить нарушения.")
-            : _russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope)}" : $"Review: {view.ReviewScope}");
+            : _russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope, view.TreasurerId)}" : $"Review: {view.ReviewScope}");
         lines.AddRange((_russian ? _world.FinancialReviews.Where(item => item.ReviewerId == organization.Id)
             .OrderByDescending(item => item.On).Select(item =>
                 $"{MatchDate(item.On)} · {(item.TreasurerId is { } keeper ? CharacterName(keeper) + (item.Mandate != null ? " (разовая ревизия)" : "") : "без казначея")} · "
