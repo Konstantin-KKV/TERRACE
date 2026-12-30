@@ -108,3 +108,11 @@ Niš,RU,,,0eec2327,fit25/nis/file-10300.png,Выбор P-007 и его исто�
 Пауза в концовке,RU,,,4cbb566f,fit57/full/05-last-seek.png,Переход к реакции и последующее продолжение.
 Последняя секунда,EN,,,4cbb566f,fit57/partial/05b-end.png,Конец после проигрывания. Повтор начинается с выхода.
 Воспоминание на трибуне,RU,,,4cbb566f,fit57/full/11-archive-night.png,Просмотр после загрузки оплаченной версии.
+Заявка следующего сезона,RU,4cbb566f,fit57/newru/applicant-ru.png,b0fcba98,fit59/newru/applicant-ru.png,Заявка в сезоне 2027 и имя из реального пополнения.
+Заявка следующего сезона,EN,4cbb566f,fit57/newen/applicant-en.png,b0fcba98,fit59/newen/applicant-en.png,Та же проверка английского текста.
+Разворачивание верстака,RU,2347b18f,fit60/normal/01-standard.png,2347b18f,fit60/normal/02-large.png,Два режима одного черновика. Площадь холста с 27 до 44.25 процента.
+Верстак при 125%,EN,2347b18f,fit60/zoom/01-standard.png,2347b18f,fit60/zoom/02-large.png,Элементы управления остаются на месте при работе с увеличенным шрифтом.
+Просмотр с верстака,RU,,,2347b18f,fit60/normal/03-proof.png,Проба на трибуне для того же многослойного рисунка.
+Возврат флагов после победы,RU,852a3d5f,studio60/flags-won-ru/Response.png,71e1d575,studio62/flags-won-ru/Response.png,Матч 4–2. Два держателя остаются у нижнего края. Сравните их руки.
+Выход с флагами,RU,,,71e1d575,studio62/flags-won-ru/Display.png,Те же держатели в момент полной постановки.
+Возврат флагов при ничьей,RU,852a3d5f,studio60/flags-draw-ru/Response.png,71e1d575,studio62/flags-draw-ru/Response.png,Матч 1–1. Два полотнища с исходными цветами. Отдельных личных флагов нет.
