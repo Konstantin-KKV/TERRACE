@@ -147,17 +147,23 @@ public partial class MainScene
                     var estimate = enabled ? T("Left ", "Останется ") + game.Money(quote.After)
                         : T("Unavailable", "Недоступно");
                     Rule(1210,y,364,new Color("a99d81"));
-                    Text(quote.Label,1210,y+26,273,23,enabled ? Soot : MutedInk);
-                    Text(amount,1485,y+26,92,23,Burgundy,Mono,true);
+                    // Reserve the entire quote, including the decimal part and the unit.
+                    // Give any remaining width to the option, whose full name is on the hit target.
+                    var amountWidth = Math.Clamp(Mathf.Ceil(Mono.GetStringSize(amount,fontSize:23).X)+2,92,252);
+                    Text(quote.Label,1210,y+26,360-amountWidth,23,enabled ? Soot : MutedInk);
+                    var printed = Text(amount,1577-amountWidth,y+26,amountWidth,23,Burgundy,Mono,true);
+                    page.SetMeta("quote_price_"+i,printed);
                     var separateDate = quote.Cutoff != deadline;
                     var warning = enabled && display && !quote.Sketch.Complete;
                     // The date on the masthead only applies to the lead quote.
                     // Give a different deadline precedence over the residual balance.
                     var left = separateDate && enabled ? T("By ", "До ") + Dated(quote.Cutoff) : estimate;
                     var right = enabled ? CrewLine(quote) + "  →" : T("Why?  →", "Почему?  →");
-                    Text(left,1210,y+51,191,19,!enabled || quote.AtRisk ? Burgundy : Ink,Body);
-                    if (warning) Fill(1411,y+29,166,28,Burgundy);
-                    Text(right,1414,y+51,157,19,warning ? Chalk : Burgundy,Body,true);
+                    var leftWidth = Math.Clamp(Mathf.Ceil(Body.GetStringSize(left,fontSize:19).X)+2,155,242);
+                    var rightX = 1210 + leftWidth + 9;
+                    Text(left,1210,y+51,leftWidth,19,!enabled || quote.AtRisk ? Burgundy : Ink,Body);
+                    if (warning) Fill(rightX-3,y+29,1580-rightX,28,Burgundy);
+                    Text(right,rightX,y+51,1571-rightX,19,warning ? Chalk : Burgundy,Body,true);
                     Hit("quote"+i,QuoteDetails(quote),1199,y,393,58,() => read(quote));
                 }
             }

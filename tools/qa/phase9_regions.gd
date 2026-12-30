@@ -149,6 +149,15 @@ func run()->void:
     var limit:=Time.get_ticks_msec()+60000
     while find_button("nav-group",true)==null and Time.get_ticks_msec()<limit:await process_frame
     if not check(await read_pointer_save()==after,"Campaign changed on resume"):return
+    if flags.has("--read-quote"):
+        var front:=named_control("hq-front")
+        if not check(front and front.is_visible_in_tree(),"Missing current room"):return
+        for index in [1,2]:
+            var link:=named_control("front-quote"+str(index)) as Button
+            var cost:=str(front.get_meta("quote_price_"+str(index),""))
+            if not check(link and link.is_visible_in_tree() and cost.ends_with(choose(" CU"," ед.")) and
+                cost in link.tooltip_text and not "…" in cost,"Price differs from quote "+cost):return
+            print("REGION PRICE ",group," ",index," ",cost)
     if not await capture("06-return.png"):return
     print("GODOT REGION BOOK PASS ",choose("EN","RU")," entries=",titles.size()," ",group," ",after.CurrentDate)
     root.close_requested.emit()

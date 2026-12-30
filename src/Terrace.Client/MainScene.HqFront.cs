@@ -232,9 +232,9 @@ public partial class MainScene
         private void Frame(float x, float y, float w, float h, Color ink, float size = 1) =>
             layers.Add(() => page.DrawRect(new Rect2(x,y,w,h), ink, false, size));
 
-        private void Text(string word, float x, float line, float width, int size, Color ink, Font face = null, bool right = false)
+        private string Text(string word, float x, float line, float width, int size, Color ink, Font face = null, bool right = false)
         {
-            if (string.IsNullOrEmpty(word)) return;
+            if (string.IsNullOrEmpty(word)) return string.Empty;
             face ??= headline;
             float Measure(string s, int pt) => face.GetStringSize(s, fontSize: pt).X;
             float length = Measure(word, size);
@@ -249,6 +249,7 @@ public partial class MainScene
             }
             layers.Add(() => page.DrawString(face, new Vector2(x, line), word,
                 right ? HorizontalAlignment.Right : HorizontalAlignment.Left, width, size, ink));
+            return word;
         }
 
         private void Photo(Texture2D photo, float x, float y, float w, float h, float tint = 1)
