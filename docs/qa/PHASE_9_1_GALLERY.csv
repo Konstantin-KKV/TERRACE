@@ -15,3 +15,7 @@ view,lang,before_rev,before,after_rev,after,note
 Работа и матч,RU,72e0e895,studio13/meeting-ru/01-day.png,cdbdcfe1,studio17b/choices-ru/01-start.png,Один и тот же ноябрьский день. Прогноз действий и собственный бюджет.
 После занятий,RU,,,cdbdcfe1,studio17b/choices-ru/03-reloaded.png,После загрузки осталось 219 единиц и 1 час. Сравнить причины блокировки.
 Дневник,EN,,,cdbdcfe1,studio17/choices-en/02-class.png,Реальный урок логистики.
+Рабочий стол,RU,cdbdcfe1,fit17e/ru/01-workbench.png,d38868c4,fit20/ru/01-workbench.png,Исходная геометрия листа. Убран ряд навигации. Выкройки в пустой стопке.
+Станция,RU,,,d38868c4,fit20/ru/02-layers.png,Восемь отдельных слоёв. Выбран последний.
+Прожекторы,EN,,,d38868c4,fit20/en/03-proof.png,Примерка перед оплатой.
+Возврат к слоям,RU,,,d38868c4,fit20/zoom/05-return.png,Масштаб 125% после отмены и повтора.
