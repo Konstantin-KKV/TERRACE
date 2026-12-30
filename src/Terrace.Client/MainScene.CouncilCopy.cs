@@ -94,6 +94,22 @@ public partial class MainScene
             "No policy question is open." => "На повестке нет открытого вопроса.",
             "Stands for: Stay self-funded." => "За самостоятельное финансирование.",
             "Has not said where they stand on the open question." => "Позиция по вопросу не заявлена.",
+            "The office is vacant, so there is no leader to settle it alone." => "Пост свободен. Назначить руководителя единолично некому.",
+            "A single-leader organization holds no leadership vote while the office is filled. Change the governance first, or settle it by office or negotiation." =>
+                "Пока пост занят, голосование по этому уставу закрыто. Доступны назначение, переговоры или смена устава.",
+            "Every candidate on the ballot must be a member currently eligible to lead." => "Проверьте право каждого кандидата возглавить группу.",
+            "The proposed leader is not a member currently eligible to lead." => "Выбранный участник пока не может возглавить группу.",
+            "A policy commitment must take one side." => "Выберите позицию по вопросу.",
+            "There is no open policy question to make a commitment on." => "Нет открытого вопроса для обязательства.",
+            "The role must be offered to someone other than the proposed leader." => "Предложите роль организатора другому участнику.",
+            "An organizer's role can only be offered to an active member." => "Организатором может стать только активный участник.",
+            _ when text.EndsWith(" already has an open leadership decision.", StringComparison.Ordinal) => "Руководство уже обсуждается.",
+            _ when text.EndsWith(" has no open leadership decision.", StringComparison.Ordinal) => "Откройте обсуждение руководства.",
+            _ when text.EndsWith(" has no member currently eligible to lead.", StringComparison.Ordinal) => "Пока некому возглавить группу.",
+            _ when text.EndsWith(" has nobody but its leader eligible to lead, so there is nothing to decide.", StringComparison.Ordinal) => "Пока нет других кандидатов на пост.",
+            _ when text.StartsWith("The leadership was decided on ", StringComparison.Ordinal)
+                && DateOnly.TryParseExact(text[^11..^1], "yyyy-MM-dd", out var nextReview)
+                => "Вернуться к вопросу о руководстве можно с " + MatchDate(nextReview) + ".",
             "A vote needs at least two different candidates." => "Отметьте минимум двух разных кандидатов.",
             "A vote needs at least two eligible candidates." => "Для голосования нужны хотя бы два подходящих кандидата.",
             "Nobody has vouched yet. A member vouches only for someone they personally trust; a refusal stays on record." =>
@@ -137,23 +153,40 @@ public partial class MainScene
         return label + "   /   " + (approach.UnavailableReason == null ? effect : CouncilCopy(approach.UnavailableReason));
     }
 
-    private string ForecastCopy(string line)
+    private string SettlementForecast(Organization group, LeadershipSettlementTerms terms, LeadershipProjection forecast)
     {
-        if (!_russian) return line;
-        var translated = line.Replace(" (weight ", " (вес ").Replace("expected to consent", "вероятно, поддержит")
-            .Replace("expected to withhold consent", "вероятно, не поддержит")
-            .Replace("expected to vote for ", "предполагаемый выбор — ")
-            .Replace(" - uncertain: little is known of their view or ties", " · мало сведений о позиции и связях")
-            .Replace(" - uncertain", " · нет уверенности")
-            .Replace("Terms: ", "Условия · ").Replace(" stays as leader", " сохраняет пост").Replace(" becomes leader", " возглавит группу")
-            .Replace("a members' vote: ", "Голосование участников · ").Replace("a council vote: ", "Голосование совета · ")
-            .Replace("a vote of senior members: ", "Голосование старших участников · ")
-            .Replace("The result is whatever the deciders actually do; it cannot be controlled or taken back.", "Итог зависит от голосующих. Отменить его нельзя.");
-        if (translated.Contains("Expected consent ") || translated.Contains(" expected; "))
-            translated = translated.Replace("Expected consent ", "Ожидаемая поддержка ")
-                .Replace(" needed.", " необходимо.").Replace(" expected; ", " по прогнозу. ").Replace(" uncertain.", " под вопросом.")
-                .Replace($"A refusal is recorded, costs a sitting leader {GovernancePolicy.FailedNegotiationConfidenceCost} confidence, and leaves the question open. Concessions take effect only if it is accepted.",
-                    $"При отказе доверие к руководителю снизится на {GovernancePolicy.FailedNegotiationConfidenceCost}, вопрос останется открытым. Условия вступят в силу только после принятия.");
-        return System.Text.RegularExpressions.Regex.Replace(translated, @"(?<=\d) of (?=\d)", " из ");
+        if (!_russian) return forecast.Summary;
+        var conditions = CharacterName(terms.CandidateId) + (terms.CandidateId == group.LeaderId
+            ? " сохранит пост" : " возглавит группу");
+        if (terms.PolicyCommitment is { } position && _simulator.OpenDispute(group.Id) is { } question)
+            conditions += " · " + PolicyPositionTitle(question.PolicyId, position, question.Label(position));
+        if (terms.RoleOfferedTo is { } offered)
+            conditions += " · организатор — " + CharacterName(offered);
+        return conditions + $"\nПрогноз поддержки · {forecast.EstimatedWeight(terms.CandidateId)} из {forecast.TotalWeight}   /   нужно {forecast.RequiredConsent}" +
+            "\nПри отказе вопрос останется открытым. Уступки действуют только после принятия.";
+    }
+
+    private string VoteForecast(Organization group, LeadershipProjection projection)
+    {
+        if (!_russian) return projection.Summary;
+        var names = CurrentBallot().Select(id => $"{CharacterName(id)} — {projection.EstimatedWeight(id)}");
+        return GovernanceLabel(group.Governance) + " · прогноз голосов · " + string.Join(", ", names)
+            + $"\nПод вопросом · {projection.UncertainWeight} из {projection.TotalWeight}. Итог голосования нельзя отменить.";
+    }
+
+    private string[] PredictionLines(LeadershipProjection projection, LeadershipApproach approach)
+    {
+        if (!_russian) return projection.Lines.Select(line => "  " + line).ToArray();
+        return projection.Predictions.Select(p =>
+        {
+            var weight = p.Weight > 1 ? $" × {p.Weight}" : "";
+            var choice = approach switch
+            {
+                LeadershipApproach.DecideByOffice => p.ExpectedChoice.HasValue ? "возражений не ожидается" : "вероятно, возразит",
+                LeadershipApproach.Vote when p.ExpectedChoice is { } id => "вероятный выбор — " + CharacterName(id),
+                _ => p.ExpectedChoice.HasValue ? "вероятно, поддержит" : "вероятно, не поддержит"
+            };
+            return "  " + CharacterName(p.Voter) + weight + " · " + choice + (p.Uncertain ? " · мало сведений" : "");
+        }).ToArray();
     }
 }

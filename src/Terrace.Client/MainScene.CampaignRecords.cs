@@ -1273,6 +1273,7 @@ public partial class MainScene
         "CandidateDeclined" => BiographyText("Application declined","Заявка отклонена"),
         "AdmissionRuleWaived" => BiographyText("Admission exception","Исключение из правил приёма"),
         "LeadershipDecisionConcluded" => BiographyText("Leadership decision","Решение о руководстве"),
+        "LeadershipNegotiationFailed" => BiographyText("Settlement refused", "Условия отклонены"),
         "LeadershipRetained" => BiographyText("Leadership retained","Полномочия продлены"),
         "RelationshipChanged" => BiographyText("Relationship changed","Перемена в отношениях"),
         "FundRedesignated" => BiographyText("Spending change approved","Смена назначения средств"),
@@ -1489,6 +1490,9 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is "LeadershipDecisionOpened" or "LeadershipNegotiationFailed" or "LeadershipRetained" or "LeadershipDecisionConcluded"
+            && LeadershipEntry(entry) is { } minutes)
+            return minutes;
         if (entry.Type==RepairLining.Evidence && _world.History.Find(h=>h.Id==entry.Id) is { } label &&
             RepairLining.Read(label) is { } lining && _simulator.GetBanner(lining.Item) is { } fabric &&
             _simulator.ExhibitionWorkOf(fabric,lining.Exhibition) is { } cut)

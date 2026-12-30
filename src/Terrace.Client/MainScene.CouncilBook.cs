@@ -60,7 +60,7 @@ public partial class MainScene
     private void LeadershipAgreementNote(Container protocol)
     {
         var paper = DocumentSurface(protocol, "document", Sheet, 1, 16, 10);
-        BoldLabel(paper, BiographyText("LEADERSHIP AGREEMENT", "СОГЛАШЕНИЕ О РУКОВОДСТВЕ"), 17, Burgundy);
+        BoldLabel(paper, BiographyText("CURRENT AGREEMENT RULE", "КАК ПРИНИМАЮТ СОГЛАШЕНИЕ"), 17, Burgundy);
         var note = OverviewLabel(paper, "", 19, Ink);
         note.Name = "leadership-consent-terms";
         void Update()

@@ -23,6 +23,23 @@ public sealed record PolicyQuestion(
 /// </summary>
 public static class GovernancePolicy
 {
+    // Use the voting weight at the time of the decision. Council seats and
+    // democratic members each carry one, the single-leader model uses influence.
+    public static int SettlementThreshold(GovernanceKind governance, int totalWeight) => governance switch
+    {
+        GovernanceKind.Democratic => totalWeight / 2 + 1,
+        GovernanceKind.CollectiveCouncil => (totalWeight * 2 + 2) / 3,
+        _ => (totalWeight + 1) / 2
+    };
+
+    public static (int Accepted, int Required, int Total)? SettlementCount(LeadershipOutcome result)
+    {
+        if (result.Approach != LeadershipApproach.Negotiate || result.Ballots.Count == 0) return null;
+        var total = result.Ballots.Sum(b => b.Weight);
+        return (result.Ballots.Where(b => b.ChoiceId == result.LeaderId).Sum(b => b.Weight),
+            SettlementThreshold(result.Governance, total), total);
+    }
+
     /// <summary>A member vouches only for someone they trust at least this much.</summary>
     public const int RecommendationTrust = 20;
     /// <summary>How an admitted recruit comes to regard the member who vouched for them.</summary>
@@ -174,6 +191,14 @@ public sealed record LeadershipApproachView(LeadershipApproach Approach, string 
 /// <summary>What the organization can expect from a vote or settlement, from declared and known inputs only.</summary>
 public sealed record LeadershipProjection(string Summary, IReadOnlyList<string> Lines, string? UnavailableReason)
 {
+    // Projections contain only the knownOnly estimates, never actual ballots or undisclosed positions.
+    public sealed record Prediction(CharacterId Voter, int Weight, CharacterId? ExpectedChoice, bool Uncertain);
+    public IReadOnlyList<Prediction> Predictions { get; init; } = [];
+    public int? RequiredConsent { get; init; }
+    public int EstimatedWeight(CharacterId candidate) => Predictions.Where(p => p.ExpectedChoice == candidate).Sum(p => p.Weight);
+    public int TotalWeight => Predictions.Sum(p => p.Weight);
+    public int UncertainWeight => Predictions.Where(p => p.Uncertain).Sum(p => p.Weight);
+
     public IReadOnlyList<ElectionLetter> Letters {get;init;}=[];
 }
 
@@ -1178,18 +1203,14 @@ public sealed partial class CampaignSimulator
     /// <summary>Who must consent to a settlement, each decider's weight, and how much consent is needed.</summary>
     private (IReadOnlyList<(CharacterId Id, int Weight)> Deciders, int Required) ConsentRule(PoliticalContext context)
     {
-        switch (context.Organization.Governance)
+        var governance = context.Organization.Governance;
+        IReadOnlyList<(CharacterId Id, int Weight)> deciders = governance switch
         {
-            case GovernanceKind.Democratic:
-                var members = context.Voting.Select(id => (id, 1)).ToList();
-                return (members, members.Count / 2 + 1);
-            case GovernanceKind.CollectiveCouncil:
-                var seats = Electorate(context);
-                return (seats, (seats.Count * 2 + 2) / 3);
-            default:
-                var weighted = context.Voting.Select(id => (id, context.Weights[id])).ToList();
-                return (weighted, (weighted.Sum(entry => entry.Item2) + 1) / 2);
-        }
+            GovernanceKind.Democratic => context.Voting.Select(id => (id, 1)).ToList(),
+            GovernanceKind.CollectiveCouncil => Electorate(context),
+            _ => context.Voting.Select(id => (id, context.Weights[id])).ToList()
+        };
+        return (deciders, GovernancePolicy.SettlementThreshold(governance, deciders.Sum(seat => seat.Weight)));
     }
 
     private string VoteLabel(Organization organization) => organization.Governance switch
@@ -1661,12 +1682,14 @@ public sealed partial class CampaignSimulator
         var electorate = Electorate(context);
         var lines = new List<string>();
         var letters=LettersFor(context,ballot);
+        var predictions = new List<LeadershipProjection.Prediction>();
         var expected = ballot.ToDictionary(id => id, _ => 0);
         var uncertain = 0;
         foreach (var (id, weight) in electorate)
         {
             var choice = VoteOf(context, id, ballot, true,letters);
             var unsure = id != choice && IsUncertain(context, id, ballot);
+            predictions.Add(new(id, weight, choice, unsure));
             expected[choice] += weight;
             if (unsure) uncertain += weight;
             lines.Add($"{Name(id)} (weight {weight}): expected to vote for {Name(choice)}{(unsure ? " - uncertain: little is known of their view or ties" : string.Empty)}");
@@ -1674,7 +1697,7 @@ public sealed partial class CampaignSimulator
 
         return new LeadershipProjection(
             $"{VoteLabel(organization)}: {string.Join(", ", ballot.Select(id => $"{Name(id)} {expected[id]}"))} expected; {uncertain} of {electorate.Sum(entry => entry.Weight)} uncertain. "
-            + "The result is whatever the deciders actually do; it cannot be controlled or taken back.", lines, null) {Letters=letters??[]};
+            + "The result is whatever the deciders actually do; it cannot be controlled or taken back.", lines, null) {Letters=letters??[], Predictions=predictions};
     }
 
     /// <summary>What these terms look like from declared positions and known ties. Consent is only given when asked.</summary>
@@ -1690,15 +1713,20 @@ public sealed partial class CampaignSimulator
         var decision = OpenLeadershipDecision(organizationId);
         var contenders = Contenders(context, decision, knownOnly: true).Append(terms.CandidateId).ToList();
         var lines = new List<string>();
+        var predictions = new List<LeadershipProjection.Prediction>();
         if (approach == LeadershipApproach.DecideByOffice)
         {
             var plain = terms with { PolicyCommitment = null, RoleOfferedTo = null };
             var objecting = context.Voting.Where(id => id != organization.LeaderId && !Consents(context, decision, id, plain, knownOnly: true)).ToList();
             foreach (var id in context.Voting.Where(id => id != organization.LeaderId))
-                lines.Add($"{Name(id)}: {(objecting.Contains(id) ? "expected to object" : "no objection expected")}{(IsUncertain(context, id, contenders) ? " - uncertain" : string.Empty)}");
+            {
+                var unsure = IsUncertain(context, id, contenders);
+                predictions.Add(new(id, 1, objecting.Contains(id) ? null : terms.CandidateId, unsure));
+                lines.Add($"{Name(id)}: {(objecting.Contains(id) ? "expected to object" : "no objection expected")}{(unsure ? " - uncertain" : string.Empty)}");
+            }
             return new LeadershipProjection(
                 $"Certain and immediate: {Name(terms.CandidateId)} {(terms.CandidateId == organization.LeaderId ? "keeps" : "takes")} the office. Nobody is asked, so legitimacy rests on who would have agreed; "
-                + $"{objecting.Count} of {context.Voting.Count - 1} other member(s) are expected to object.", lines, null);
+                + $"{objecting.Count} of {context.Voting.Count - 1} other member(s) are expected to object.", lines, null) { Predictions = predictions };
         }
 
         var (deciders, required) = ConsentRule(context);
@@ -1707,13 +1735,15 @@ public sealed partial class CampaignSimulator
         {
             var agrees = (organization.Governance == GovernanceKind.SingleLeader && id == organization.LeaderId) || Consents(context, decision, id, terms, knownOnly: true);
             if (agrees) consent += weight;
-            lines.Add($"{Name(id)} (weight {weight}): {(agrees ? "expected to consent" : "expected to withhold consent")}{(id != terms.CandidateId && IsUncertain(context, id, contenders) ? " - uncertain" : string.Empty)}");
+            var unsure = id != terms.CandidateId && IsUncertain(context, id, contenders);
+            predictions.Add(new(id, weight, agrees ? terms.CandidateId : null, unsure));
+            lines.Add($"{Name(id)} (weight {weight}): {(agrees ? "expected to consent" : "expected to withhold consent")}{(unsure ? " - uncertain" : string.Empty)}");
         }
 
         return new LeadershipProjection(
             $"Terms: {TermsText(context, terms)}. Expected consent {consent} of {deciders.Sum(entry => entry.Weight)}; {required} needed. "
             + $"A refusal is recorded, costs a sitting leader {GovernancePolicy.FailedNegotiationConfidenceCost} confidence, and leaves the question open. Concessions take effect only if it is accepted.",
-            lines, null);
+            lines, null) { Predictions = predictions, RequiredConsent = required };
     }
 
     /// <summary>The organization's own view of its leadership: the office, who decides, any open decision, and the record.</summary>

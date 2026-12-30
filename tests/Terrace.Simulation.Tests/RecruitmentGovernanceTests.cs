@@ -12,6 +12,16 @@ namespace Terrace.Simulation.Tests;
 /// </summary>
 public class RecruitmentGovernanceTests
 {
+    [Theory]
+    [InlineData(GovernanceKind.Democratic, 2, 2)]
+    [InlineData(GovernanceKind.Democratic, 5, 3)]
+    [InlineData(GovernanceKind.CollectiveCouncil, 3, 2)]
+    [InlineData(GovernanceKind.CollectiveCouncil, 4, 3)]
+    [InlineData(GovernanceKind.SingleLeader, 8, 4)]
+    [InlineData(GovernanceKind.SingleLeader, 9, 5)]
+    public void Settlement_cutoff_uses_the_recorded_governance_and_voting_weight(GovernanceKind kind, int total, int required)
+        => Assert.Equal(required, GovernancePolicy.SettlementThreshold(kind, total));
+
     private static readonly OrganizationId North = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
     private static readonly OrganizationId Railway = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
     private static readonly CharacterId Mikhail = Character(1);
@@ -558,7 +568,12 @@ public class RecruitmentGovernanceTests
         var keepCommitAndPromote = keepAndCommit with { RoleOfferedTo = Aida };
 
         // From what is known, Sofia looks like consent; asked, she withholds it. The refusal is recorded and costs confidence.
-        Assert.Contains("Expected consent 2 of 4; 3 needed", simulator.PreviewLeadershipSettlement(North, LeadershipApproach.Negotiate, keep).Summary, StringComparison.Ordinal);
+        var projection = simulator.PreviewLeadershipSettlement(North, LeadershipApproach.Negotiate, keep);
+        Assert.Contains("Expected consent 2 of 4; 3 needed", projection.Summary, StringComparison.Ordinal);
+        Assert.Equal(2, projection.EstimatedWeight(Mikhail));
+        Assert.Equal(4, projection.TotalWeight);
+        Assert.Equal(3, projection.RequiredConsent);
+        Assert.Equal(Mikhail, projection.Predictions.Single(p => p.Voter == Sofia).ExpectedChoice);
         Assert.False(simulator.NegotiateLeadership(North, keep));
         Assert.Equal(95, world.Organizations[North].LeadershipConfidence);
         AssertRejectedWithoutMutation(world, () => simulator.Execute(new NegotiateLeadershipCommand(North, keep)));
@@ -580,6 +595,10 @@ public class RecruitmentGovernanceTests
         var outcome = world.LeadershipDecisions.Single().Outcome!;
         Assert.Equal((LeadershipOutcomeKind.Retained, Mikhail, LeadershipApproach.Negotiate), (outcome.Kind, outcome.LeaderId, outcome.Approach));
         Assert.Equal(keepCommitAndPromote, outcome.Terms);
+        Assert.Equal((3, 3, 4), GovernancePolicy.SettlementCount(outcome)!.Value);
+        Assert.Null(GovernancePolicy.SettlementCount(outcome with { Approach = LeadershipApproach.DecideByOffice }));
+        Assert.Null(GovernancePolicy.SettlementCount(outcome with { Approach = LeadershipApproach.Vote }));
+        Assert.Null(GovernancePolicy.SettlementCount(outcome with { Ballots = [] }));
         Assert.Equal(new[] { (Mikhail, (CharacterId?)Mikhail), (Aida, Mikhail), (Nikita, null), (Sofia, Mikhail) }, outcome.Ballots.Select(cast => (cast.VoterId, cast.ChoiceId)));
         // The concessions are real: Aida is an organizer, and the group now holds the position its leader argued against.
         Assert.Equal(MembershipStatus.Organizer, world.Organizations[North].Members[Aida]);

@@ -943,10 +943,8 @@ public partial class MainScene
         {
             if (outcome.Terms?.RoleOfferedTo is { } organizer) lines.Add(Ui("assembly-settled-promoted", CharacterName(organizer)));
         }
-        var opposite = position == PolicyPosition.For ? PolicyPosition.Against : PolicyPosition.For;
-        var opposed = policy.DeclaredStances.Where(item => item.Position == opposite)
-            .Select(item => CharacterName(item.CharacterId)).Distinct().ToList();
-        if (opposed.Count > 0) lines.Add(Ui("assembly-settled-opposition", string.Join(", ", opposed)));
+        var opposed = PolicyObjections(policy, position);
+        if (opposed.Length > 0) lines.Add(Ui("assembly-settled-opposition", opposed));
         if (policy.PolicyId == GovernancePolicy.ClubFundedMaterials) lines.Add(Ui("assembly-funding-cash"));
         return string.Join("\n", lines);
     }
@@ -1167,7 +1165,7 @@ public partial class MainScene
             RefreshLeadershipPreviews();
         };
         AddTerm(BiographyText("Organizer's role for", "Организатор"), _termsRoleSelector);
-        _settlementPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _settlementPreview = new Label { Name = "settlement-preview", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _leadershipControls.AddChild(_settlementPreview);
         var settle = new HFlowContainer();
         _leadershipControls.AddChild(settle);
@@ -1195,7 +1193,7 @@ public partial class MainScene
         return CharacterName(letter.Speaker)+" → "+CharacterName(letter.Nominee)+"   /   "+side;
     }
 
-    private void PrintElectionBook(Organization group, IReadOnlyList<string> oldRecord)
+    private void PrintElectionBook(Organization group)
     {
         var votes = _world.LeadershipDecisions.Where(d=>d.OrganizationId==group.Id && d.Outcome!=null)
             .OrderByDescending(d=>d.Outcome.ConcludedOn).ThenByDescending(d=>d.Id.Value).ToList();
@@ -1258,7 +1256,14 @@ public partial class MainScene
                     }
                 }
             }
-            else if (index<oldRecord.Count) OverviewLabel(spread,oldRecord[index],18,Ink);
+            else
+            {
+                var receipt = OverviewLabel(spread, DecisionMinutes(choice), 18, Ink);
+                receipt.Name = "leadership-minutes";
+                receipt.SetMeta("record", result.HistoryId.Value.ToString());
+            }
+            foreach (var attempt in choice.FailedAttempts)
+                OverviewLabel(spread, RefusedTerms(attempt), 17, Burgundy);
             var links = new HFlowContainer();
             spread.AddChild(links);
             void Source(EventId id,string name,string en,string ru)
@@ -1349,7 +1354,7 @@ public partial class MainScene
                 && h.RelatedEntityIds.ElementAt(1) == promise.Id.Value);
             lines.Add(TravelMandateText(review ?? promise));
         }
-        SetAvailability(_reviewButton, view.CallUnavailableReason);
+        SetAvailability(_reviewButton, CouncilCopy(view.CallUnavailableReason));
         _reviewButton.Visible = view.Open is null && !_reviewButton.Disabled;
         _leadershipControls.Visible = view.Open is not null;
         var minutes = _leadershipSheet.GetParent();
@@ -1362,7 +1367,7 @@ public partial class MainScene
             OpenAssemblyAdministration();
             var opening = OverviewLabel(_leadershipCandidates, _russian
                 ? GovernanceLabel(organization.Governance) + "   /   " + DecidersText(organization, view.Deciders) : open.Summary, 21, Ink);
-            opening.TooltipText = open.Summary;
+            opening.TooltipText = opening.Text;
             var candidatesRow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _leadershipCandidates.AddChild(candidatesRow);
             var dispute = _simulator.OpenDispute(organization.Id);
@@ -1381,8 +1386,9 @@ public partial class MainScene
             }
             foreach (var approach in open.Approaches)
                 OverviewLabel(_leadershipCandidates, ApproachCaption(approach), 18, Ink);
-            foreach (var refused in open.FailedAttempts)
-                OverviewLabel(_leadershipCandidates, refused, 20, Burgundy);
+            if (_simulator.OpenLeadershipDecision(organization.Id) is { } pending && pending.Id == open.Id)
+                foreach (var refused in pending.FailedAttempts)
+                    OverviewLabel(_leadershipCandidates, RefusedTerms(refused), 20, Burgundy);
 
             // A different decision starts from its own defaults; the same one keeps what was being composed.
             if (_shownDecisionId != open.Id)
@@ -1430,7 +1436,7 @@ public partial class MainScene
         if (view.Open!=null && organization.LeaderId==null)
             lines.Add(BiographyText("Office vacant. Only this review can fill it. No unilateral appointment.",
                 "Должность свободна. Пока идёт рассмотрение, единоличное назначение закрыто."));
-        PrintElectionBook(organization,view.Record);
+        PrintElectionBook(organization);
         _leadershipLabel.Text = string.Join("\n", lines);
     }
 
@@ -1446,16 +1452,17 @@ public partial class MainScene
         var terms = CurrentTerms();
         var byOffice = _simulator.PreviewLeadershipSettlement(organization.Id, LeadershipApproach.DecideByOffice, terms);
         var negotiated = _simulator.PreviewLeadershipSettlement(organization.Id, LeadershipApproach.Negotiate, terms);
-        SetAvailability(_decideButton, byOffice.UnavailableReason);
-        SetAvailability(_negotiateButton, negotiated.UnavailableReason);
+        SetAvailability(_decideButton, CouncilCopy(byOffice.UnavailableReason));
+        SetAvailability(_negotiateButton, CouncilCopy(negotiated.UnavailableReason));
         var lines = new List<string>();
         if (byOffice.UnavailableReason is null)
         {
-            lines.Add($"By office (concessions do not apply): {byOffice.Summary}");
-            lines.AddRange(byOffice.Lines.Select(line => $"  {line}"));
+            lines.Add(BiographyText($"By office (concessions do not apply): {byOffice.Summary}",
+                $"Назначение без голосования · {CharacterName(terms.CandidateId)}. Вступает в силу сразу, без уступок."));
+            lines.AddRange(PredictionLines(byOffice, LeadershipApproach.DecideByOffice));
         }
-        lines.Add(BiographyText("Negotiation · ", "Переговоры · ") + (negotiated.UnavailableReason is { } reason ? CouncilCopy(reason) : ForecastCopy(negotiated.Summary)));
-        lines.AddRange(negotiated.Lines.Select(line => $"  {ForecastCopy(line)}"));
+        lines.Add(BiographyText("Negotiation · ", "Переговоры · ") + (negotiated.UnavailableReason is { } reason ? CouncilCopy(reason) : SettlementForecast(organization, terms, negotiated)));
+        lines.AddRange(PredictionLines(negotiated, LeadershipApproach.Negotiate));
         if (negotiated.UnavailableReason is null && organization.LeaderId is not null)
         {
             var trust = organization.LeadershipConfidence;
@@ -1466,10 +1473,10 @@ public partial class MainScene
         _settlementPreview.Text = string.Join("\n", lines);
 
         var vote = _simulator.PreviewLeadershipVote(organization.Id, CurrentBallot());
-        SetAvailability(_voteButton, vote.UnavailableReason);
+        SetAvailability(_voteButton, CouncilCopy(vote.UnavailableReason));
         _votePreview.Text = vote.UnavailableReason is { } blocked
             ? CouncilCopy(blocked)
-            : ForecastCopy(vote.Summary) + "\n" + string.Join("\n", vote.Lines.Select(line => $"  {ForecastCopy(line)}"));
+            : VoteForecast(organization, vote) + "\n" + string.Join("\n", PredictionLines(vote, LeadershipApproach.Vote));
         if (vote.Letters.Count>0)
             _votePreview.Text+="\n"+BiographyText("After two shared shifts · trusted colleagues can sway a close vote.",
                 "После двух общих смен · доверие к коллеге может решить исход близкого голосования.")+
@@ -1491,7 +1498,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         _simulator.Execute(new DecideLeadershipByOfficeCommand(organization.Id, CurrentTerms().CandidateId));
-        return $"Settled by office. {LastLeadershipRecord(organization.Id)}";
+        return BiographyText("Appointment recorded · ", "Назначение внесено в протокол · ") + CharacterName(CurrentTerms().CandidateId);
     });
 
     private void NegotiateLeadership() => RunLeadership(() =>
@@ -1509,9 +1516,6 @@ public partial class MainScene
         return BiographyText("Votes counted. See the filed result.","Голоса подсчитаны. Итог внесён в протокол.");
     });
 
-    private string LastLeadershipRecord(OrganizationId organizationId) =>
-        _simulator.ViewLeadership(organizationId).Record.FirstOrDefault() ?? string.Empty;
-
     private void RunLeadership(Func<string> action)
     {
         try
@@ -1523,8 +1527,11 @@ public partial class MainScene
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             RefreshLeadership();
-            ShowError(_leadershipError, $"Not done: {exception.Message}");
-            _statusLabel.Text = "Action rejected. Nothing was recorded and the leadership is unchanged.";
+            var reason = CouncilCopy(exception.Message);
+            var rejection = BiographyText("Action rejected. The leadership is unchanged.",
+                "Решение отклонено. Руководство осталось прежним.");
+            ShowError(_leadershipError, _russian && reason == exception.Message ? rejection : reason);
+            _statusLabel.Text = rejection;
         }
     }
 
