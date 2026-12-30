@@ -115,9 +115,9 @@ public partial class MainScene
         private string Date(Fixture f) => f == null ? "—" : Dated(f.Date);
         private string City(Fixture f) => f == null ? "—" : game.AtlasCityLabel(World.VenueOf(f).City);
         private string Opponent(Fixture f) => f == null ? T("No fixture", "Нет матча")
-            : World.Clubs[f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId].Name;
+            : game.ClubTableName(f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId);
         private string FixtureName(Fixture f) => f == null ? T("Calendar", "Календарь")
-            : World.Clubs[f.HomeClubId].Name + " — " + World.Clubs[f.AwayClubId].Name;
+            : game.FixtureLabel(f);
         private string Cash => game.Money(group.Cash);
         private int Members => group.Members.Count(m => WorldState.IsCurrentMember(m.Value));
         private string Topic => decision == null ? T("Week book", "Недельник")

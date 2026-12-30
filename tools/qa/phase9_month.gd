@@ -182,11 +182,11 @@ func rest_of_month()->bool:
     var candidates:=view("career-candidate") as OptionButton
     if not need(candidates!=null,"Missing candidates"):return false
     for i in candidates.item_count:
-        if candidates.get_item_text(i).begins_with("Aida Karimova"):
+        if candidates.get_item_text(i).begins_with(local("Aida Karimova","Аида Каримова")):
             if not await pick("career-candidate",i):return false
             break
     await wait_for_reader(2.4)
-    if not await press(button("Begin as Aida Karimova","Начать за: Aida Karimova"),4):return false
+    if not await press(button("Begin as Aida Karimova","Начать за: Аида Каримова"),4):return false
     if not await use("read-day",4.4):return false
     await mark("day")
     if not await use("day-review-option",2.5):return false

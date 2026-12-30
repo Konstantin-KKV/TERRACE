@@ -36,12 +36,12 @@ func personal(cover:bool) -> bool:
     if not await click("campaign-career-mode",true):return false
     var pick:=node("career-candidate") as OptionButton
     for i in pick.item_count:
-        if pick.get_item_text(i).begins_with("Mikhail Orlov"):
+        if pick.get_item_text(i).begins_with(choose("Mikhail Orlov","Михаил Орлов")):
             pick.select(i)
             pick.item_selected.emit(i)
             await process_frame
             break
-    if not await click(choose("Begin as ","Начать за: ")+"Mikhail Orlov"):return false
+    if not await click(choose("Begin as Mikhail Orlov","Начать за: Михаил Орлов")):return false
     if not await click("read-day",true):return false
     var before:=await read_pointer_save()
     if not await capture_folio("03-volunteer.png",node("act-cover")):return false

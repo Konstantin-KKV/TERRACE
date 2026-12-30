@@ -100,11 +100,11 @@ func run() -> void:
         if not press_named("campaign-career-mode"):return
         var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
         for i in candidates.item_count:
-            if candidates.get_item_text(i).begins_with("Aida Karimova"):
+            if candidates.get_item_text(i).begins_with("Аида Каримова" if russian else "Aida Karimova"):
                 candidates.select(i)
                 candidates.item_selected.emit(i)
                 break
-        if not press("Begin as Aida Karimova","Начать за: Aida Karimova") or not press("Organization mode","Режим группы"):return
+        if not press("Begin as Aida Karimova","Начать за: Аида Каримова") or not press("Organization mode","Режим группы"):return
     if not press_named("nav-world") or not press_named("world-open-exchange"):
         return
     var first := visit_button(NORTHPORT)

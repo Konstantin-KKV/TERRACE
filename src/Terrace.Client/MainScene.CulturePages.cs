@@ -32,7 +32,7 @@ public partial class MainScene
             ExtendList(_chantArchive, _recordedChant == null ? 50 : 205);
             var notes = ColumnBody(page);
             var rehearsal = WorldPhotograph(notes, "bench-rehearsal", "stadium_mountain_ground", 1, 202,
-                BiographyText("Matchday", "День матча"), GetSelectedOrganization().Name);
+                BiographyText("Matchday", "День матча"), OrganizationName(GetSelectedOrganization().Id));
             SeasonLink(rehearsal, Ui("nav-matchday"), "rehearsal-plan", () => OpenMatchday(null));
             void Tab(long idx) => notes.Visible = idx == 4;
             _workshopTabs.TabChanged += Tab;
@@ -65,7 +65,7 @@ public partial class MainScene
         });
         PaperLink(desk, "ranking", "Tier board", "Доска рейтинга", page =>
         {
-            Frontispiece(page, "stadium_mountain_ground", Ui("nav-workshop"), GetSelectedOrganization().Name, 182);
+            Frontispiece(page, "stadium_mountain_ground", Ui("nav-workshop"), OrganizationName(GetSelectedOrganization().Id), 182);
             var row = Columns(page);
             PlacePaper(row, ranks, 1.15f);
             var ballot = DocumentSurface(row, "receipt", Sheet);

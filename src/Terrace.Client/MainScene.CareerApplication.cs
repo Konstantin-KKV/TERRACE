@@ -94,7 +94,13 @@ public partial class MainScene
         void DescribeLanguages(string raw)
         {
             var values=raw.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
-            var shown=values.Length==0 ? T("Not specified","Не указаны") : string.Join(", ",values.Take(2));
+            languageLine.Visible = values.Length > 0;
+            if (!languageLine.Visible)
+            {
+                languageLine.Text = "";
+                return;
+            }
+            var shown=string.Join(", ",values.Take(2));
             if (values.Length>2) shown+=T($" and {values.Length-2} more",$" и ещё {values.Length-2}");
             languageLine.Text=T("Languages · ","Языки · ")+shown;
         }
@@ -130,7 +136,7 @@ public partial class MainScene
         void StartName(string _)
         {
             var candidate=PersonalNames.Optional(given.Text.Trim(),family.Text.Trim(),"");
-            draft.Preview=candidate is {Full.Length:>0} && candidate.Valid() ? candidate.Full : chosen.Name;
+            draft.Preview=candidate is {Full.Length:>0} && candidate.Valid() ? candidate.Full : CharacterName(chosen.Id);
             if (sheet.GetNodeOrNull<Button>("application-start") is { } begin)
                 begin.Text=CareerUi("begin-as",draft.Preview);
         }

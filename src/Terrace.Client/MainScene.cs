@@ -778,7 +778,7 @@ public partial class MainScene : Control
             {
                 _simulator.Execute(new ConfirmChoreographyCommand(organization.Id, fixture.Id, _choreoLayoutId));
                 RefreshAll();
-                _statusLabel.Text = RoomText("status.confirmed", organization.Name, layoutLabel);
+                _statusLabel.Text = RoomText("status.confirmed", OrganizationName(organization.Id), layoutLabel);
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
@@ -949,7 +949,7 @@ public partial class MainScene : Control
             _icebergSubjectId = subjects[0].Id;
         for (var index = 0; index < subjects.Count; index++)
         {
-            _icebergSubjectSelector.AddItem(subjects[index].Name);
+            _icebergSubjectSelector.AddItem(OrganizationName(subjects[index].Id));
             _icebergSubjectSelector.SetItemMetadata(index, subjects[index].Id.Value.ToString());
             if (subjects[index].Id == _icebergSubjectId)
                 _icebergSubjectSelector.Select(index);
@@ -1131,7 +1131,7 @@ public partial class MainScene : Control
         _simulator.HistoryTextFor(id, GetSelectedOrganization().Id) ?? "(not visible to this organization)";
 
     private string OrganizationName(OrganizationId id) =>
-        _world.Organizations.TryGetValue(id, out var organization) ? organization.Name : id.Value.ToString();
+        _world.Organizations.TryGetValue(id, out var organization) ? Terrace.Application.PilotNames.Of(organization).In(_russian) : id.Value.ToString();
 
     private void RefreshMatchdays()
     {
@@ -1320,10 +1320,10 @@ public partial class MainScene : Control
     }
 
     private string FixtureLabel(Fixture fixture) =>
-        Ui("v", _world.Clubs[fixture.HomeClubId].Name, _world.Clubs[fixture.AwayClubId].Name);
+        Ui("v", ClubTableName(fixture.HomeClubId), ClubTableName(fixture.AwayClubId));
 
     private string CharacterName(CharacterId id) =>
-        _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString();
+        _world.Characters.TryGetValue(id, out var character) ? Terrace.Application.PilotNames.Of(character).In(_russian) : id.Value.ToString();
 
     private string OptionLabel(string optionId) => optionId switch
     {
@@ -1415,7 +1415,7 @@ public partial class MainScene : Control
             return;
         }
         var participants = triggered.EligibleCharacters
-            .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
+            .Select(CharacterName);
         var leadership = triggered.DefinitionId.Value == "leadership-crisis";
         var advance = triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest;
         var details = _russian
@@ -1701,13 +1701,14 @@ public partial class MainScene : Control
         for (var index = 0; index < organizations.Count; index++)
         {
             var organization = organizations[index];
-            var title = (_world.Sandbox!=null ? (_russian ? "Песочница   /   " : "Sandbox   /   ") : "") + organization.Name;
+            var title = (_world.Sandbox!=null ? (_russian ? "Песочница   /   " : "Sandbox   /   ") : "") + OrganizationName(organization.Id);
             if (_world.LinkedCircuit != null && _world.RegisterFor(organization.ClubId) is { } register)
             {
                 var country = register.Regions.Single();
                 title += "   /   " + (_russian ? country.CountryRu : _world.Countries[new CountryId(country.Country)].Name);
             }
             _organizationSelector.AddItem(title);
+            _organizationSelector.GetPopup().SetItemTooltip(index, organization.Name);
             _organizationSelector.SetItemMetadata(index, organization.Id.Value.ToString());
             if (_world.SelectedOrganizationId == organization.Id)
                 _organizationSelector.Select(index);
@@ -1720,7 +1721,7 @@ public partial class MainScene : Control
         _organizationSelector.TooltipText = organization.Name;
         var club = _world.Clubs[organization.ClubId];
         RefreshCampaignFrame(club);
-        _organizationDetails.Text = Ui("assembly-group-details", organization.Name, club.Name, AtlasCityLabel(club.City),
+        _organizationDetails.Text = Ui("assembly-group-details", OrganizationName(organization.Id), ClubTableName(club.Id), AtlasCityLabel(club.City),
             organization.Members.Values.Count(WorldState.IsCurrentMember), GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
         _governanceSelector.Select(selectedGovernance);
@@ -1739,19 +1740,19 @@ public partial class MainScene : Control
         var members = organization.Members
             .Where(item => status < 0 || (int)item.Value == status)
             .Select(pair => (Character: _world.Characters[pair.Key], Status: pair.Value))
-            .Where(item => name.Length == 0 || UiCulture.CompareInfo.IndexOf(item.Character.Name, name,
-                CompareOptions.IgnoreCase) >= 0)
-            .OrderBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true))
+            .Where(item => name.Length == 0 || Terrace.Application.PilotNames.Of(item.Character).Matches(name))
+            .OrderBy(item => CharacterName(item.Character.Id), StringComparer.Create(UiCulture, ignoreCase: true))
             .ThenBy(item => item.Character.Id.Value).ToList();
-        var duplicates = members.GroupBy(item => item.Character.Name, StringComparer.Create(UiCulture, ignoreCase: true))
+        var duplicates = members.GroupBy(item => CharacterName(item.Character.Id), StringComparer.Create(UiCulture, ignoreCase: true))
             .Where(group => group.Count() > 1).SelectMany(group => group.Select((person, i) => (person.Character.Id, Index: i + 1)))
             .ToDictionary(item => item.Id, item => item.Index);
         foreach (var member in members)
         {
-            var caption = member.Character.Name;
+            var caption = CharacterName(member.Character.Id);
             if (duplicates.TryGetValue(member.Character.Id, out var ordinal)) caption += $" · №{ordinal}";
             var index = _memberList.AddItem($"{caption} - {MembershipStatusLabel(member.Status)}", SupporterMark(member.Character.Id));
             _memberList.SetItemMetadata(index, member.Character.Id.Value.ToString());
+            _memberList.SetItemTooltip(index, member.Character.Name);
             if (member.Character.Id != _shownMember) continue;
             _memberList.Select(index);
             OnMemberSelected(index);
@@ -1839,7 +1840,7 @@ public partial class MainScene : Control
         {
             var record = _world.History.SingleOrDefault(item => item.Id == season.CompletionHistoryId);
             var finished = _russian || record is null ? Ui("table-completed", season.DisplayName,
-                string.Join(", ", status.Champions.Select(champion => _world.Clubs[champion].Name))) : record.Description;
+                string.Join(", ", status.Champions.Select(champion => ClubTableName(champion)))) : record.Description;
             _seasonStatus.Text = Ui("table-final", FormatDate(season.CompletedOn!.Value)) + "\n" + finished;
             if (scheduled is not null)
             {
@@ -1891,14 +1892,14 @@ public partial class MainScene : Control
                 ? $"  |  {Ui(status.Champions.Count > 1 ? "table-shared-title" : "table-champion")}"
                 : string.Empty;
             var own = row.ClubId == club ? $"  ({Ui("table-your-club")})" : string.Empty;
-            TableLine(row.ClubId, position, _world.Clubs[row.ClubId].Name + own + marker, Ui("table-row", position, _world.Clubs[row.ClubId].Name, own,
+            TableLine(row.ClubId, position, ClubTableName(row.ClubId) + own + marker, Ui("table-row", position, ClubTableName(row.ClubId), own,
                 row.Played, row.Won, row.Drawn, row.Lost, row.GoalsFor, row.GoalsAgainst, row.GoalDifference, row.Points) + marker,
                 $"{row.Played}", $"{row.Won}", $"{row.Drawn}", $"{row.Lost}", $"{row.GoalsFor}:{row.GoalsAgainst}",
                 $"{row.GoalDifference:+0;-0;0}", $"{row.Points}");
         }
     }
 
-    private string ClubTableName(ClubId id) => _world.Clubs[id].Name;
+    private string ClubTableName(ClubId id) => Terrace.Application.PilotNames.Of(_world.Clubs[id]).In(_russian);
 
     private static string ProvenanceLabel(DataProvenance provenance) => provenance switch
     {
@@ -1960,7 +1961,7 @@ public partial class MainScene : Control
         StopChantPlayback();
         _rankingTarget = string.Empty;
         RefreshAll();
-        _statusLabel.Text = Ui("group-selected", GetSelectedOrganization().Name, _simulator.PendingPlayerEvents().Count);
+        _statusLabel.Text = Ui("group-selected", OrganizationName(GetSelectedOrganization().Id), _simulator.PendingPlayerEvents().Count);
     }
 
     private void OnMemberSelected(long index)
@@ -1983,7 +1984,7 @@ public partial class MainScene : Control
             _memberProfile.Text += "\n"+declared;
         ShowMemberSignedMotion(memberId, organization);
         if (organization.LeaderId == memberId)
-            _memberProfile.Text += "\n" + Ui("profile-leads-group", organization.Name);
+            _memberProfile.Text += "\n" + Ui("profile-leads-group", OrganizationName(organization.Id));
         if (character.Skills.Count > 0)
             _memberProfile.Text += "\n" + Ui("profile-skills",
                 string.Join(", ", character.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
@@ -2209,7 +2210,7 @@ public partial class MainScene : Control
             // queued click must not issue it again.
             _spendingPurpose.Clear();
             RefreshAll();
-            _statusLabel.Text = Ui("expense-recorded", organization.Name);
+            _statusLabel.Text = Ui("expense-recorded", OrganizationName(organization.Id));
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
@@ -2240,7 +2241,7 @@ public partial class MainScene : Control
             _replaceSaveDialog.OkButtonText = Ui("replace-save-accept");
             _replaceSaveDialog.CancelButtonText = Ui("replace-save-cancel");
             DecisionPaper(_replaceSaveDialog, BiographyText("Slot ", "Ячейка ") + _saveSlot + "   /   " + MatchDate(_world.CurrentDate)
-                + "\n" + GetSelectedOrganization().Name);
+                + "\n" + OrganizationName(GetSelectedOrganization().Id));
             _replaceSaveDialog.PopupCentered();
             _replaceSaveDialog.GetCancelButton().GrabFocus();
             return;
@@ -2608,8 +2609,8 @@ public partial class MainScene : Control
     {
         var membership = status is { } held ? Ui("profile-status", MembershipStatusLabel(held)) : Ui("profile-prospect");
         var team = status is { } member && WorldState.IsCurrentMember(member) ? _world.PrimaryClub(character.Id) : character.ClubAffinity;
-        var club = _world.Clubs.TryGetValue(team, out var foundClub) ? foundClub.Name : team.Value.ToString();
-        var profile = Ui("profile-identity", character.Name, character.Age(_world.CurrentDate), club, membership);
+        var club = _world.Clubs.TryGetValue(team, out var foundClub) ? ClubTableName(foundClub.Id) : team.Value.ToString();
+        var profile = Ui("profile-identity", CharacterName(character.Id), character.Age(_world.CurrentDate), club, membership);
         return character.SteppedBackOn is { } steppedBack ? profile + "\n" + Ui("profile-stepped-back", FormatDate(steppedBack)) : profile;
     }
 

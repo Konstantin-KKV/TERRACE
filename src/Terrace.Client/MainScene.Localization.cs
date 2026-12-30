@@ -207,7 +207,7 @@ public partial class MainScene
             ["profile-earned-role"] = ("Last matchday role earned on {0}.", "Последняя роль за работу на матчах получена {0}."),
             ["profile-status"] = ("Member status: {0}", "Роль в группе: {0}"),
             ["profile-prospect"] = ("Prospective member", "Может вступить в группу"),
-            ["profile-identity"] = ("{0}  |  age {1}\nClub affinity: {2}\n{3}", "{0}  |  возраст: {1}\nБолеет за {2}\n{3}"),
+            ["profile-identity"] = ("{0}  |  age {1}\nClub affinity: {2}\n{3}", "{0}  |  возраст: {1}\nБолеет за «{2}»\n{3}"),
             ["profile-stepped-back"] = ("Stepped back from office on {0}.", "Передал должность {0}."),
             ["member-candidate"] = ("Candidate", "Кандидат"),
             ["member-new"] = ("New member", "Новый участник"),

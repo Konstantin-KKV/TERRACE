@@ -24,7 +24,7 @@ public partial class MainScene
             ClubPremises();
             Rule(2,2,257,colours.Palette.Accent,6);
             Badge(club.Id,10,14,89);
-            var title = club.Name.ToUpperInvariant();
+            var title = game.ClubTableName(club.Id).ToUpperInvariant();
             int split = title.LastIndexOf(' ');
             if (split > 0 && headline.GetStringSize(title, fontSize: 20).X > 145)
             {
@@ -44,7 +44,7 @@ public partial class MainScene
             Text(Members.ToString(),145,298,101,28,Chalk,Mono,true);
             Text(T("Funds","Касса"),18,343,94,26,Chalk);
             Text(Cash,109,343,137,28,Brass,Mono,true);
-            Hit("group",group.Name,0,0,260,310,() => game.ShowWorkspace(Workspace.Group));
+            Hit("group",game.OrganizationName(group.Id),0,0,260,310,() => game.ShowWorkspace(Workspace.Group));
             Hit("cash",T("Accounts","Касса"),0,310,260,50,() => game.OpenAccounts("audit"));
             Fill(5,365,254,51,colours.Palette.Deep);
             Edge(6,365,252,colours.Palette.Accent,4);
@@ -225,7 +225,7 @@ public partial class MainScene
             Fill(281,0,2,384,Chalk);
             var city = game.AtlasCityLabel(group.Locality ?? club.City);
             Text(T("HEADQUARTERS", "ШТАБ-КВАРТИРА") + "   /   " + city.ToUpperInvariant(),304,33,662,19,Dust,Mono);
-            Text(group.Name.ToUpperInvariant(),301,84,857,45,Chalk);
+            Text(game.OrganizationName(group.Id).ToUpperInvariant(),301,84,857,45,Chalk);
             Fill(980,5,199,46,dye.Deep);
             for (int stripe = 0; stripe < 3; stripe++) Fill(987 + stripe*10,5,5,46,colours.TextOnDeep);
             Text($"0{tier} / 04",1025,37,139,26,colours.TextOnDeep,Mono,true);
@@ -259,14 +259,14 @@ public partial class MainScene
             Texture2D portrait = null;
             string material = "membership_card";
             string kind = T("MEMBERS", "СОСТАВ");
-            string description = group.Name;
+            string description = game.OrganizationName(group.Id);
             string action = T("Council", "В совет");
             Action open = game.OpenMeetingTable;
             if (group.LeaderId is { } leader && World.Characters.TryGetValue(leader, out var person))
             {
                 kind = T("GROUP LEADER", "РУКОВОДИТЕЛЬ ГРУППЫ");
                 portrait = game.SupporterMark(leader);
-                description = person.Name;
+                description = game.CharacterName(person.Id);
                 action = T("Profile", "Личное дело");
                 open = () => game.OpenMemberProfile(leader);
             }
@@ -420,7 +420,7 @@ public partial class MainScene
                 var y = 535 + 50*i++;
                 Rule(1036,y,299,new Color("787569"));
                 Badge(org.ClubId,1035,y+5,41);
-                Text(org.Name,1084,y+23,244,20,Chalk);
+                Text(game.OrganizationName(org.Id),1084,y+23,244,20,Chalk);
                 Text(game.TierName(contact.Tier.Visible),1084,y+46,244,19,Dust,Body);
             }
             if (i < 3) Text(T("Open iceberg  →","К айсбергу  →"),1036,668,285,23,Dust);
@@ -512,9 +512,9 @@ public partial class MainScene
             Edge(17,11,1565,black,4);
             Text(T("THE STAND","ТРИБУНА"),20,132,650,138,black,Serif);
             Fill(681,26,6,115,black);
-            Text(group.Name.ToUpperInvariant(),712,67,563,43,black);
+            Text(game.OrganizationName(group.Id).ToUpperInvariant(),712,67,563,43,black);
             Text((game.AtlasCityLabel(group.Locality ?? club.City)) + "   /   " + World.CurrentDate.ToString("dd.MM.yyyy"),713,110,550,27,vermilion,Mono);
-            Hit("council",group.Name,689,17,583,131,game.OpenMeetingTable);
+            Hit("council",game.OrganizationName(group.Id),689,17,583,131,game.OpenMeetingTable);
             Frame(1295,26,274,112,vermilion,4);
             Text(T("GROUP FUNDS","КАССА ГРУППЫ"),1313,62,236,23,vermilion,Mono);
             Text(Cash,1310,119,237,53,vermilion,null,true);
@@ -533,7 +533,7 @@ public partial class MainScene
             Rule(22,618,939,black,2);
             Text(T("IN THE GROUP","В СОСТАВЕ") + "   "+Members,24,664,328,25,vermilion,Mono);
             var names = group.Members.Where(m => WorldState.IsCurrentMember(m.Value))
-                .Select(m => World.Characters[m.Key].Name);
+                .Select(m => game.CharacterName(m.Key));
             Text(string.Join("   /   ",names),321,665,634,27,black,Serif,true);
             Hit("roster",T("Members","Участники"),22,620,939,64,() => game.ShowWorkspace(Workspace.Group));
 
@@ -563,9 +563,9 @@ public partial class MainScene
             Fade(0,0,1054,256,.88f,0);
             Fade(0,262,1054,430,0,.98f);
             Fill(0,0,12,692,Red);
-            Text(group.Name.ToUpperInvariant(),49,61,760,36,Chalk);
+            Text(game.OrganizationName(group.Id).ToUpperInvariant(),49,61,760,36,Chalk);
             Text((game.AtlasCityLabel(group.Locality ?? club.City)).ToUpperInvariant(),49,103,620,24,Brass,Mono);
-            Hit("group",group.Name,25,5,755,119,game.OpenMeetingTable);
+            Hit("group",game.OrganizationName(group.Id),25,5,755,119,game.OpenMeetingTable);
             if (next != null)
             {
                 Badge(next.HomeClubId,809,22,94);
@@ -593,7 +593,7 @@ public partial class MainScene
             Text(options.Count == 0 ? T("WEEK","НЕДЕЛЯ") : T("ORDER FORM","ЗАЯВКА"),1098,74,327,43,stock);
             Text(decision?.Date.ToString("dd.MM") ?? "—",1406,73,154,37,stock,Mono,true);
             Text(Topic.ToUpperInvariant(),1084,171,486,49,dark);
-            Text(decision == null ? group.Name : Opponent(decision),1086,227,486,36,dark,Serif);
+            Text(decision == null ? game.OrganizationName(group.Id) : Opponent(decision),1086,227,486,36,dark,Serif);
             Text(Limit.ToUpperInvariant(),1086,278,474,26,Red,Mono);
             Text(T("COST","ЦЕНА"),1313,324,124,20,dark,Mono,true);
             Text(T("LEFT","ОСТАТОК"),1446,324,124,20,dark,Mono,true);

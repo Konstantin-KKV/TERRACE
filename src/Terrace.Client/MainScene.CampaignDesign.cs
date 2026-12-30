@@ -718,7 +718,7 @@ public partial class MainScene
     {
         var crest = new TextureRect { CustomMinimumSize = new Vector2(size, size), Texture = ClubBadge(team.Id),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = SizeFlags.ShrinkCenter, TooltipText = team.Name, AccessibilityName = team.Name,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter, TooltipText = team.Name, AccessibilityName = ClubTableName(team.Id),
             MouseFilter = MouseFilterEnum.Pass };
         host.AddChild(crest);
         return crest;
@@ -740,8 +740,8 @@ public partial class MainScene
             if (_world.Career is { } career && _world.Characters.TryGetValue(career.CharacterId, out var supporter))
             {
                 club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
-                _campaignPersona.Text = supporter.Name;
-                _campaignAllegiance.Text = club.Name;
+                _campaignPersona.Text = CharacterName(supporter.Id);
+                _campaignAllegiance.Text = ClubTableName(club.Id);
             }
             else
             {
@@ -755,7 +755,8 @@ public partial class MainScene
         {
             var organization = GetSelectedOrganization();
             club = _world.Clubs[organization.ClubId];
-            _organizationHeader.Text = _organizationHeader.TooltipText = club.Name;
+            _organizationHeader.Text = ClubTableName(club.Id);
+            _organizationHeader.TooltipText = club.Name;
             _campaignAllegiance.Text = _world.OverseasRoom()?.BranchOrganizationId==organization.Id
                 ? BiographyText("Berlin","Берлин") : AtlasCityLabel(club.City);
             _organizationSelector.TooltipText = organization.Name + " · " + ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
@@ -763,7 +764,7 @@ public partial class MainScene
         _careerModeButton.TooltipText = personal ? Ui("organization-mode") : Ui("career");
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;
         _campaignAllegiance.AccessibilityName = _campaignAllegiance.TooltipText = personal && club != null
-            ? ClockUi("supports", club.Name, AtlasCityLabel(club.City)) : _campaignAllegiance.Text;
+            ? ClockUi("supports", ClubTableName(club.Id), AtlasCityLabel(club.City)) : _campaignAllegiance.Text;
         _campaignAccent.SetClubTheme(TerraceDesign.ResolveClubTheme(club));
         var badge = club is null ? null : ClubBadge(club.Id);
         _clubBadge.Texture = badge;

@@ -1,6 +1,7 @@
 extends "phase8_self_route.gd"
 
 func applicant(person:String) -> bool:
+    person=pilot_spelling(person)
     var picker:=node("career-candidate") as OptionButton
     for i in picker.item_count:
         if picker.get_item_text(i).begins_with(person):
@@ -46,7 +47,7 @@ func run() -> void:
     if not check("Alex Mora" in (node("application-start") as Button).text,"Start button lost the private name"):return
     var current:=node("application-goal") as OptionButton
     if not check(current.get_item_text(current.selected) in (node("opening-goal") as Label).text and
-        "French, Italian" in (node("opening-languages") as Label).text and
+        node("opening-languages").is_visible_in_tree() and "French, Italian" in (node("opening-languages") as Label).text and
         (node("opening-hours-1") as Label).text=="5" and "22" in (node("opening-pay") as Label).text,
         "Editing identity or contract left a stale first week"):return
     if not await capture_folio("01-register.png",node("application-details")):return

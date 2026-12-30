@@ -736,8 +736,8 @@ public partial class MainScene
         QuietSystemControl(open);
         var pair = fixture == null ? string.Empty : FixtureLabel(fixture);
         var opponent = fixture == null ? string.Empty :
-            fixture.HomeClubId == club && _world.Clubs.TryGetValue(fixture.AwayClubId, out var away) ? away.Name :
-            fixture.AwayClubId == club && _world.Clubs.TryGetValue(fixture.HomeClubId, out var home) ? home.Name : pair;
+            fixture.HomeClubId == club && _world.Clubs.TryGetValue(fixture.AwayClubId, out var away) ? ClubTableName(away.Id) :
+            fixture.AwayClubId == club && _world.Clubs.TryGetValue(fixture.HomeClubId, out var home) ? ClubTableName(home.Id) : pair;
         var date = fixture == null ? string.Empty : BriefFixtureDate(fixture.Date);
         var countdown = fixture == null ? string.Empty : DaysAway(fixture.Date);
         var numeric = fixture == null ? string.Empty : NumericFixtureDate(fixture.Date);
@@ -783,7 +783,7 @@ public partial class MainScene
         });
         if (fixture is null)
         {
-            var none = ClockUi("no-match", _world.Clubs[club].Name);
+            var none = ClockUi("no-match", ClubTableName(club));
             if (!personal)
             {
                 ClockSegment("clock-next-match", ClockUi("next-match"), none, TerracePresentation.QuietText,
@@ -813,7 +813,7 @@ public partial class MainScene
             var opponent = fixture.HomeClubId == club ? fixture.AwayClubId : fixture.HomeClubId;
             // In a narrow column the crest at the left already identifies our side.
             var rival = (fixture.HomeClubId == club || fixture.AwayClubId == club)
-                && _world.Clubs.TryGetValue(opponent, out var other) ? other.Name : null;
+                && _world.Clubs.TryGetValue(opponent, out var other) ? ClubTableName(other.Id) : null;
             ClockSegment("clock-fixture", place, FixtureLabel(fixture), shortKicker: city, shortValue: rival);
             ClockLink("clock-open-match", BiographyText("Open matchday", "Открыть день матча"),
                 () => OpenMatchday(fixture.Id));

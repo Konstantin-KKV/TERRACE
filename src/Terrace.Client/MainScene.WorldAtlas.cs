@@ -357,12 +357,25 @@ public partial class MainScene
                 if(_world.CurrentDate>=office.Council) Index(office.City,NorhavenRegister.Area(true,ru));
             }
         }
-        foreach (var venue in _world.Venues.Values) Index(venue.CityId, venue.Name);
+        foreach (var venue in _world.Venues.Values)
+        {
+            Index(venue.CityId, venue.Name);
+            if (Terrace.Application.PilotNames.Ground(venue.Id, venue.Name).Russian is { } alternative)
+                Index(venue.CityId, alternative);
+        }
+        foreach (var side in _world.Clubs.Values)
+        {
+            if (side.HomeVenueId is not { } address || !_world.Venues.TryGetValue(address, out var venue)) continue;
+            if (Terrace.Application.PilotNames.Of(side).Russian is not { } alias) continue;
+            Index(venue.CityId, side.Name);
+            Index(venue.CityId, alias);
+        }
         foreach (var group in _world.Organizations.Values)
         {
             var team = _world.Clubs[group.ClubId];
             if (team.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home, out var venue)) continue;
             Index(venue.CityId, group.Name);
+            if (Terrace.Application.PilotNames.Of(group).Russian is { } label) Index(venue.CityId, label);
             if (_world.CircuitOrigin != null && _world.RegisterFor(team.Id)?.AssociationOn(team.Id, _world.CurrentDate) is { } association)
             {
                 Index(venue.CityId, association.Name);
@@ -372,7 +385,7 @@ public partial class MainScene
         var matches = _atlasCities.Concat(_atlasDirectoryCities)
             .Select(city => (City: city, Clubs: _world.Clubs.Values.Where(club => ClubIsIn(club, city)
                 && !NationsCup.IsSelect(club.Id))
-                .Select(club => club.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()))
+                .Select(club => ClubTableName(club.Id)).OrderBy(n => n, StringComparer.Ordinal).ToList()))
             .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match)
                 || item.City.Ids.Any(id => otherNames.TryGetValue(id, out var names) && names.Any(Match)))
             .OrderByDescending(item => Whole(item.City.Name) || Whole(AtlasCityLabel(item.City.Name))
@@ -1345,7 +1358,7 @@ public partial class MainScene
     }
 
     private string ClubGround(FootballClub club) =>
-        _world.HomeGroundOn(club, _world.CurrentDate) is { } id && _world.Venues.TryGetValue(id, out var venue) ? venue.Name
+        _world.HomeGroundOn(club, _world.CurrentDate) is { } id && _world.Venues.TryGetValue(id, out var venue) ? Terrace.Application.PilotNames.Ground(id, venue.Name).In(_russian)
             : string.IsNullOrWhiteSpace(club.Ground) ? null : club.Ground;
 
     internal static string KnownCityLabel(string name, bool russian) =>

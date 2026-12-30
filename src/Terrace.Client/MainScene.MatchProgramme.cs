@@ -92,10 +92,10 @@ public partial class MainScene
         if (!journey) print ??= StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
         print ??= TerraceKitArt.Photo(key);
         ProgrammePhotograph(photo, print, key, venue.Ground, club, mark?.Party ?? 0);
-        var place = journey ? home + "  →  " + destination : venue.Ground;
+        var place = journey ? home + "  →  " + destination : GroundName(game);
         EditorialLabel(photo, place, 24, Ink).Name = "programme-gate";
         if (!journey) BoldLabel(photo, destination, 18, Burgundy);
-        else BoldLabel(photo, venue.Ground, 18, Burgundy);
+        else BoldLabel(photo, GroundName(game), 18, Burgundy);
         var terms = !played && plan == null ? _simulator.PreviewMatchdayOptions(group.Id, game.Id).ToArray() : Array.Empty<MatchdayPlanPreview>();
         var localPrint=_world.Career?.OralHistory?.FirstOrDefault(p=>p.Derby==game.Id && p.Group==group.Id);
         if(localPrint is { Edition:OralEdition.BenchInvitation } invitation)
@@ -263,7 +263,7 @@ public partial class MainScene
         var played = game.Result.HasValue;
         var mast = Columns(issue, 12);
         var title = played ? BiographyText("FROM THE STAND", "С ТРИБУНЫ") : BiographyText("MATCH PROGRAMME", "ПРОГРАММКА");
-        var byline = BoldLabel(mast, title + "   /   " + group.Name.ToUpper(UiCulture), 20, Burgundy);
+        var byline = BoldLabel(mast, title + "   /   " + OrganizationName(group.Id).ToUpper(UiCulture), 20, Burgundy);
         byline.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         byline.Name = "programme-origin";
         var venueType = LeagueCalendar.IsTurnaFinal(game) ? BiographyText("Neutral ground", "Нейтральное поле")

@@ -7,7 +7,7 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private string OfficeReplyCaption(OfficePreference reply) => _world.Organizations[reply.Group].Name+"   /   "+
+    private string OfficeReplyCaption(OfficePreference reply) => OrganizationName(reply.Group)+"   /   "+
         (reply.Decline ? BiographyText("Declined leadership","Отказ от руководства")
             : BiographyText("Available for nomination","Согласие на выдвижение"));
 
@@ -83,7 +83,7 @@ public partial class MainScene
         ClubPrint(affiliation, club, 56);
         var lines = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         affiliation.AddChild(lines);
-        BoldLabel(lines, club.Name, 20, Ink);
+        BoldLabel(lines, ClubTableName(club.Id), 20, Ink);
         OverviewLabel(lines, LongDate(character.BirthDate) + "   /   " + AtlasCityLabel(character.Locality ?? club.City), 17, Ink);
         var tape = new Control { CustomMinimumSize = new Vector2(0, 15), MouseFilter = MouseFilterEnum.Ignore };
         file.AddChild(tape);

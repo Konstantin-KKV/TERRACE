@@ -52,12 +52,12 @@ func run() -> void:
     var candidates := node("career-candidate") as OptionButton
     if not check(candidates != null, "Missing career candidates"): return
     for i in candidates.item_count:
-        if candidates.get_item_text(i).begins_with("Aida Karimova"):
+        if candidates.get_item_text(i).begins_with(choose("Aida Karimova","Аида Каримова")):
             candidates.select(i)
             candidates.item_selected.emit(i)
             for frame in 3: await process_frame
             break
-    if not await click(choose("Begin as Aida Karimova", "Начать за: Aida Karimova")): return
+    if not await click(choose("Begin as Aida Karimova", "Начать за: Аида Каримова")): return
     if not await click("campaign-career-mode", true): return
     var base := await read_pointer_save()
     if not check(base.CurrentDate == "2026-07-01" and not base.PersonalCareer.IsPersonalMode,

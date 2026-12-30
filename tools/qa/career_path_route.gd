@@ -13,6 +13,7 @@ func step(code: Key) -> void:
         await process_frame
 
 func career_open(name: String) -> bool:
+    name=pilot_spelling(name)
     if not await click(choose("New campaign", "Новая кампания")) or not await click("campaign-career-mode", true):
         return false
     var candidates := node("career-candidate") as OptionButton

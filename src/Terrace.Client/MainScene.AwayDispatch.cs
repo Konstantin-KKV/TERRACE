@@ -451,7 +451,7 @@ public partial class MainScene
         City(FixtureLabel(fixture), journey?.Origin ?? club.City, BiographyText("DEPARTURE", "ОТПРАВЛЕНИЕ"),
             null, club, true);
         _world.Clubs.TryGetValue(fixture.HomeClubId, out var host);
-        City(venue.Ground, journey?.Destination ?? venue.City, study.Label,
+        City(GroundName(fixture), journey?.Destination ?? venue.City, study.Label,
             study.Print, fixture.Kind == FootballFixtureKind.NationalFriendly ? null : host, false);
         var stub = DocumentSurface(header, "ticket", new Color("dbceb4"), 1, 16, 8);
         stub.GetParent<PanelContainer>().Name = "matchday-ticket-paper";
@@ -670,7 +670,7 @@ public partial class MainScene
                 var plate = TerraceKitArt.Plate(ground, "travel-arrival-print", 213);
                 plate.SetMeta("arrival_plate", study.Key);
                 plate.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-                plate.AccessibilityName = study.Label + " · " + _world.VenueOf(fixture).Ground;
+                plate.AccessibilityName = study.Label + " · " + GroundName(fixture);
                 contact.AddChild(plate);
                 if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var home))
                 {
@@ -682,7 +682,7 @@ public partial class MainScene
                     binding.Draw += () => DrawClubBinding(binding, home, new Rect2(Vector2.Zero, binding.Size));
                 }
                 Caption(plate, BiographyText("Study", "Эскиз") + "   /   " + fixture.Date.ToString("dd.MM", UiCulture)
-                    + "   /   " + _world.VenueOf(fixture).Ground);
+                    + "   /   " + GroundName(fixture));
             }
         }
         else
@@ -728,7 +728,7 @@ public partial class MainScene
         ticket.AddChild(line);
         var terms = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 4 };
         line.AddChild(terms);
-        BoldLabel(terms, BiographyText("GROUP TRAVEL", "ВЕДОМОСТЬ ВЫЕЗДА") + "   /   " + group.Name, 16, MutedInk);
+        BoldLabel(terms, BiographyText("GROUP TRAVEL", "ВЕДОМОСТЬ ВЫЕЗДА") + "   /   " + OrganizationName(group.Id), 16, MutedInk);
         SpreadLabel(terms, entry, 21, cancelled == null ? Ink : Burgundy, bold: true).Name = "travel-manifest-state";
         GuestPlaces(terms, fixture, group.Id);
         var destination = _world.VenueOf(fixture);
@@ -736,7 +736,7 @@ public partial class MainScene
             && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)
             .Select(s => s.FixtureId).Distinct().Count();
         var trace = BiographyText($"Previous visits here  {previous}", $"Прежних выездов сюда  {previous}");
-        OverviewLabel(terms, destination.Ground + "  /  " + trace, 17, Ink).Name = "travel-grounds";
+        OverviewLabel(terms, GroundName(fixture) + "  /  " + trace, 17, Ink).Name = "travel-grounds";
         if (booking != null)
         {
             string paid = TravelContract(booking.OptionId, booking.Capacity) + "   /   " + Money(booking.Cost);

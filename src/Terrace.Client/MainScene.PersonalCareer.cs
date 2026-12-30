@@ -409,7 +409,7 @@ public partial class MainScene
 
     private void OpeningConnections(VBoxContainer pass, OpeningWeek week)
     {
-        var known = week.Known.Select(id => _world.Characters[id].Name).ToArray();
+        var known = week.Known.Select(CharacterName).ToArray();
         int remaining = Math.Max(0,known.Length-3);
         var sample = known.Length == 0 ? BiographyText("No introductions yet","Пока никого") :
             string.Join(", ",known.Take(3)) + (remaining > 0 ? BiographyText($" and {remaining} more",$" и ещё {remaining}") : "");
@@ -465,7 +465,7 @@ public partial class MainScene
             pickers.AddChild(clubFilter);
             clubFilter.AddItem(CareerUi("all-clubs"));
             foreach (var id in clubs)
-                clubFilter.AddItem(_world.Clubs[id].Name);
+                clubFilter.AddItem(ClubTableName(id));
             clubFilter.Select(_careerCandidateClub is { } selectedClub ? clubs.IndexOf(selectedClub) + 1 : 0);
             clubFilter.ItemSelected += index =>
             {
@@ -517,7 +517,7 @@ public partial class MainScene
         pickers.AddChild(supporters);
         for (var index = 0; index < choices.Count; index++)
         {
-            supporters.AddItem($"{choices[index].Name} · {_world.Clubs[choices[index].ClubAffinity].Name}");
+            supporters.AddItem($"{CharacterName(choices[index].Id)} · {ClubTableName(choices[index].ClubAffinity)}");
             if (choices[index].Id == chosen.Id) supporters.Select(index);
         }
         supporters.ItemSelected += index =>
@@ -540,7 +540,7 @@ public partial class MainScene
         var headingRow = Columns(pass);
         ClubPrint(headingRow, club, 60);
         var clubCaption = ColumnBody(headingRow);
-        BoldLabel(clubCaption, club.Name.ToUpper(UiCulture), 22, Burgundy);
+        BoldLabel(clubCaption, ClubTableName(club.Id).ToUpper(UiCulture), 22, Burgundy);
         OverviewLabel(clubCaption, LongDate(_world.CurrentDate), 17, Ink);
         Rule(pass, Burgundy, 2);
         pass.AddChild(card);
@@ -550,15 +550,15 @@ public partial class MainScene
         AddCareerPortrait(photograph, chosen, 194);
         var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         card.AddChild(details);
-        EditorialLabel(details, chosen.Name, 33, Ink);
-        FieldLine(details, CareerUi("supports"), $"{club.Name}, {AtlasCityLabel(club.City)}");
+        EditorialLabel(details, CharacterName(chosen.Id), 33, Ink);
+        FieldLine(details, CareerUi("supports"), $"{ClubTableName(club.Id)}, {AtlasCityLabel(club.City)}");
         FieldLine(details, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
         FieldLine(details, CareerUi("lives-in"), AtlasCityLabel(week.Residence), "opening-residence");
         if (chosen.Skills.Count > 0)
             FieldLine(details, BiographyText("Skills", "Навыки"), string.Join(", ", chosen.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
         var groups = _world.Organizations.Values.Where(item => item.Members.TryGetValue(chosen.Id, out var status) && WorldState.IsCurrentMember(status))
             .OrderBy(item => item.Name, StringComparer.Ordinal)
-            .Select(item => $"{item.Name} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
+            .Select(item => $"{OrganizationName(item.Id)} ({MembershipStatusLabel(item.Members[chosen.Id]).ToLowerInvariant()})").ToList();
         FieldLine(pass, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
 
         Rule(pass, RuleInk, 1);
@@ -680,12 +680,12 @@ public partial class MainScene
             }
         };
         woven.Resized += woven.QueueRedraw;
-        OverviewLabel(title, CareerUi("diary-owner", club.Name,
+        OverviewLabel(title, CareerUi("diary-owner", ClubTableName(club.Id),
             character.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture), LongDate(career.StartedOn)), 19, new Color("d9d3c4"));
         var membership = _world.Organizations.Values.Where(g => g.Members.TryGetValue(character.Id, out var status) && WorldState.IsCurrentMember(status))
             .OrderBy(g => g.Name, StringComparer.Ordinal).FirstOrDefault();
         if (membership is not null)
-            OverviewLabel(title, $"{membership.Name} · {MembershipStatusLabel(membership.Members[character.Id])}", 19, Sheet);
+            OverviewLabel(title, $"{OrganizationName(membership.Id)} · {MembershipStatusLabel(membership.Members[character.Id])}", 19, Sheet);
         if (character.Locality is { } locality)
             OverviewLabel(title, CareerUi("lives-in") + " · " + AtlasCityLabel(locality), 17, new Color("d9d3c4"));
         var nextBooked = career.Trips.Where(trip => trip.Result is null).Join(_world.Fixtures,
@@ -747,7 +747,7 @@ public partial class MainScene
         {
             var titleLine = lastMatch == null ? BiographyText("Home ground", "Домашняя арена")
                 : BiographyText("Last stamp", "Последняя отметка");
-            var dateLine = lastMatch == null ? club.Name : MatchDate(last.Date) + "\n" + last.Ground;
+            var dateLine = lastMatch == null ? ClubTableName(club.Id) : MatchDate(last.Date) + "\n" + last.Ground;
             var plate = PhotoLink(head, "career-ground-print", photo, titleLine, dateLine, () =>
             {
                 if (_careerMode.FindChild("jump-career-passport", true, false) is Button button)
@@ -1300,7 +1300,7 @@ public partial class MainScene
         {
             CareerKicker(page, CareerUi("next-match"), MutedInk);
             EditorialLabel(page, CareerUi("no-match-title"), 30, Ink);
-            OverviewLabel(page, CareerUi("no-matches", _world.Clubs[_world.PrimaryClub(character.Id)].Name), 20, Ink);
+            OverviewLabel(page, CareerUi("no-matches", ClubTableName(_world.PrimaryClub(character.Id))), 20, Ink);
             AddCredentialLine(page);
             return;
         }
@@ -1490,9 +1490,9 @@ public partial class MainScene
             if (_simulator.MatchdayPlanFor(group.Id, match.Id) is { } plan)
                 FieldLine(decision, CareerUi("group-field"), career.National is { } choice &&
                     !choice.SharesAllocation(match,_world.SupporterVenueOf(group,match))
-                    ? BiographyText($"{group.Name} booked separately. Your place is not included.",
-                        $"{group.Name} оформили бронь отдельно. Ваше место в неё не входит.")
-                    : CareerUi("group-booked", group.Name, OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
+                    ? BiographyText($"{OrganizationName(group.Id)} booked separately. Your place is not included.",
+                        $"В группе «{OrganizationName(group.Id)}» оформили бронь отдельно. Ваше место в неё не входит.")
+                    : CareerUi("group-booked", OrganizationName(group.Id), OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
         if (!credentialAtQuote) AddCredentialLine(page);
     }
 
@@ -2267,7 +2267,7 @@ public partial class MainScene
     {
         _showStoryPerson = null;
         var groups = _simulator.CareerOrganizations();
-        var club = _world.Clubs[_world.PrimaryClub(career.CharacterId)].Name;
+        var club = ClubTableName(_world.PrimaryClub(career.CharacterId));
         if (groups.Count == 0)
         {
             OverviewLabel(desk, BiographyText($"No supporter group backs {club} in this campaign.",
@@ -3449,19 +3449,19 @@ public partial class MainScene
                 b.Status == CandidacyStatus.Declined && b.ResolvedOn == commitment.On))
             return BiographyText($"Withdrew the application to {OrganizationName(groupId)}.",
                 $"Вы отозвали заявку в «{OrganizationName(groupId)}».");
-        var prefix = $"{CharacterName(owner)}: ";
+        var prefix = $"{_world.Characters[owner].Name}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
         if (_russian && commitment.OrganizationId is { } org && _world.Organizations.TryGetValue(org, out var team))
         {
             if (commitment.Kind == CareerCommitmentKind.Apply)
-                return $"Заявка в «{team.Name}» подана. Рассмотрение с {OverviewDate(commitment.On.AddDays(2))} по {OverviewDate(commitment.On.AddDays(7))}.";
+                return $"Заявка в «{OrganizationName(team.Id)}» подана. Рассмотрение с {OverviewDate(commitment.On.AddDays(2))} по {OverviewDate(commitment.On.AddDays(7))}.";
             if (commitment.Kind == CareerCommitmentKind.Resign)
-                return $"Вы вышли из группы «{team.Name}». Клуб и история участия сохранились.";
+                return $"Вы вышли из группы «{OrganizationName(team.Id)}». Клуб и история участия сохранились.";
             if (commitment.Kind == CareerCommitmentKind.StandForOffice)
-                return $"Вы выдвинули свою кандидатуру на пост главы группы «{team.Name}». Решение за группой.";
+                return $"Вы выдвинули свою кандидатуру на пост главы группы «{OrganizationName(team.Id)}». Решение за группой.";
             if (commitment.Kind == CareerCommitmentKind.Promote)
                 return caption.StartsWith("You became an organizer", StringComparison.Ordinal)
-                    ? $"Новая роль в группе «{team.Name}» · организатор." : $"Вы в активе группы «{team.Name}».";
+                    ? $"Новая роль в группе «{OrganizationName(team.Id)}» · организатор." : $"Вы в активе группы «{OrganizationName(team.Id)}».";
         }
         if (_russian && commitment.Counterpart is { } person && commitment.OrganizationId is { } group)
         {

@@ -469,7 +469,7 @@ public partial class MainScene
         string Names(Func<PressStatement,bool> supports) => string.Join(", ",members.Where(id=>
             FleetbogenPress.Declared(_world,group.Id,id) is { } view && supports(view)).Select(CharacterName));
         var heading=BiographyText("HAMBURG   /   THE BACK PAGE","ГАМБУРГ   /   ПОСЛЕДНЯЯ ПОЛОСА");
-        BoldLabel(desk,heading+"     ·     "+group.Name,21,Burgundy).Name="press-heading";
+        BoldLabel(desk,heading+"     ·     "+OrganizationName(group.Id),21,Burgundy).Name="press-heading";
         if(edition==null)
         {
             EditorialHistory(desk,group.Id);
@@ -909,7 +909,7 @@ public partial class MainScene
         PolicyDisputeView dispute, IReadOnlyDictionary<CharacterId, DeclaredStance> stances)
     {
         ShowCouncilMargin(organization, view, policy);
-        _assemblyHeading.Text = organization.Name.ToUpper(UiCulture);
+        _assemblyHeading.Text = OrganizationName(organization.Id).ToUpper(UiCulture);
         _assemblyHeading.TooltipText = organization.Name;
         int count = organization.Members.Count(entry => WorldState.IsCurrentMember(entry.Value));
         var heading = organization.Governance switch

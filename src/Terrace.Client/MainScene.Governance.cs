@@ -163,11 +163,11 @@ public partial class MainScene
     {
         var answer = ClubInvitations.Read(paper);
         var name = CharacterName(answer.Applicant);
-        var teams = string.Join(" / ", answer.Groups.Select(id => _world.Organizations[id].Name));
+        var teams = string.Join(" / ", answer.Groups.Select(id => OrganizationName(id)));
         if (answer.Preferred is not { } group)
             return BiographyText($"{name} deferred the invitations from {teams}. No application was filed.",
                 $"{name} · выбор отложен. Приглашения от групп {teams}. Заявки пока нет.");
-        var selected = _world.Organizations[group].Name;
+        var selected = OrganizationName(group);
         var basis = answer.Answer switch
         {
             ClubInvitations.Contact => BiographyText("Personal choice", "Личный выбор"),
@@ -243,7 +243,7 @@ public partial class MainScene
         string T(string en, string ru) => BiographyText(en, ru);
         var role = pending != null || view.DeclineUnavailableReason == null
             ? MembershipStatusLabel(MembershipStatus.Candidate) : T("Supporter", "Болельщик");
-        _candidateName.Text = $"{view.Name}    /    {person.Age(_world.CurrentDate)}    /    {role}";
+        _candidateName.Text = $"{CharacterName(view.CharacterId)}    /    {person.Age(_world.CurrentDate)}    /    {role}";
         _admissionStage.Text = pending == null ? CouncilCopy(view.Stage)
             : MatchDate(pending.NominatedOn) + T("   /   Awaiting a decision", "   /   На рассмотрении");
         var next = T("Check the record before nominating. Admission needs a separate decision.",
@@ -313,7 +313,7 @@ public partial class MainScene
         for (var index = 0; index < listed.Count; index++)
         {
             var (character, candidate) = listed[index];
-            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {character.Name}" : character.Name, SupporterMark(character.Id));
+            _candidateList.AddItem(candidate ? $"[{Ui("member-candidate")}] {CharacterName(character.Id)}" : CharacterName(character.Id), SupporterMark(character.Id));
             _candidateList.SetItemMetadata(index, character.Id.Value.ToString());
             if (character.Id == _selectedSupporterId)
                 selectedIndex = index;
@@ -339,7 +339,7 @@ public partial class MainScene
         var article = pending == null ? _simulator.AdmissionAt(organization.Id) : pending.Article;
         var character = _world.Characters[characterId];
         _admissionPortrait.Texture = SupporterMark(characterId);
-        _admissionPortrait.AccessibilityName = view.Name;
+        _admissionPortrait.AccessibilityName = CharacterName(view.CharacterId);
         DescribeApplication(organization, view, pending, character);
         var links = view.PublicTies.ToHashSet(StringComparer.Ordinal);
         var lines = view.Grounds.Where(line => !links.Contains(line))
@@ -361,7 +361,7 @@ public partial class MainScene
                 "Один пробный приём на каждый оплаченный домашний матч с участием группы."));
             if (hosting.Claims.Length > 0)
             {
-                var people = hosting.Claims.Where(c => c.Returned == null).Select(c => _world.Characters[c.Member].Name).Take(3);
+                var people = hosting.Claims.Where(c => c.Returned == null).Select(c => CharacterName(c.Member)).Take(3);
                 var names = string.Join(", ", people) + (hosting.Waiting > 3 ? " …" : "");
                 var count = $"{hosting.Claims.Length - hosting.Waiting}/{hosting.Claims.Length}";
                 lines.Insert(2, BiographyText($"Twice left behind last season · travelled again {count}",
@@ -379,8 +379,8 @@ public partial class MainScene
         if (view.NominateUnavailableReason is null)
             AddButton(_recruitButtons, BiographyText("Nominate as candidate", "Выдвинуть в кандидаты"), () => RunRecruitment(
                 () => _simulator.Execute(new NominateCandidateCommand(organization.Id, characterId)),
-                BiographyText($"{view.Name} is now a candidate. The bid must qualify before it can be admitted.",
-                    $"{view.Name} теперь кандидат. Для приёма в группу заявка должна отвечать её правилам."))).Name = "assembly-nominate-candidate";
+                BiographyText($"{CharacterName(view.CharacterId)} is now a candidate. The bid must qualify before it can be admitted.",
+                    $"{CharacterName(view.CharacterId)} теперь кандидат. Для приёма в группу заявка должна отвечать её правилам."))).Name = "assembly-nominate-candidate";
         ClearChildren(_sponsorBook);
         _sponsorBook.Visible = false;
         if (view.Recommenders.Count > 4)
@@ -392,8 +392,8 @@ public partial class MainScene
         {
             var memberId = option.MemberId;
             var busy=option.UnavailableReason==CampaignSimulator.BusySponsor;
-            var title=busy ? BiographyText($"{option.Name} · on volunteer duty",$"{option.Name} · занят на сменах") :
-                BiographyText($"Ask {option.Name} to vouch", $"Запросить поручительство · {option.Name}");
+            var title=busy ? BiographyText($"{CharacterName(option.MemberId)} · on volunteer duty",$"{CharacterName(option.MemberId)} · занят на сменах") :
+                BiographyText($"Ask {CharacterName(option.MemberId)} to vouch", $"Запросить поручительство · {CharacterName(option.MemberId)}");
             var sponsor=AddButton(_recruitButtons,title,()=>AskToVouch(characterId,memberId));
             sponsor.Name="assembly-sponsor-"+memberId.Value;
             SetAvailability(sponsor, CouncilCopy(option.UnavailableReason));
@@ -406,15 +406,15 @@ public partial class MainScene
             var after = Math.Max(0, trust - GovernancePolicy.WaiverConfidenceCost);
             SetAvailability(AddButton(_recruitButtons, BiographyText($"Waive the rule · confidence {trust} → {after}", $"Исключение из правил · доверие {trust} → {after}"), () => RunRecruitment(
                     () => _simulator.Execute(new WaiveAdmissionRuleCommand(organization.Id, characterId)),
-                    BiographyText($"The leader waived the rule for {view.Name}. Confidence is now {after}.",
-                        $"Для {view.Name} сделали исключение. Доверие к руководству теперь {after}."))),
+                    BiographyText($"The leader waived the rule for {CharacterName(view.CharacterId)}. Confidence is now {after}.",
+                        $"Для {CharacterName(view.CharacterId)} сделали исключение. Доверие к руководству теперь {after}."))),
                 view.WaiverUnavailableReason);
         }
         if (view.DeclineUnavailableReason is null)
         {
             var admit = AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
                     () => _simulator.Execute(new AdmitCandidateCommand(organization.Id, characterId)),
-                    BiographyText($"{view.Name} was admitted to {organization.Name}.", $"{view.Name} теперь в составе «{organization.Name}».")));
+                    BiographyText($"{CharacterName(view.CharacterId)} was admitted to {OrganizationName(organization.Id)}.", $"{CharacterName(view.CharacterId)} теперь в составе «{OrganizationName(organization.Id)}».")));
             admit.Name = "assembly-admit-member";
             SetAvailability(admit, article != null && view.AdmitUnavailableReason != null
                 ? AdmissionTerms(organization.Governance, article)
@@ -424,7 +424,7 @@ public partial class MainScene
                 : view.AdmitUnavailableReason);
             AddButton(_recruitButtons, BiographyText("Decline the bid", "Отклонить заявку"), () => RunRecruitment(
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
-                BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано."))).Name = "assembly-decline-member";
+                BiographyText($"{OrganizationName(organization.Id)} declined {CharacterName(view.CharacterId)}'s bid. It is kept on record.", $"Группа «{OrganizationName(organization.Id)}» отклонила заявку {CharacterName(view.CharacterId)}. Решение записано."))).Name = "assembly-decline-member";
         }
     }
 
@@ -459,8 +459,8 @@ public partial class MainScene
         {
             chosen = row < 0 ? null : options[people.GetItemMetadata((int)row).AsInt32()];
             ask.Disabled = chosen?.UnavailableReason != null || chosen == null;
-            ask.TooltipText = chosen == null ? "" : chosen.Name + " · " + CouncilCopy(chosen.UnavailableReason ?? chosen.KnownTie);
-            ask.AccessibilityName = ask.Text + " " + chosen?.Name;
+            ask.TooltipText = chosen == null ? "" : CharacterName(chosen.MemberId) + " · " + CouncilCopy(chosen.UnavailableReason ?? chosen.KnownTie);
+            ask.AccessibilityName = ask.Text + " " + (chosen == null ? "" : CharacterName(chosen.MemberId));
             hint.Text = chosen == null ? BiographyText("No matching names", "Совпадений нет")
                 : CouncilCopy(chosen.UnavailableReason ?? chosen.KnownTie);
         }
@@ -472,11 +472,11 @@ public partial class MainScene
             for (int i = 0; i < options.Count; i++)
             {
                 var person = options[i];
-                if (!person.Name.Contains(match, StringComparison.OrdinalIgnoreCase)) continue;
-                var row = people.AddItem(person.Name + (person.UnavailableReason == null ? "" :
+                if (!Terrace.Application.PilotNames.Of(_world.Characters[person.MemberId]).Matches(match)) continue;
+                var row = people.AddItem(CharacterName(person.MemberId) + (person.UnavailableReason == null ? "" :
                     BiographyText(" · unavailable", " · недоступно")));
                 people.SetItemMetadata(row, i);
-                people.SetItemTooltip(row, person.Name + " · " + CouncilCopy(person.UnavailableReason ?? person.KnownTie));
+                people.SetItemTooltip(row, CharacterName(person.MemberId) + " · " + CouncilCopy(person.UnavailableReason ?? person.KnownTie));
                 if (person.UnavailableReason == null && first == -1) first = row;
             }
             if (first < 0 && people.ItemCount > 0) first = 0;
@@ -691,7 +691,7 @@ public partial class MainScene
         spread.AddChild(body);
         var current = _world.Career;
         var publicName = current?.CharacterId == seat.CharacterId && current.CurrentName is { Public: true } cardName
-            ? $"{seat.Name} · «{cardName.Nickname}»" : seat.Name;
+            ? $"{CharacterName(seat.CharacterId)} · «{cardName.Nickname}»" : CharacterName(seat.CharacterId);
         var name = AddButton(body, publicName, () => OpenCouncilMember(seat.CharacterId));
         name.Name = $"council-profile-member-{seat.CharacterId.Value}";
         name.Flat = true;
@@ -780,7 +780,7 @@ public partial class MainScene
             AddSupporterMark(row, voter.CharacterId, 48);
             var details = ColumnBody(row);
             var nameplate = Columns(details);
-            var profile = RoomLink(nameplate, voter.Name, () => OpenMemberProfile(voter.CharacterId));
+            var profile = RoomLink(nameplate, CharacterName(voter.CharacterId), () => OpenMemberProfile(voter.CharacterId));
             profile.Name = $"franchise-person-{voter.CharacterId.Value:N}";
             profile.Alignment = HorizontalAlignment.Left;
             profile.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -1378,7 +1378,7 @@ public partial class MainScene
                 var head = Columns(candidateSheet);
                 AddSupporterMark(head, candidate.Id, 58);
                 var identity = ColumnBody(head);
-                EditorialLabel(identity, candidate.Name, 23, candidate.IsIncumbent ? Burgundy : Ink);
+                EditorialLabel(identity, CharacterName(candidate.Id), 23, candidate.IsIncumbent ? Burgundy : Ink);
                 Rule(candidateSheet, RuleInk, 1);
                 OverviewLabel(identity, BiographyText("Authority ", "Авторитет ") + candidate.Authority
                     + (candidate.IsIncumbent ? BiographyText(" · in office", " · руководитель") : ""), 18, MutedInk);
@@ -1406,7 +1406,7 @@ public partial class MainScene
             if (_termsRoleId is { } role && !open.RoleOfferCandidates.Contains(role)) _termsRoleId = null;
             _ballot.IntersectWith(candidates);
 
-            Fill(_termsLeaderSelector, open.Candidates.Select(candidate => (candidate.Name, candidate.Id.Value.ToString())), _termsLeaderId?.Value.ToString());
+            Fill(_termsLeaderSelector, open.Candidates.Select(candidate => (CharacterName(candidate.Id), candidate.Id.Value.ToString())), _termsLeaderId?.Value.ToString());
             var positions = new List<(string, string)> { (BiographyText("None", "Без обязательств"), string.Empty) };
             if (open.PolicyCommitmentAvailable && dispute is not null)
             {
@@ -1421,7 +1421,7 @@ public partial class MainScene
             foreach (var candidate in open.Candidates)
             {
                 var id = candidate.Id;
-                var box = new CheckBox { Name="election-name-"+id.Value.ToString("N"), Text = candidate.Name, ButtonPressed = _ballot.Contains(id) };
+                var box = new CheckBox { Name="election-name-"+id.Value.ToString("N"), Text = CharacterName(candidate.Id), ButtonPressed = _ballot.Contains(id) };
                 box.Toggled += pressed =>
                 {
                     if (pressed) _ballot.Add(id); else _ballot.Remove(id);

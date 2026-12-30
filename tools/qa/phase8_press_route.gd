@@ -52,11 +52,11 @@ func run() -> void:
     if not await click(choose("Personal career","Личная карьера")): return
     var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
     for i in candidates.item_count:
-        if candidates.get_item_text(i).begins_with("Aida Karimova"):
+        if candidates.get_item_text(i).begins_with(choose("Aida Karimova","Аида Каримова")):
             candidates.select(i)
             candidates.item_selected.emit(i)
             break
-    if not await click(choose("Begin as Aida Karimova","Начать за: Aida Karimova")): return
+    if not await click(choose("Begin as Aida Karimova","Начать за: Аида Каримова")): return
     if not await click("read-reporting",true): return
     if not await capture("01-opening.png") or not await click("press-next",true): return
     if not await click("trip-HomeTicket",true): return

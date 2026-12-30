@@ -141,12 +141,12 @@ func switch_member() -> bool:
     var picker := named("career-candidate") as OptionButton
     var index := -1
     for i in picker.item_count:
-        if picker.get_item_text(i).begins_with("Mikhail Orlov"):index=i
+        if picker.get_item_text(i).begins_with(local("Mikhail Orlov","Михаил Орлов")):index=i
     if not need(index>=0,"No member"):return false
     picker.select(index)
     picker.item_selected.emit(index)
     for i in 4:await process_frame
-    return await activate(button("Begin as Mikhail Orlov","Начать за: Mikhail Orlov"))
+    return await activate(button("Begin as Mikhail Orlov","Начать за: Михаил Орлов"))
 
 func poster_run(base: Dictionary) -> void:
     var proof := goods("sample")

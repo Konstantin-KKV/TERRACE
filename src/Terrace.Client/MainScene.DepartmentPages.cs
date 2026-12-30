@@ -14,7 +14,7 @@ public partial class MainScene
         {
             var row = Columns(page);
             var cover = ColumnBody(row, .81f);
-            Frontispiece(cover, "hq_native", Ui("assembly-constitution"), GetSelectedOrganization().Name, 230);
+            Frontispiece(cover, "hq_native", Ui("assembly-constitution"), OrganizationName(GetSelectedOrganization().Id), 230);
             RegionalReading(cover);
             PlacePaper(cover, rules);
             PlacePaper(row, roster, 1.4f);
@@ -43,7 +43,7 @@ public partial class MainScene
         {
             if (!_candidateList.Visible)
                 MemberPrint(page, "admissions-print", TerraceKitArt.Photo("world_ground_gate"),
-                    Ui("assembly-recruitment"), GetSelectedOrganization().Name, 170);
+                    Ui("assembly-recruitment"), OrganizationName(GetSelectedOrganization().Id), 170);
             PlacePaper(page, recruitment);
             ExtendList(_candidateList, 190);
         });
@@ -108,7 +108,7 @@ public partial class MainScene
         PaperLink(desk, "internal", "Internal decisions", "Решения группы", page =>
         {
             MemberPrint(page, "internal-decision-print", PhaseSixArt.Environment("meeting-room"),
-                Ui("relationship-internal-policy"), GetSelectedOrganization().Name, 164);
+                Ui("relationship-internal-policy"), OrganizationName(GetSelectedOrganization().Id), 164);
             var columns = Columns(page);
             var file = DocumentSurface(columns, "document", Sheet, 1.55f);
             if (_internalPolicyPanel.Visible) UnfoldPaper(file, _internalPolicyPanel);
@@ -195,7 +195,7 @@ public partial class MainScene
             var spread = Columns(page);
             var paper = DocumentSurface(spread, "fanzine", Sheet, 1.75f, 28, 19);
             var press = ColumnBody(spread);
-            var cover = Frontispiece(press, "world_ground_gate", BiographyText("Local edition", "Местный выпуск"), GetSelectedOrganization().Name, 275);
+            var cover = Frontispiece(press, "world_ground_gate", BiographyText("Local edition", "Местный выпуск"), OrganizationName(GetSelectedOrganization().Id), 275);
             var schedule = DocumentSurface(press, "document", Newsprint, 1, 21, 14);
             void RefreshFixtures()
             {

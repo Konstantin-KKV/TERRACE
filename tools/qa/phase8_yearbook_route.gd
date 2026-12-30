@@ -23,11 +23,11 @@ func run() -> void:
     if not await click(choose("Personal career","Личная карьера")): return
     var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
     for i in candidates.item_count:
-        if candidates.get_item_text(i).begins_with("Aida Karimova"):
+        if candidates.get_item_text(i).begins_with(choose("Aida Karimova","Аида Каримова")):
             candidates.select(i)
             candidates.item_selected.emit(i)
             break
-    if not await click(choose("Begin as Aida Karimova","Начать за: Aida Karimova")): return
+    if not await click(choose("Begin as Aida Karimova","Начать за: Аида Каримова")): return
     if not await click(choose("To next fixture","К матчу")): return
     if not await click("read-annual",true) or not await capture("02-personal.png"): return
     if not check(find_button("honours-Members",true) == null,"Private group register leaked into career."): return

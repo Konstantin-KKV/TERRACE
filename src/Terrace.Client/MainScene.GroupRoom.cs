@@ -220,7 +220,7 @@ public partial class MainScene
         {
             var fixture = travel.Fixture;
             MemberPrint(place, "hq-journey-stub", TerraceKitArt.Photo("world_station_platform"),
-                MatchDate(fixture.Date), RoomText("place.away_title", _world.Clubs[fixture.HomeClubId].Name), 148);
+                MatchDate(fixture.Date), RoomText("place.away_title", ClubTableName(fixture.HomeClubId)), 148);
             SpreadLabel(place, RoomText("place.away_cash", OverviewDate(fixture.Date), Money(organization.Cash)), 21, TerracePlanView.Pencil);
             foreach (var option in options)
             {
@@ -238,7 +238,7 @@ public partial class MainScene
         var venue = item is { } pending ? _world.GroundIdOf(pending.Fixture) : _world.Clubs[organization.ClubId].HomeVenueId;
         var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
         MemberPrint(place, "hq-stand-proof", print ?? TerraceKitArt.Photo("world_ground_gate"),
-            _world.Clubs[organization.ClubId].Name, ground ?? RoomText("place.home_ground"), 154);
+            ClubTableName(organization.ClubId), ground ?? RoomText("place.home_ground"), 154);
         _roomPlanCaption = SpreadLabel(place, string.Empty, 22, TerracePlanView.Stock, bold: true);
         _roomPlan = new TerracePlanView { CompactPattern = true, UnfilledLabel = Ui("ground-missing"), CustomMinimumSize = new Vector2(0, 193) };
         place.AddChild(_roomPlan);
@@ -375,8 +375,8 @@ public partial class MainScene
         var title = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         title.AddThemeConstantOverride("separation", 0);
         head.AddChild(title);
-        EditorialLabel(title, organization.Name, 30, Ink);
-        OverviewLabel(title, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 18, MutedInk);
+        EditorialLabel(title, OrganizationName(organization.Id), 30, Ink);
+        OverviewLabel(title, RoomText("minutes.supporters", ClubTableName(organization.ClubId)), 18, MutedInk);
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
         head.AddChild(money);
@@ -581,7 +581,7 @@ public partial class MainScene
         var titles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         titles.AddThemeConstantOverride("separation", 4);
         minutes.AddChild(titles);
-        var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
+        var opponent = ClubTableName(fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId);
         EditorialLabel(titles, display ? RoomText("item.display_title") : RoomText("item.travel_title", opponent), _roomTitleSize, Ink);
         // Displays and domestic bookings close the day before the match. Cross-border trips need more notice, stated per option.
         var deadline = options.Any(option => IsCrossBorder(option.Key))
@@ -909,7 +909,7 @@ public partial class MainScene
     private void ConfirmRoomDisplay(FixtureId fixtureId, string layoutId, string label)
     {
         var group=GetSelectedOrganization();
-        var message=RoomText("status.confirmed",group.Name,label);
+        var message=RoomText("status.confirmed",OrganizationName(group.Id),label);
         if(_fromShow is { } proposal && group.Id==proposal.Owner && proposal.Match==fixtureId && proposal.Layout==layoutId)
         {
             RunRoomCommitment(()=>
@@ -931,7 +931,7 @@ public partial class MainScene
 
     private void ConfirmRoomTravel(FixtureId fixtureId, string optionId, string label) => RunRoomCommitment(
         () => _simulator.Execute(new ConfirmMatchdayPlanCommand(GetSelectedOrganization().Id, fixtureId, optionId)),
-        RoomText("status.booked", GetSelectedOrganization().Name, label));
+        RoomText("status.booked", OrganizationName(GetSelectedOrganization().Id), label));
 
     private void RunRoomCommitment(Action command, string message) => RunRoomCommitment(() =>
     {
@@ -1136,7 +1136,7 @@ public partial class MainScene
         {
             var home = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
             var venue = RoomText(home ? "rail.venue_home" : "rail.venue_away");
-            var opponent = _world.Clubs[fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId].Name;
+            var opponent = ClubTableName(fixture.HomeClubId == organization.ClubId ? fixture.AwayClubId : fixture.HomeClubId);
             var score = fixture.Result is { } result ? $", {result.HomeGoals}–{result.AwayGoals}" : string.Empty;
             var id = fixture.Id;
             var post = new Button
@@ -1179,7 +1179,8 @@ public partial class MainScene
     private static bool IsShortfallOnly(string reason, decimal price, decimal cash) =>
         price > cash && reason.Contains("cannot afford", StringComparison.Ordinal);
 
-    private string GroundName(Fixture fixture) => _world.VenueOf(fixture).Ground;
+    private string GroundName(Fixture fixture) =>
+        Terrace.Application.PilotNames.Ground(_world.GroundIdOf(fixture), _world.VenueOf(fixture).Ground).In(_russian);
 
     private string Money(decimal value) => value.ToString("0.##", UiCulture);
 
@@ -1299,8 +1300,8 @@ public partial class MainScene
         var names = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         names.AddThemeConstantOverride("separation", 2);
         line.AddChild(names);
-        SpreadLabel(names, organization.Name, 34, TerracePlanView.Stock, serif: true);
-        SpreadLabel(names, RoomText("minutes.supporters", _world.Clubs[organization.ClubId].Name), 19, TerracePlanView.Pencil);
+        SpreadLabel(names, OrganizationName(organization.Id), 34, TerracePlanView.Stock, serif: true);
+        SpreadLabel(names, RoomText("minutes.supporters", ClubTableName(organization.ClubId)), 19, TerracePlanView.Pencil);
         var money = new VBoxContainer();
         money.AddThemeConstantOverride("separation", 0);
         line.AddChild(money);
@@ -1344,7 +1345,7 @@ public partial class MainScene
         titles.AddThemeConstantOverride("separation", 2);
         head.AddChild(titles);
         BoldLabel(titles, HqUi("ledger.title", MatchDate(_world.CurrentDate)).ToUpper(UiCulture), 17, MutedInk);
-        EditorialLabel(titles, organization.Name, 30, Ink);
+        EditorialLabel(titles, OrganizationName(organization.Id), 30, Ink);
         var balance = new VBoxContainer();
         balance.AddThemeConstantOverride("separation", 0);
         head.AddChild(balance);

@@ -265,7 +265,7 @@ public partial class MainScene
                 var ink = RoomTextiles(photograph, plate);
                 ink.SetShaderParameter("dye", colours.Palette.Accent);
                 if (plate == "01-basement")
-                    WallScarf(stage, texture.GetSize(), organization.Name, colours);
+                    WallScarf(stage, texture.GetSize(), OrganizationName(organization.Id), colours);
             }
             if (rented && plate != null)
                 hanging = HangCurrentBanner(stage, organization);

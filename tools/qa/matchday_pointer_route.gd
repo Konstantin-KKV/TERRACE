@@ -9,6 +9,14 @@ func _initialize() -> void:
 func choose(english: String, translated: String) -> String:
     return translated if russian else english
 
+func pilot_spelling(original:String)->String:
+    if not russian:return original
+    var names:={"Aida Karimova":"Аида Каримова","Mikhail Orlov":"Михаил Орлов",
+        "Nikita Lebedev":"Никита Лебедев","Vera Antonova":"Вера Антонова",
+        "Yuri Gromov":"Юрий Громов","Pavel Morozov":"Павел Морозов",
+        "Timur Rakhimov":"Тимур Рахимов","Elena Sokolova":"Елена Соколова"}
+    return names.get(original,original)
+
 func check(condition: bool, message: String) -> bool:
     if not condition:
         push_error(message)
@@ -552,7 +560,7 @@ func assembly_route() -> void:
     if not await capture("00-headquarters.png") or not await click("hq-open-steward", true):
         return
     var profile := current_scene.find_child("assembly-member-profile", true, false) as Label
-    if not check(profile != null and profile.is_visible_in_tree() and profile.text.contains("Mikhail Orlov"),
+    if not check(profile != null and profile.is_visible_in_tree() and profile.text.contains(choose("Mikhail Orlov","Михаил Орлов")),
         "The steward shortcut did not open the leader's roster profile."):
         return
     var roster := current_scene.find_child("assembly-member-list", true, false) as ItemList
@@ -560,12 +568,12 @@ func assembly_route() -> void:
     var statuses := current_scene.find_child("assembly-member-status", true, false) as OptionButton
     search.text = "Aida"
     search.text_changed.emit(search.text)
-    if not check(roster.item_count == 1 and roster.get_item_text(0).contains("Aida") and not profile.text.contains("Mikhail"),
+    if not check(roster.item_count == 1 and roster.get_item_text(0).contains(choose("Aida","Аида")) and not profile.text.contains(choose("Mikhail","Михаил")),
         "Roster search kept a filtered member or stale profile."):
         return
     roster.select(0)
     roster.item_selected.emit(0)
-    if not check(profile.text.contains("Aida"), "The search result did not open a member profile."):
+    if not check(profile.text.contains(choose("Aida","Аида")), "The search result did not open a member profile."):
         return
     statuses.select(statuses.item_count - 1)
     statuses.item_selected.emit(statuses.selected)
@@ -592,7 +600,7 @@ func assembly_route() -> void:
         return
     if not await click("assembly-relations-club-funded-materials", true):
         return
-    if not check(text_visible(choose("Mikhail Orlov said: Stay self-funded", "Mikhail Orlov · заявленная позиция: Оставить самофинансирование")),
+    if not check(text_visible(choose("Mikhail Orlov said: Stay self-funded", "Михаил Орлов · заявленная позиция: Оставить самофинансирование")),
         "The Relationships screen should preserve the leader's declared position on the funding question."):
         return
     if not await capture("04-assembly-positions-in-relationships.png"):
@@ -708,14 +716,14 @@ func career_return_route() -> void:
     var candidates := current_scene.find_child("career-candidate", true, false) as OptionButton
     var candidate := -1
     for index in candidates.item_count:
-        if candidates.get_item_text(index).begins_with("Mikhail Orlov"):
+        if candidates.get_item_text(index).begins_with(choose("Mikhail Orlov","Михаил Орлов")):
             candidate = index
             break
     if not check(candidate >= 0, "Mikhail was not eligible to start a career."):
         return
     candidates.select(candidate)
     candidates.item_selected.emit(candidate)
-    if not await click(choose("Begin as Mikhail Orlov", "Начать за: Mikhail Orlov")):
+    if not await click(choose("Begin as Mikhail Orlov", "Начать за: Михаил Орлов")):
         return
     if not await click(choose("Step back into a veteran role", "Перейти в ветераны")):
         return
@@ -767,7 +775,7 @@ func career_route() -> void:
     var candidates := current_scene.find_child("career-candidate", true, false) as OptionButton
     var aida := -1
     for index in candidates.item_count:
-        if candidates.get_item_text(index).begins_with("Aida Karimova"):
+        if candidates.get_item_text(index).begins_with(choose("Aida Karimova","Аида Каримова")):
             aida = index
             break
     if not check(aida >= 0, "Aida was not eligible to start a career."):
@@ -776,7 +784,7 @@ func career_route() -> void:
     candidates.item_selected.emit(aida)
     if not await capture_folio("career-character-selection.png", current_scene.find_child("career-candidate-identity", true, false)):
         return
-    if not await click(choose("Begin as Aida Karimova", "Начать за: Aida Karimova")):
+    if not await click(choose("Begin as Aida Karimova", "Начать за: Аида Каримова")):
         return
     if not check(text_visible(choose("Part-time shifts", "Неполная занятость"))
         and text_visible(choose("Next match", "Следующий матч")), "The career day and next match were not localized."):

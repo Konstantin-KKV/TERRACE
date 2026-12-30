@@ -173,7 +173,7 @@ public partial class MainScene
     {
         var row = Columns(page, 12);
         var binding = ColumnBody(row, .7f);
-        Frontispiece(binding, "hq_native", BiographyText("Minutes", "Протоколы"), GetSelectedOrganization().Name, 225);
+        Frontispiece(binding, "hq_native", BiographyText("Minutes", "Протоколы"), OrganizationName(GetSelectedOrganization().Id), 225);
         var index = DocumentSurface(binding, "archive_folder", Sheet);
         var right = ColumnBody(row, 1.65f);
         GroupColours(right, GetSelectedOrganization(), "minutes-binding", BiographyText("Motion book", "Книга решений"));
@@ -272,7 +272,7 @@ public partial class MainScene
                         var receipt = Columns(register, 10);
                         AddSupporterMark(receipt, member.CharacterId, 48);
                         var copy = ColumnBody(receipt);
-                        BoldLabel(copy, member.Name, 19, Ink);
+                        BoldLabel(copy, CharacterName(member.CharacterId), 19, Ink);
                         var text = declarations.TryGetValue(member.CharacterId, out var item)
                             ? MatchDate(item.DeclaredOn) + "   /   " + (item.Position == PolicyPosition.Uncommitted
                                 ? BiographyText("Declared undecided", "Позиция пока не определена")

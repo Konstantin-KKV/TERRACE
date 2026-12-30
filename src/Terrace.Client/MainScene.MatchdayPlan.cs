@@ -58,7 +58,7 @@ public partial class MainScene
     {
         var table=_simulator.SeasonStatus(NationsCup.Edition).Standings;
         // An unopened table has no leader. Only show earned points and games.
-        return string.Join("    /    ",table.Select(r=>_world.Clubs[r.ClubId].Name+"  "+
+        return string.Join("    /    ",table.Select(r=>ClubTableName(r.ClubId)+"  "+
             BiographyText($"{r.Points} pts in {r.Played}",$"очков {r.Points} · игр {r.Played}")));
     }
 
@@ -148,7 +148,7 @@ public partial class MainScene
             {
                 var leaders=LeagueTable.Leaders(_simulator.SeasonStatus(season.Id).Standings);
                 var result=RoomLink(row,leaders.Count>1 ? BiographyText("Shared shield","Общий титул")
-                    : _world.Clubs[leaders[0]].Name+"   ·   "+BiographyText("Winner","Победитель"),
+                    : ClubTableName(leaders[0])+"   ·   "+BiographyText("Winner","Победитель"),
                     ()=>OpenArchiveRecord(ruling));
                 result.Name="shield-winner";
                 result.SetMeta("source",ruling.Value.ToString("N"));
@@ -849,7 +849,7 @@ public partial class MainScene
         var clubScore = ClubMargin(fixture, organization.ClubId);
         if (clubScore is { } margin)
             stage.RecordResult(margin);
-        stage.PrintCaption = MatchDate(fixture.Date) + "   /   " + _world.VenueOf(fixture).Ground;
+        stage.PrintCaption = MatchDate(fixture.Date) + "   /   " + GroundName(fixture);
         if (stage.IsResult && coverage > 0)
         {
             string extent = Math.Round(coverage * 100).ToString(UiCulture) + " %";

@@ -78,13 +78,13 @@ func check_opening_week(job:int)->bool:
         "Expected local payroll and first household date"):return false
     var goal:=node("application-goal") as OptionButton
     if not check(goal.get_item_text(goal.selected) in (node("opening-goal") as Label).text and
-        choose("Not specified","Не указаны") in (node("opening-languages") as Label).text and
+        not node("opening-languages").is_visible_in_tree() and (node("opening-languages") as Label).text.is_empty() and
         node("opening-residence")!=null and node("opening-contacts")!=null,
         "Missing selected goal, residence or blank language"):return false
     var dues:=node("opening-dues") as Label
     if not check((dues!=null)==(job==1),"Monthly dues do not reflect the chosen membership"):return false
     if dues and not acceptance_bounds(dues):return false
-    for part in ["career-candidate","opening-goal","opening-languages","opening-pay","opening-household","application-start"]:
+    for part in ["career-candidate","opening-goal","opening-pay","opening-household","application-start"]:
         if not acceptance_bounds(node(part)):return false
     print("GODOT OPENING WEEK ",hours," ",pay.text)
     return true
