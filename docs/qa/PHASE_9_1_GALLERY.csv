@@ -10,3 +10,5 @@ view,lang,before_rev,before,after_rev,after,note
 Полное исполнение,EN,4d87fb55,fit8/full/04-played-sector.png,5512f6ca,fit11/full/04-played-sector.png,Двое держателей из двух. Сравните опоры и плотность публики.
 Схема и клавиатура,EN,,,bdd8d28f,fit9s/picker-en/matchday-layout-picker.png,"Ввод первых букв, подтверждение и отмена выбора другого матча."
 Стенд компонентов,RU,,,bdd8d28f,fit9/controls-ru/component-laboratory-ru.png,"Тестовые состояния темы, отдельные от игрового маршрута."
+Прожекторы и ленты,RU,5512f6ca,fit11b/sky/05-review-sky-5.png,c7d9b552,fit12/sky/05-review-sky-5.png,Один режим просмотра. Сравните свет и кромки лент.
+Публика в проекции,RU,5512f6ca,fit11a/study/ordinary-modern-arena-100.png,72e0e895,fit13/study/ordinary-modern-arena-100.png,Те же места. Проверка повторов отдельно в comparison.csv.
