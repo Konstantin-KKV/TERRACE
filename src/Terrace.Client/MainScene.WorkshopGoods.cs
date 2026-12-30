@@ -421,11 +421,18 @@ public partial class MainScene
         var index = Select(shelf,"index",T("Runs","Тиражи"),Array.Empty<string>());
         var items = OverviewLabel(shelf,"",19,Ink);
         items.Name = "goods-items";
-        var links = Columns(shelf,8);
+        // These are links to posted documents. Payment and cancellation use the
+        // review controls below the rule and must not look like repeat actions.
+        var links = new HFlowContainer { Name = "goods-records" };
+        links.AddThemeConstantOverride("h_separation", 8);
+        links.AddThemeConstantOverride("v_separation", 5);
+        shelf.AddChild(links);
         var origin = Key(links,"origin",T("Source","Источник"));
         var receipt = Key(links,"receipt",T("Receipt","Чек"));
         var delay = Key(links,"delay",T("Postponement","Перенос"));
-        var refund = Key(links,"refund",T("Refund","Возврат"));
+        var refund = Key(links,"refund",T("Refund slip","Чек возврата"));
+        refund.TooltipText = T("View the recorded refund. No funds will move.",
+            "Открыть чек уже проведённого возврата. Остаток не изменится.");
         var transfer = Key(links,"transfer",T("Sale","Продажа"));
         Rule(paper,RuleInk,1);
         var details = OverviewLabel(paper,"",19,Ink);
@@ -433,7 +440,9 @@ public partial class MainScene
         var summary = BoldLabel(paper,"",21,Burgundy);
         summary.Name = "goods-status";
         var settle=Key(paper,"settle",T("Review balance","Проверить доплату"));
-        var balanceReceipt=Key(shelf,"balance",T("Final payment","Чек доплаты"));
+        var balanceReceipt=Key(shelf,"balance",T("View final payment receipt","Открыть чек доплаты"));
+        balanceReceipt.TooltipText = T("Show the payment already made to the printer.",
+            "Посмотреть доплату, которую типография уже получила.");
         bool settling=false;
         decimal balance=0;
         var controls = Columns(paper,8);

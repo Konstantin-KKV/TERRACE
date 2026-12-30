@@ -152,6 +152,18 @@ func exercise() -> void:
     if not await open_goods() or not await tap_good("orders"): return
     if not need(not can_pay_balance() and not goods("review").visible and not goods("commit").visible and
         goods("refund").is_visible_in_tree(), "A stopped run still allows a payment or repeated refund"): return
+    var credit := goods("refund") as Button
+    var payment_link := goods("balance") as Button
+    if not need(credit.text == local("Refund slip","Чек возврата") and not credit.tooltip_text.is_empty()
+        and payment_link.is_visible_in_tree() == (not expire), "Unclear refund or wrong payment link"): return
+    if not expire:
+        if not need(payment_link.text == local("View final payment receipt","Открыть чек доплаты") and
+            local("Copy no. ", "Экземпляр № ") in (goods("items") as Label).text, "Unlabelled receipt or copy"): return
+        if not await tap_good("balance",true): return
+        var doc := named("archive-open-document")
+        if not need(doc != null and doc.get_meta("history_id","") == gid(stopped.GoodsRuns[0].Deposit.Paid.Record)
+            and await snapshot() == stopped, "Opening a receipt charged again or opened the wrong instalment"): return
+        if not await use("nav-culture") or not await open_goods() or not await tap_good("orders"): return
     var overdue := local("Payment overdue","Срок доплаты истёк") in (goods("details") as Label).text
     if not need(overdue == expire, "Mixed up manual stop and overdue deposit"): return
     if not await sheet_frame("06-reloaded") or not await tap_good("refund"): return

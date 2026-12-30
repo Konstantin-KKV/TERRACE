@@ -30,7 +30,11 @@ public partial class MainScene
         }
         var custody = BiographyText($"Owner · {OrganizationName(job.Owner)}\nNew · in stock {job.Stock} · received {job.Received}/{job.Quantity}",
             $"Владелец · {OrganizationName(job.Owner)}\nНовое · в наличии {job.Stock} · получено {job.Received}/{job.Quantity}");
-        if (job.Stock > 0) custody += "\n" + string.Join(" · ",job.OwnedCopies().Select(PaperNumber));
+        if (job.Stock > 0)
+            custody += "\n" + (job.Stock == 1
+                ? BiographyText("Copy no. ", "Экземпляр № ")
+                : BiographyText("Copy numbers · ", "Номера экземпляров · "))
+                + string.Join(" · ",job.OwnedCopies().Select(PaperNumber));
         if (job.Thanks is { } thanks)
             custody+="\n"+BiographyText("Volunteer gift","Подарок за помощь")+" · "+PaperNumber(thanks.Item)+" · "+CharacterName(thanks.Recipient);
         if (job.Sale is { } sale)
