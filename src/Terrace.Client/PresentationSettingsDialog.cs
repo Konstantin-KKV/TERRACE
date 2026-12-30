@@ -461,8 +461,11 @@ internal static class PresentationSettingsDialog
             Levels.Read(PresentationAudio.Gain), ReducedMotion, _access, Keys);
     }
 
+    private static ulong _displayRequest;
+
     private static void Apply(Window window, Settings settings)
     {
+        var request = ++_displayRequest;
         var effectsChanged = ReducedMotion != settings.ReducedMotion ||
             _access.DisableFlashes != settings.Access.DisableFlashes ||
             _access.ReducedLighting != settings.Access.ReducedLighting ||
@@ -489,12 +492,42 @@ internal static class PresentationSettingsDialog
 
         // Decide what fits before leaving fullscreen: the mode change may not be reflected immediately.
         var resize = settings.SizeId > 0 && Fits(window, WindowSizes[settings.SizeId - 1]);
-        if (IsFullscreen(window)) window.Mode = Window.ModeEnum.Windowed;
+        var returning = IsFullscreen(window);
+        if (returning || resize && window.Mode != Window.ModeEnum.Windowed)
+            window.Mode = Window.ModeEnum.Windowed;
         if (!resize) return;
 
-        if (window.Mode != Window.ModeEnum.Windowed) window.Mode = Window.ModeEnum.Windowed;
-        window.Size = WindowSizes[settings.SizeId - 1];
-        window.MoveToCenter();
+        var target = WindowSizes[settings.SizeId - 1];
+        if (!returning)
+        {
+            window.Size = target;
+            window.MoveToCenter();
+            return;
+        }
+
+        // macOS restores the old frame asynchronously on leaving a full-screen
+        // Space. A size set in the same event can be discarded by that restore.
+        // Wait for the window manager and stop if a newer Apply supersedes us.
+        void Settle(int remaining)
+        {
+            if (_displayRequest != request || !GodotObject.IsInstanceValid(window) || !window.IsInsideTree())
+                return;
+            if (window.Mode == Window.ModeEnum.Windowed)
+            {
+                if (window.Size == target && DisplayServer.WindowGetSize(window.GetWindowId()) == target)
+                    return;
+                if (Fits(window, target))
+                {
+                    window.Size = target;
+                    window.MoveToCenter();
+                }
+            }
+            if (remaining > 0)
+                window.GetTree().CreateTimer(.1, true, false, true).Timeout += () => Settle(remaining - 1);
+        }
+        // Some window managers complete synchronously. An early equality check
+        // in that event would miss a pending native frame reset.
+        window.GetTree().CreateTimer(.1, true, false, true).Timeout += () => Settle(18);
     }
 
     private static bool IsFullscreen(Window window) =>

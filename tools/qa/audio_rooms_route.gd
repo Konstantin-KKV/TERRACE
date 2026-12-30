@@ -87,8 +87,10 @@ func run() -> void:
         if not check(root.mode==Window.MODE_WINDOWED,"Could not return from full screen"):return
     var settings := ConfigFile.new()
     if not check(settings.load(config)==OK and settings.get_value("presentation","mode")=="windowed","Display mode did not persist"):return
+    print("GODOT RETURN mode=",root.mode," root=",root.size," visible=",DisplayServer.window_get_size(),
+        " fits=",fits," saved=",Vector2i(settings.get_value("presentation","window_width"),settings.get_value("presentation","window_height")))
     if fits and not check(settings.get_value("presentation","window_width")==1280 and settings.get_value("presentation","window_height")==720 and
-        root.size==Vector2i(1280,720),"Windowed resolution did not persist"):return
+        root.size==Vector2i(1280,720) and DisplayServer.window_get_size()==root.size,"Windowed resolution did not persist"):return
     if not press("start-new"):return
     await scene_changed
     var room := await bed("Headquarters")
