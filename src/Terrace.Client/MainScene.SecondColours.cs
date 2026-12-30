@@ -85,12 +85,12 @@ public partial class MainScene
                 $"Прежний дом · {past.City}, {past.Country} · {past.From}–{past.Until}"),17,Burgundy).Name="other-town";
         if (family)
             OverviewLabel(paper,BiographyText($"With {primary} · home stamp {first}. Followed the return with family on {second}.",
-                $"За {primary} · штамп {first}. Ответный матч {second} провели дома с близкими."),17,Ink);
+                $"За «{primary}» · штамп {first}. Ответный матч {second} провели дома с близкими."),17,Ink);
         else OverviewLabel(paper,BiographyText($"With {primary} · home {first}, away {second}",
-            $"За {primary} · дома {first}, на выезде {second}"),17,Ink);
+            $"За «{primary}» · дома {first}, на выезде {second}"),17,Ink);
         if (item.Current == null)
             OverviewLabel(paper,BiographyText($"You can follow both. {primary} stays your main club. Your group stays the same.",
-                $"Можно болеть за оба клуба. Основным останется {primary}. Состав группы не изменится."),17,MutedInk);
+                $"Можно болеть за оба клуба. Ваш основной клуб — «{primary}». Состав группы не изменится."),17,MutedInk);
         else
         {
             var date = OverviewDate(side.On);

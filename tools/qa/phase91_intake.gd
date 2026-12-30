@@ -58,6 +58,17 @@ func capacity(before:Dictionary)->bool:
     var start:=find_button("application-start",true)
     if not check(name_ru.unicode_at(0)>=0x0400 and start!=null and name_ru in start.text,
         "Name on the application changed "+name_ru):return false
+    var venue_rows:=node("career-applicant-fixtures")
+    if not check(venue_rows!=null,"Missing upcoming fixtures"):return false
+    var names:=0
+    for line in venue_rows.find_children("*","Label",true,false):
+        for venue in ["Северный берег","Овал Белой слободы","Речной луг","Литейный парк"]:
+            if venue in line.text:names+=1
+    var caption:=list.get_item_text(index)
+    var ink:=list.get_theme_font("font").get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,
+        list.get_theme_font_size("font")).x
+    if not check(names==3 and list.get_item_metadata(index)==person and list.tooltip_text==caption and
+        list.size.x>=ink+40.0,"Unreadable applicant or fixture list "+str([names,list.size.x,ink])):return false
     if not await capture("applicant-ru.png") or not await set_locale(false):return false
     list=node("career-candidate") as OptionButton
     if not check(list!=null and list.get_item_text(list.selected)==english,"Original spelling lost"):return false

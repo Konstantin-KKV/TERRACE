@@ -55,8 +55,8 @@ public partial class MainScene
         {
             var row = Columns(route);
             BoldLabel(row, MatchDate(game.Date), 18, Burgundy).AutowrapMode = TextServer.AutowrapMode.Off;
-            var (ground, city) = _world.VenueOf(game);
-            OverviewLabel(row, AtlasCityLabel(city) + "   /   " + ground, 18, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var (_, city) = _world.VenueOf(game);
+            OverviewLabel(row, AtlasCityLabel(city) + "   /   " + GroundName(game), 18, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             SeasonLink(row, FixtureLabel(game), prefix + game.Id.Value, () => open(game.Id));
         }
     }

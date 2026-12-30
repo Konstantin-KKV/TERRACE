@@ -511,13 +511,17 @@ public partial class MainScene
         var chosen = choices.First(item => item.Id == _careerCandidate);
         var supporters = new OptionButton
         {
-            Name = "career-candidate", ClipText = true, FitToLongestItem = false, TooltipText = CharacterName(chosen.Id),
-            CustomMinimumSize = new Vector2(395, 0), SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+            Name = "career-candidate", ClipText = true, FitToLongestItem = false,
+            TooltipText = $"{CharacterName(chosen.Id)} · {ClubTableName(chosen.ClubAffinity)}",
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            CustomMinimumSize = new Vector2(395, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         pickers.AddChild(supporters);
         for (var index = 0; index < choices.Count; index++)
         {
             supporters.AddItem($"{CharacterName(choices[index].Id)} · {ClubTableName(choices[index].ClubAffinity)}");
+            supporters.SetItemMetadata(index, choices[index].Id.Value.ToString());
+            supporters.GetPopup().SetItemTooltip(index, supporters.GetItemText(index));
             if (choices[index].Id == chosen.Id) supporters.Select(index);
         }
         supporters.ItemSelected += index =>
@@ -639,8 +643,8 @@ public partial class MainScene
             BoldLabel(fixture, MatchDate(game.Date) + "   /   " + venue.ToUpper(UiCulture), 18, Burgundy);
             EditorialLabel(fixture, FixtureLabel(game), 25, Ink);
             Rule(slip, RuleInk, 1);
-            var (ground, city) = _world.VenueOf(game);
-            OverviewLabel(slip, string.Join("   ·   ", new[] { AtlasCityLabel(city), ground }
+            var (_, city) = _world.VenueOf(game);
+            OverviewLabel(slip, string.Join("   ·   ", new[] { AtlasCityLabel(city), GroundName(game) }
                 .Where(text => !string.IsNullOrWhiteSpace(text))), 17, Ink);
         }
     }
