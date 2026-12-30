@@ -12,3 +12,6 @@ view,lang,before_rev,before,after_rev,after,note
 Стенд компонентов,RU,,,bdd8d28f,fit9/controls-ru/component-laboratory-ru.png,"Тестовые состояния темы, отдельные от игрового маршрута."
 Прожекторы и ленты,RU,5512f6ca,fit11b/sky/05-review-sky-5.png,c7d9b552,fit12/sky/05-review-sky-5.png,Один режим просмотра. Сравните свет и кромки лент.
 Публика в проекции,RU,5512f6ca,fit11a/study/ordinary-modern-arena-100.png,72e0e895,fit13/study/ordinary-modern-arena-100.png,Те же места. Проверка повторов отдельно в comparison.csv.
+Работа и матч,RU,72e0e895,studio13/meeting-ru/01-day.png,cdbdcfe1,studio17b/choices-ru/01-start.png,Один и тот же ноябрьский день. Прогноз действий и собственный бюджет.
+После занятий,RU,,,cdbdcfe1,studio17b/choices-ru/03-reloaded.png,После загрузки осталось 219 единиц и 1 час. Сравнить причины блокировки.
+Дневник,EN,,,cdbdcfe1,studio17/choices-en/02-class.png,Реальный урок логистики.
