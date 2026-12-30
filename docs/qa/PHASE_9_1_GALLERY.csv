@@ -19,3 +19,5 @@ view,lang,before_rev,before,after_rev,after,note
 Станция,RU,,,d38868c4,fit20/ru/02-layers.png,Восемь отдельных слоёв. Выбран последний.
 Прожекторы,EN,,,d38868c4,fit20/en/03-proof.png,Примерка перед оплатой.
 Возврат к слоям,RU,,,d38868c4,fit20/zoom/05-return.png,Масштаб 125% после отмены и повтора.
+Разделы дневника,RU,d38868c4,studio20b/held-ru/01-index.png,9c9e76e9,studio22/held-ru/01-index.png,Пятнадцать команд на масштабе 125%. До изменения строка переносилась.
+Разделы дневника,EN,,,9c9e76e9,studio22/held-en/01-index.png,Пять групп и четырнадцать доступных страниц.
