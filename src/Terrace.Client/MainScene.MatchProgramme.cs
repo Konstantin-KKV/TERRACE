@@ -52,7 +52,6 @@ public partial class MainScene
         var passport = played ? _simulator.OrganizationPassport(group.Id) : null;
         var mark = passport?.Entries.FirstOrDefault(e => e.FixtureId == game.Id);
         var cover = JourneyProgramme.Cover(plan?.OptionId);
-        var rail = cover == ProgrammeVehicle.Rail;
         _journeySound = JourneyProgramme.Sound(plan, played) switch
         {
             ProgrammeVehicle.Rail => PresentationAudio.Context.Travel,
@@ -73,22 +72,26 @@ public partial class MainScene
         right.AddThemeConstantOverride("separation", 9);
         var journey = away && !played;
         // An open fare is not a reservation. The cover shows the ground until a route is filed.
-        var vehicle = journey && plan is { Cancellation: null } ? cover : ProgrammeVehicle.None;
-        var key = vehicle == ProgrammeVehicle.Rail ? "world_station_platform" : "world_ground_gate";
-        Texture2D print = vehicle == ProgrammeVehicle.Coach ? CoachPrint() : null;
-        if (game.Result is { } final && mark != null)
+        var vehicle = journey ? JourneyProgramme.Sound(plan, played) : ProgrammeVehicle.None;
+        var view = StandSectionProof.ForFixture(mark?.GroundId?.Value ?? _world.GroundIdOf(game)?.Value);
+        var subject = view != null ? PrintSubject.Ground : PrintSubject.Turnstiles;
+        if (game.Result is { } final && mark != null && final.HomeGoals != final.AwayGoals)
         {
-            // Art-only crops of the supporter photographs, leaving out the kit's mock ticket and lettering.
             var win = ClubMargin(game,club.Id) > 0;
-            if (away && plan?.Outcome?.LeftBehind.Count > 0)
-                print = rail ? TerraceKitArt.Photo("world_station_platform") : CoachPrint();
-            else if (away && win)
-                print = TerraceKitArt.Photo("world_ground_gate");
-            else if (final.HomeGoals != final.AwayGoals)
-                print = TerraceKitArt.Crop("ref01", win ? new Rect2(876, 173, 292, 179) : new Rect2(1236, 757, 432, 181));
+            if (!away || !win) subject = win ? PrintSubject.Celebration : PrintSubject.AfterWhistle;
         }
-        if (vehicle == ProgrammeVehicle.None) print ??= StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
-        print ??= TerraceKitArt.Photo(key);
+        // A past shortage belongs to the paid, attended journey only.
+        if (away && mark != null && plan is { Cancellation: null, Cost: > 0,
+            Outcome: { Attendance: > 0, LeftBehind.Count: > 0 } outcome } && outcome.ResolvedOn == mark.Date)
+            vehicle = cover;
+        subject = vehicle switch
+        {
+            ProgrammeVehicle.Rail => PrintSubject.Platform,
+            ProgrammeVehicle.Coach => PrintSubject.Coach,
+            _ => subject
+        };
+        var key = PrintSource(subject, view);
+        var print = ArchivePhotograph(new HistoricalPrint(subject, 0), view);
         string scene = vehicle switch
         {
             ProgrammeVehicle.Rail => BiographyText("Rail journey", "Поезд"),
@@ -96,10 +99,17 @@ public partial class MainScene
             _ when played => BiographyText("After the whistle", "После свистка"),
             _ => BiographyText("Match venue", "Место встречи")
         };
-        var credit = BiographyText("Illustration", "Иллюстрация") + "   /   " + scene;
-        ProgrammePhotograph(photo, print, key, credit, club, mark?.Party ?? 0);
+        var credit = (print == null ? BiographyText("Linocut", "Гравюра") : BiographyText("Illustration", "Иллюстрация"))
+            + "   /   " + scene;
+        ProgrammePhotograph(photo, print, subject == PrintSubject.Coach ? "coach" : key, credit, club, mark?.Party ?? 0);
         var photoCredit = BoldLabel(photo, credit, 17, MutedInk);
         photoCredit.Name = "programme-photo-credit";
+        photoCredit.SetMeta("source_key", print == null ? "linocut" : key);
+        photoCredit.SetMeta("subject", subject.ToString());
+        photoCredit.TooltipText = print == null
+            ? BiographyText("Printed in game. No original photograph.", "Игровая гравюра. Исходного снимка нет.")
+            : PrintCredit(key);
+        photoCredit.MouseFilter = MouseFilterEnum.Pass;
         photoCredit.SetMeta("transport", vehicle.ToString());
         photoCredit.SetMeta("fixture_id", game.Id.Value.ToString());
         var place = journey ? home + "  →  " + destination : GroundName(game);

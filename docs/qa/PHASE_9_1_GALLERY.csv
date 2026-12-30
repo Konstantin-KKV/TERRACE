@@ -59,3 +59,11 @@ Niš,RU,,,0eec2327,fit25/nis/file-10300.png,Выбор P-007 и его исто�
 Без брони,RU,,,3509dbca,fit36/road/01-before.png,Транспорт не выбран.
 С бронью,RU,,,3509dbca,fit36/road/02-confirmed.png,Подтверждён заказ автобуса.
 После отмены,RU,,,3509dbca,fit36/road/03-withdrawn.png,Автобус снят с обложки.
+Образцы музея,RU,,,c4d90afd,fit40/zoom/01-hall.png,Оба источника доступны на 720p при 125%.
+Образцы на стенде,EN,,,c4d90afd,fit40/wide/02-display.png,Витрина до первой покупки.
+Событие запланировано,RU,,,c4d90afd,fit40/shelf/03-booked.png,Будущая программа отсутствует в книге.
+Программа поступила,RU,,,c4d90afd,fit40/shelf/04-filed.png,Дата и привязка к источнику.
+Баннер на хранении,RU,,,c4d90afd,fit40/register/museum-first-acquisition-ru.png,Собственная надпись и владелец.
+История полотна,RU,,,c4d90afd,fit40/banner/02-latest-history.png,Четыре показа после загрузки.
+Старый ответ,RU,,,c4d90afd,studio40/past-ru/03-prior.png,Контакт по предыдущей выставке.
+Новый вечер,EN,,,c4d90afd,studio40/reply-en/04-delivery.png,Поступление через три сезона.

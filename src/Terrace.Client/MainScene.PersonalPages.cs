@@ -13,7 +13,7 @@ public partial class MainScene
 
     // Keep the print and every live caption independent. A long subject expands the binding.
     private VBoxContainer MemberPrint(BoxContainer parent, string id, Texture2D photo, string caption, string title,
-        int height, int typeSize = 34, float ratio = 1f)
+        int height, int typeSize = 34, float ratio = 1f, bool gateFallback = true)
     {
         var lettering = Panel(parent, PaperStyle(Ink, Ink, 18, 12), ratio);
         var mount = lettering.GetParent<Control>();
@@ -21,7 +21,7 @@ public partial class MainScene
         mount.CustomMinimumSize = new Vector2(0, height);
         // A missing sightline is not a request for the portrait contact sheet.
         // Show a labelled illustration and retain the ink panel without the kit.
-        if(photo==null && TerraceKitArt.Photo("world_ground_gate") is { } generic)
+        if(gateFallback && photo==null && TerraceKitArt.Photo("world_ground_gate") is { } generic)
         {
             photo=generic;
             caption+=BiographyText("   /   Illustration","   /   Иллюстрация");

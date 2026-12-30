@@ -148,8 +148,9 @@ public partial class MainScene
             case AlbumPageKind.Object:
                 var piece=_world.Collectibles.Single(o=>o.HistoryId==page.Source);
                 var source=_world.CommunityEvents.Single(s=>s.Id==piece.SourceEventId);
-                MemberPrint(sheet,key+"-object",ArchivePhotograph(HistoricalPrint.ForAccession(source)),
-                    BiographyText("Illustration","Иллюстрация")+"   /   "+MatchDate(source.EventDate),CollectibleTitle(piece,source),118,23);
+                var study = EventPlate(source);
+                MemberPrint(sheet,key+"-object",study.Texture,study.Caption,CollectibleTitle(piece,source),118,23,
+                    gateFallback: false).SetMeta("source_key", study.Source);
                 SeasonLink(sheet,BiographyText("Museum record","Музейная карточка"),key+"-case",()=>OpenCaseObject(piece.OwnerId,piece.Id.Value));
                 break;
             case AlbumPageKind.Celebration:

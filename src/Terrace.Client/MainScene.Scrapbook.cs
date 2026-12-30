@@ -233,7 +233,9 @@ public partial class MainScene
             AlbumDateline(leaf, visit.Date, AtlasCityLabel(visit.City), StampedGround(visit));
             var mounts = Columns(leaf, 23);
             var location = fixtures.GetValueOrDefault(visit.FixtureId);
-            var view = location == null ? null : StandSectionProof.ForFixture(_world.GroundIdOf(location)?.Value);
+            // Keep the address printed at the time, including pre-move tickets.
+            var site = visit.GroundId ?? (location?.Date == visit.Date ? _world.GroundIdOf(location) : null);
+            var view = StandSectionProof.ForFixture(site?.Value);
             var transport = _simulator.MatchdayPlanFor(group.Id, visit.FixtureId);
             var terms = commitments.GetValueOrDefault(visit.FixtureId)?.Design;
             bool flags = terms != null && _world.StandDesigns.FirstOrDefault(d => d.Id == terms.DesignId)
@@ -242,6 +244,8 @@ public partial class MainScene
             var picture = HistoricalPrint.ForTicket(record, location, transport, view != null, flags);
             var print = AlbumPrint(mounts, visit.Venue == MatchdayVenue.Away, picture, view);
             print.SetMeta("print_key",record.Print);
+            print.SetMeta("venue_id", site?.Value.ToString() ?? "");
+            print.SetMeta("fixture_id", visit.FixtureId.Value.ToString());
             var caption = EditorialLabel(print, returnLine, 20, Ink);
             caption.Name = "album-return";
             caption.HorizontalAlignment = HorizontalAlignment.Center;
@@ -394,31 +398,54 @@ public partial class MainScene
         Rule(page, new Color("aa9b78"), 1);
     }
 
+    // One source, however many crops we take of it. Missing art is an
+    // illustration cut in ink, never an unrelated photograph from another room.
+    private static string PrintSource(PrintSubject subject, StandSectionProof.Sightline view) => subject switch
+    {
+        PrintSubject.Celebration or PrintSubject.AfterWhistle => "ref01",
+        PrintSubject.Meeting => "meeting-room",
+        PrintSubject.Workshop => "print-workshop",
+        PrintSubject.Threshold => "workshop-threshold",
+        PrintSubject.Gallery => "gallery",
+        PrintSubject.HomeEnd => "ref02",
+        PrintSubject.Terrace => "ref13",
+        PrintSubject.Flags or PrintSubject.Coach => "ref16",
+        PrintSubject.Ground => view?.Key ?? "",
+        PrintSubject.Turnstiles => "world_ground_gate",
+        PrintSubject.Station => "world_station_hall",
+        PrintSubject.Platform => "world_station_platform",
+        _ => ""
+    };
+
+    private string PrintCredit(string key)
+    {
+        var credit = BiographyText("Art library · ", "Библиотека иллюстраций · ") + key;
+        return credit + (key == "modern-arena"
+            ? BiographyText(" · shared stand illustration", " · общий вид для нескольких арен")
+            : BiographyText(" · artist’s illustration", " · художественный образ"));
+    }
+
     private static Texture2D ArchivePhotograph(HistoricalPrint choice, StandSectionProof.Sightline view = null)
     {
+        var key = PrintSource(choice.Subject, view);
         var image = choice.Subject switch
         {
-            PrintSubject.Celebration => TerraceKitArt.Crop("ref01", new Rect2(876, 173, 292, 179)),
-            PrintSubject.AfterWhistle => TerraceKitArt.Crop("ref01", new Rect2(1236, 757, 432, 181)),
-            PrintSubject.Meeting => PhaseSixArt.Environment("meeting-room"),
-            PrintSubject.Workshop => PhaseSixArt.Environment("print-workshop"),
-            PrintSubject.Threshold => PhaseSixArt.Environment("workshop-threshold"),
-            PrintSubject.Gallery => PhaseSixArt.Environment("gallery"),
-            PrintSubject.HomeEnd => TerraceKitArt.Crop("ref02", new Rect2(565, 8, 692, 736)),
-            PrintSubject.Terrace => TerraceKitArt.Crop("ref13", new Rect2(496, 180, 839, 341)),
-            PrintSubject.Flags => TerraceKitArt.Crop("ref16", new Rect2(274, 204, 322, 426)),
-            PrintSubject.Ground => StandSectionProof.GroundPhoto(view) ?? TerraceKitArt.Photo("world_ground_gate"),
-            PrintSubject.Turnstiles => TerraceKitArt.Photo("world_ground_gate"),
-            PrintSubject.Station => TerraceKitArt.Photo("world_station_hall"),
-            PrintSubject.Platform => TerraceKitArt.Photo("world_station_platform"),
+            PrintSubject.Celebration => TerraceKitArt.Crop(key, new Rect2(876, 173, 292, 179)),
+            PrintSubject.AfterWhistle => TerraceKitArt.Crop(key, new Rect2(1236, 757, 432, 181)),
+            PrintSubject.Meeting => PhaseSixArt.Environment(key),
+            PrintSubject.Workshop => PhaseSixArt.Environment(key),
+            PrintSubject.Threshold => PhaseSixArt.Environment(key),
+            PrintSubject.Gallery => PhaseSixArt.Environment(key),
+            PrintSubject.HomeEnd => TerraceKitArt.Crop(key, new Rect2(565, 8, 692, 736)),
+            PrintSubject.Terrace => TerraceKitArt.Crop(key, new Rect2(496, 180, 839, 341)),
+            PrintSubject.Flags => TerraceKitArt.Crop(key, new Rect2(274, 204, 322, 426)),
+            PrintSubject.Ground => StandSectionProof.GroundPhoto(view),
+            PrintSubject.Turnstiles => TerraceKitArt.Photo(key),
+            PrintSubject.Station => TerraceKitArt.Photo(key),
+            PrintSubject.Platform => TerraceKitArt.Photo(key),
             PrintSubject.Coach => CoachPrint(),
             _ => null
         };
-        // A bound club file is a better illustration than an unrelated
-        // contact sheet when optional photographs are not installed.
-        image ??= GD.Load<Texture2D>(choice.Subject is PrintSubject.HomeEnd or PrintSubject.Meeting
-            or PrintSubject.Station or PrintSubject.Turnstiles or PrintSubject.AfterWhistle or PrintSubject.Flags
-            ? "res://art/room-informal.jpg" : "res://art/room-rented.jpg");
         // Retain full resolution for the little coach plate. For a photograph
         // cropped from a larger source stay inside its approved image bounds.
         if (image is null || choice.Frame == 0) return image;
@@ -468,9 +495,26 @@ public partial class MainScene
         plate.SetMeta("archive_subject", choice.Subject.ToString());
         plate.SetMeta("archive_frame", choice.Frame);
         print.AddChild(plate);
-        var source = BiographyText("Illustration", "Иллюстрация");
+        bool cut = photograph == null;
+        var sourceKey = PrintSource(choice.Subject, view);
+        var source = cut ? BiographyText("Linocut · illustration", "Гравюра · иллюстрация")
+            : choice.Subject == PrintSubject.Ground ? BiographyText("Stand study", "Иллюстрация трибуны")
+            : BiographyText("Illustration", "Иллюстрация");
+        plate.SetMeta("source_key", cut ? "linocut" : sourceKey);
+        plate.SetMeta("fallback", cut);
+        if (cut)
+        {
+            var key = choice.Subject == PrintSubject.Coach ? "coach" : sourceKey;
+            plate.ClipContents = true;
+            plate.Draw += () => DrawWorldLinocut(plate, key);
+            plate.Resized += plate.QueueRedraw;
+        }
         plate.AccessibilityName = source;
-        var stamp = new Label { Name = "album-credit", Text = source, MouseFilter = MouseFilterEnum.Ignore };
+        var stamp = new Label { Name = "album-credit", Text = source, MouseFilter = MouseFilterEnum.Pass };
+        stamp.TooltipText = cut
+            ? BiographyText("Printed in game. No original photograph.", "Игровая гравюра. Исходного снимка нет.")
+            : PrintCredit(sourceKey);
+        plate.AccessibilityDescription = stamp.TooltipText;
         plate.AddChild(stamp);
         stamp.AddThemeFontSizeOverride("font_size", 16);
         stamp.AddThemeColorOverride("font_color", Sheet);

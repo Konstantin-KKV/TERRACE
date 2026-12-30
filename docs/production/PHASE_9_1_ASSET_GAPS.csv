@@ -1,0 +1,30 @@
+id,place,subject,current_reference,need,credit,commercial_clearance,restriction
+ART-01,bank,Ground,phase5/06_STADIUM_RENDERER/compact-english.png,Права на вид сектора и отдельный вид входа,review required,pending,internal only
+ART-02,oval,Ground,phase5/06_STADIUM_RENDERER/italian-curved.png,Права на вид сектора и отдельный вид входа,review required,pending,internal only
+ART-03,meadow,Ground,phase5/06_STADIUM_RENDERER/eastern-europe.png,Права на вид сектора и отдельный вид входа,review required,pending,internal only
+ART-04,foundry,Ground,phase5/06_STADIUM_RENDERER/modern-arena.png,Собственный вид и фасад с адресной привязкой,review required,pending,internal only
+ART-05,harbour,Ground,phase5/06_STADIUM_RENDERER/balkan-terrace.png,Права на вид сектора и отдельный вид входа,review required,pending,internal only
+ART-06,common-field,Ground,phase5/06_STADIUM_RENDERER/south-american.png,Права на вид сектора и отдельный вид входа,review required,pending,internal only
+ART-07,wharf,Ground,phase5/06_STADIUM_RENDERER/modern-arena.png,Собственный вид и фасад с адресной привязкой,review required,pending,internal only
+ART-08,shared,Station,interface-v2/world_station_hall.png,Вестибюль станции отправления и ID города,review required,pending,internal only
+ART-09,shared,Platform,interface-v2/world_station_platform.png,Перрон по адресу и дате маршрута,review required,pending,internal only
+ART-10,shared,Coach,interface-v2/ref16.png,Вместо фрагмента 181×162 нужен отдельный автобус в высоком разрешении,review required,pending,internal only
+ART-11,shared,Turnstiles,interface-v2/world_ground_gate.png,Входы по ID арены. Не определять город по общему входу,review required,pending,internal only
+ART-12,shared,Celebration / AfterWhistle,interface-v2/ref01.png,Реакции без предположений об оплаченных эффектах,review required,pending,internal only
+ART-13,shared,HomeEnd,interface-v2/ref02.png,Домашний сектор с атрибутикой владельца,review required,pending,internal only
+ART-14,shared,Terrace,interface-v2/ref13.png,Общий план без привязки к стадиону,review required,pending,internal only
+ART-15,shared,Flags,interface-v2/ref16.png,Сверять изготовленный тираж с редакцией в заказе,review required,pending,internal only
+ART-16,shared,Stub,interface-v2/ticket.png,Разрешение на фактуру отрывного билета,review required,pending,internal only
+ART-17,shared,Label,interface-v2/museum_label.png,Разрешение на музейную этикетку,review required,pending,internal only
+ART-18,shared,Swatch,interface-v2/material_cloth.png,Разрешение на фактуру полотна,review required,pending,internal only
+ART-19,shared,Study,interface-v2/material_paper.png,Разрешение на фактуру бумаги,review required,pending,internal only
+ART-20,shared,Backing,interface-v2/material_graphite.png,Разрешение на подложку,review required,pending,internal only
+ART-21,shared,01-basement,phase5/05_ENVIRONMENT_ASSETS/01-basement.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-22,shared,02-established,phase5/05_ENVIRONMENT_ASSETS/02-established.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-23,shared,03-center,phase5/05_ENVIRONMENT_ASSETS/03-center.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-24,shared,04-historic,phase5/05_ENVIRONMENT_ASSETS/04-historic.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-25,shared,gallery,phase5/05_ENVIRONMENT_ASSETS/gallery.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-26,shared,meeting-room,phase5/05_ENVIRONMENT_ASSETS/meeting-room.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-27,shared,print-workshop,phase5/05_ENVIRONMENT_ASSETS/print-workshop.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-28,shared,workshop-threshold,phase5/05_ENVIRONMENT_ASSETS/workshop-threshold.png,Уточнить авторство интерьера и права,review required,pending,internal only
+ART-REG,unassigned,regional,,Утверждённые сцены по ID стадиона и станции. Пока только иллюстрация или гравюра,unknown,pending,no dedicated plate

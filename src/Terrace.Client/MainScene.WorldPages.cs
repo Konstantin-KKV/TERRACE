@@ -195,11 +195,49 @@ public partial class MainScene
         return writing;
     }
 
+    // A roadside print for the portable programme and the album. No local
+    // landmarks, passenger counts or invented registration on the vehicle.
+    private static void DrawCoachLinocut(Control paper, float w, float h)
+    {
+        const float span = 400;
+        float scale = Math.Min(w / span, h / 228);
+        var sand = new Color("ead5a9");
+        var glass = new Color("45565b");
+        paper.DrawRect(new Rect2(0, 0, w, h), glass);
+        paper.DrawCircle(new Vector2(.77f*w,.2f*h), 48*scale, sand, true, -1, true);
+        for (int i = 0; i < 7; i++)
+            paper.DrawLine(new Vector2(0, h*(.13f + .022f*i)), new Vector2(w, h*(.13f + .022f*i)), glass, scale*2);
+        paper.DrawRect(new Rect2(0, .66f*h, w, .34f*h), Ink);
+        paper.DrawDashedLine(new Vector2(0,.84f*h),new Vector2(w,.84f*h),sand,scale*4,scale*37);
+        paper.DrawSetTransform(new Vector2((w - span*scale)/2, h*.66f - 136*scale),0,Vector2.One*scale);
+        paper.DrawColoredPolygon(new Vector2[] { new(29,124),new(22,39),new(34,26),new(332,26),
+            new(350,32),new(378,97),new(378,124) }, Ink);
+        paper.DrawRect(new Rect2(32,34,296,81),sand);
+        paper.DrawRect(new Rect2(32,92,336,23),Burgundy);
+        for (int i = 0; i < 8; i++) paper.DrawRect(new Rect2(39 + 36*i,40,31,37),Ink);
+        paper.DrawRect(new Rect2(287,39,35,76),Ink);
+        for (int k = 0; k < 2; k++) paper.DrawRect(new Rect2(291+k*15,43,12,56),glass);
+        paper.DrawColoredPolygon(new Vector2[] { new(332,40),new(346,40),new(366,85),new(332,85) },sand);
+        paper.DrawRect(new Rect2(352,101,21,6),sand);
+        foreach (int x in new[] { 95, 254 })
+        {
+            paper.DrawCircle(new Vector2(x,120),22,Ink,true,-1,true);
+            paper.DrawCircle(new Vector2(x,120),12,sand,true,-1,true);
+            paper.DrawCircle(new Vector2(x,120),6,Ink,true,-1,true);
+        }
+        paper.DrawSetTransform(Vector2.Zero);
+    }
+
     // Two-colour print for installations without the development photographs.
     private static void DrawWorldLinocut(Control paper, string key)
     {
         float w = paper.Size.X, h = paper.Size.Y;
         if (w < 1 || h < 1) return;
+        if (key == "coach")
+        {
+            DrawCoachLinocut(paper, w, h);
+            return;
+        }
         bool railway = key is "world_station_hall" or "world_station_platform";
         var sky = new Color(railway ? "917552" : "697e83");
         var light = new Color("efce91");
@@ -237,6 +275,32 @@ public partial class MainScene
             paper.DrawLine(centre, centre + new Vector2(-.37f, -.16f) * radius, Ink, 5);
             return;
         }
+        // Unoccupied terracing. Narrow aisles and a front barrier keep the
+        // bottom of a portable album plate legible against pale paper.
+        var terrace = new Color("374746");
+        paper.DrawRect(new Rect2(0, .65f*h, w, .35f*h), terrace);
+        for (int stepNo = 0; stepNo < 7; stepNo++)
+        {
+            float y = (.66f + stepNo*.043f)*h;
+            paper.DrawLine(new Vector2(0,y), new Vector2(w,y), new Color("7e8a7a"), 2);
+            paper.DrawLine(new Vector2(0,y + 2), new Vector2(w,y + 2), Ink, 2);
+        }
+        foreach (float aisle in new[] { .27f, .72f })
+        {
+            float x = w*aisle;
+            int lean = x < w/2 ? -1 : 1;
+            float foot = x + lean*w*.05f;
+            paper.DrawColoredPolygon(new Vector2[] { new(x-6,.65f*h), new(x+6,.65f*h),
+                new(foot+17,h), new(foot-17,h) }, new Color("ac9e83"));
+            for (int i = 1; i < 10; i++)
+            {
+                float centre = Mathf.Lerp(x,foot,i/10f);
+                float y = (.65f + i*.035f)*h;
+                Stroke(centre-6-i,y,centre+6+i,y,2);
+            }
+        }
+        Stroke(0,h*.93f,w,h*.93f,6);
+        for(float x = pitch/2; x < w; x += pitch) Stroke(x,.93f*h,x,h,4);
         // Floodlights over the sloping roof of the home end.
         foreach (float x in new[] { w * .58f, w * .86f })
         {

@@ -298,7 +298,7 @@ public partial class MainScene
                 kind = (held != null ? T("HQ CASE", "ВИТРИНА ШТАБА") : T("IN THE COLLECTION", "В КОЛЛЕКЦИИ"))
                     + "   /   " + game.MatchDate(held?.Since ?? item.AccessionedOn);
                 // A stored object must never inherit the leader portrait from the empty-desk fallback.
-                portrait = item.Source != null ? ArchivePhotograph(HistoricalPrint.ForAccession(item.Source)) :
+                portrait = item.Source != null ? game.EventPlate(item.Source).Texture :
                     item.Gift is { } ticket ? StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(
                         World.GroundIdOf(World.Fixtures.Single(f => f.Id == ticket.Fixture))?.Value)) : null;
                 description = item.Name;

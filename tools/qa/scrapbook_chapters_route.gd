@@ -14,8 +14,19 @@ func print_page(file_name: String, empty := false) -> bool:
     var spread := named("album-spread")
     var scroll := named("campaign-scroll") as ScrollContainer
     var photo := named("album-photo") as TextureRect
-    if not verify(spread != null and scroll != null and photo != null and photo.texture != null and photo.is_visible_in_tree(),
+    if not verify(spread != null and scroll != null and photo != null and photo.is_visible_in_tree(),
         "Missing mounted photo: " + file_name): return false
+    var fallback:=OS.get_cmdline_user_args().has("--without-local-kit")
+    var stamp:=named("album-credit") as Label
+    if not verify(stamp and stamp.tooltip_text==photo.accessibility_description and not stamp.tooltip_text.is_empty()
+        and photo.get_meta("fallback")==fallback and (photo.texture==null)==fallback
+        and (photo.get_meta("source_key")=="linocut")==fallback,
+        "An illustration lost its provenance: "+file_name):return false
+    if fallback and not verify(local("Linocut","Гравюра") in stamp.text and photo.clip_contents,
+        "Missing engraved fallback"):return false
+    if not empty and not verify(photo.get_parent().get_meta("venue_id")=="73000000-0000-0000-0000-000000000001"
+        and photo.get_parent().get_meta("fixture_id").replace("-","")==str(named("album-open-match").get_meta("fixture_id")).replace("-",""),
+        "Ticket address or fixture changed"):return false
     if not verify(spread.size.x <= scroll.size.x + 1 and photo.size.x > 150, "Album exceeds the workspace: " + file_name): return false
     if not empty:
         var stub := named("album-open-match-stub")

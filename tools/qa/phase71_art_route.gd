@@ -59,6 +59,7 @@ func album(reopen: bool) -> bool:
     if not check(list != null and list.item_count>=40, "Expected a multi-season album"): return false
     var subjects: Dictionary = {}
     var frames: Dictionary = {}
+    var originals: Dictionary = {}
     var count := list.item_count if OS.get_cmdline_user_args().has("--album-all") else 30
     for i in count:
         var row := floori(i*(list.item_count-1)/float(count-1))
@@ -71,6 +72,17 @@ func album(reopen: bool) -> bool:
         if not check(stamp != null and print_view != null and print_view.texture != null and print_view.is_visible_in_tree(),"Missing album print"): return false
         var subject: String = print_view.get_meta("archive_subject")
         var key := str(stamp.get_meta("fixture_id"))
+        var file:String=print_view.get_meta("source_key","")
+        var mount:=print_view.get_parent()
+        if not check(file!="" and not print_view.get_meta("fallback",true) and
+            str(mount.get_meta("fixture_id","")).replace("-","")==key.replace("-",""),"Missing image identity"):return false
+        originals[file]=true
+        if subject=="Ground":
+            var plates:={"0001":"compact-english","0002":"italian-curved","0003":"eastern-europe","0004":"modern-arena","0006":"balkan-terrace","0007":"south-american"}
+            var address:=str(mount.get_meta("venue_id",""))
+            var venue:="modern-arena" if address=="73000000-0000-0008-0081-000000000001" else str(plates.get(address.right(4),""))
+            if not check(venue==file,"Wrong ground at "+address):return false
+            if not reopen:print("ALBUM SITE ",address," ",file)
         var digest := hash(print_view.texture.get_image().get_data())
         if reopen and not check(previous.has(key) and previous[key]==digest, "Archive print changed on reload"): return false
         previous[key] = digest
@@ -79,7 +91,7 @@ func album(reopen: bool) -> bool:
             if not await capture_folio("visit-"+subject+".png", node("album-spread")): return false
         subjects[subject] = true
     if not check(previous.size()==count,"Duplicate or missing fixture identifier"): return false
-    print("ALBUM SAMPLE ", list.item_count," visits · ",count," inspected · ",subjects.keys()," · ",frames.size()," distinct prints")
+    print("ALBUM SAMPLE ", list.item_count," visits · ",count," inspected · ",subjects.keys()," · ",frames.size()," distinct prints · ",originals.size()," source plates")
     return check(subjects.size()>=5 and frames.size()>=8,"Too few distinct historical prints")
 
 func run() -> void:

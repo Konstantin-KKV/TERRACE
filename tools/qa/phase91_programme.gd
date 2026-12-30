@@ -9,6 +9,12 @@ func page(vehicle:String,tag:String)->bool:
         and plate.size.y>=200 and label.get_meta("transport")==vehicle and
         (named("campaign-scroll") as Control).get_global_rect().encloses(label.get_global_rect()),
         "Missing or miscaptioned negative "+tag):return false
+    var expected:={"None":"italian-curved","Coach":"ref16","Rail":"world_station_platform"}
+    var subject:={"None":"Ground","Coach":"Coach","Rail":"Platform"}
+    var portable:=OS.get_cmdline_user_args().has("--without-local-kit")
+    if not check(label.get_meta("subject")==subject[vehicle] and not label.tooltip_text.is_empty() and
+        label.get_meta("source_key")==("linocut" if portable else expected[vehicle]),
+        "Wrong source "+str(label.get_meta("source_key"))+" for "+tag):return false
     for frame in 80:
         var curl:=named("paper-curl")
         if frame>10 and (curl==null or not curl.visible):break

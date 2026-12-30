@@ -832,9 +832,10 @@ public partial class MainScene
         {
             // This is a labelled illustration. Only a linked event supplies
             // the caption, place and date. The accession keeps its saved name.
-            var image = ArchivePhotograph(HistoricalPrint.ForAccession(source));
-            var study = MemberPrint(copy, "museum-event-study", image,
-                BiographyText("Illustration", "Иллюстрация") + "   /   " + MatchDate(source.EventDate), title, 133, 28);
+            var image = EventPlate(source);
+            var study = MemberPrint(copy, "museum-event-study", image.Texture,
+                image.Caption, title, 133, 28, gateFallback: false);
+            study.SetMeta("source_key", image.Source);
             study.SetMeta("source_event", source.Id.Value.ToString("N"));
             OverviewLabel(copy, $"{FiledPlace(source.Venue)} · {AtlasCityLabel(source.Locality)}", 17, Ink);
         }
@@ -912,6 +913,18 @@ public partial class MainScene
             RoomLink(_museumBody,BiographyText("Previous programme · ","Предыдущая программка · ")+MatchDate(predecessor.AcquiredOn),
                 () => OpenMuseumCollectible(predecessor.Id)).Name="museum-previous-programme";
         }
+    }
+
+    private (Texture2D Texture, string Caption, string Source) EventPlate(CommunityEvent source)
+    {
+        var choice = HistoricalPrint.ForAccession(source);
+        // A charity event has no travel receipt. Use a meeting illustration in
+        // place of the old railway catalogue, without changing its saved record.
+        if (choice.Subject is PrintSubject.Station or PrintSubject.Platform)
+            choice = choice with { Subject = PrintSubject.Meeting };
+        var image = ArchivePhotograph(choice);
+        var label = image == null ? BiographyText("Record", "Запись") : BiographyText("Illustration", "Иллюстрация");
+        return (image, label + "   /   " + MatchDate(source.EventDate), image == null ? "record" : PrintSource(choice.Subject, null));
     }
 
     private string MuseumCustody(OrganizationId owner, string storage, DataProvenance provenance)
