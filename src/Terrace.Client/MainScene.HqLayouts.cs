@@ -249,7 +249,7 @@ public partial class MainScene
         }
 
         // Pin a real accession, issue or trip. With no past record the key holder's file leads to the council.
-        private void CoverRecord()
+        private void CoverRecord(bool sidebar = false)
         {
             var collection = game.MuseumEntries(group.Id);
             var held = game._simulator.CurrentHeadquartersCase(group.Id);
@@ -275,8 +275,11 @@ public partial class MainScene
             {
                 material = "ticket";
                 kind = T("LAST AWAY TRIP", "ПОСЛЕДНИЙ ВЫЕЗД") + "   /   " + game.MatchDate(awayStamp.Date);
-                portrait = Art("world_station_platform");
-                description = game.AtlasCityLabel(awayStamp.City) + "   /   " + awayStamp.Ground;
+                var played = World.Fixtures.FirstOrDefault(f => f.Id == awayStamp.FixtureId);
+                portrait = played == null ? null : StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(
+                    World.GroundIdOf(played)?.Value));
+                description = game.AtlasCityLabel(awayStamp.City) + "   /   " +
+                    (played == null ? awayStamp.Ground : game.GroundName(played));
                 action = T("Matchday", "День матча");
                 open = () => game.OpenMatchday(awayStamp.FixtureId);
             }
@@ -301,6 +304,27 @@ public partial class MainScene
                 description = item.Name;
                 action = held != null ? T("Inspect", "Осмотреть") : T("Museum", "В музей");
                 open = () => game.OpenCaseObject(group.Id,item.Id);
+            }
+            if (sidebar)
+            {
+                Fill(9,314,238,138,new Color("e5d9bb"));
+                Photo(Art(material),9,314,238,138);
+                Fill(9,314,238,138,new Color("eddfc3dc"));
+                if (portrait != null) Photo(portrait,17,322,67,67);
+                else Badge(club.Id,17,322,67);
+                string tag = material switch
+                {
+                    "museum_label" => held != null ? T("HQ CASE","ВИТРИНА") : T("COLLECTION","КОЛЛЕКЦИЯ"),
+                    "ticket" => T("TICKET","БИЛЕТ"),
+                    "fanzine" => T("FANZINE","ФАНЗИН"),
+                    _ => portrait != null ? T("LEADER","РУКОВОДИТЕЛЬ") : T("MEMBERS","СОСТАВ")
+                };
+                Text(tag,93,344,146,18,Burgundy);
+                Text(action + " →",93,378,146,21,Burgundy);
+                Rule(18,399,219,new Color("aa957c"));
+                Text(description,18,434,218,25,Soot);
+                Hit("keepsake",kind + " · " + description + " · " + action,9,314,238,138,open);
+                return;
             }
             Fill(264,386,928,91, new Color("e4d7b8"));
             Photo(Art(material),264,386,928,91);

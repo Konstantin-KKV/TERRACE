@@ -156,7 +156,10 @@ public partial class MainScene
             {
                 case Front.Press: PressPage(); break;
                 case Front.Match: MatchPage(); break;
-                default: ClubPage(); break;
+                default:
+                    if (CompareHeadquarters) ClubPage();
+                    else InteriorPage();
+                    break;
             }
             Fill(0, 692, Width, 58, Soot);
             Rule(0, 692, Width, Dust, 2);
@@ -171,7 +174,10 @@ public partial class MainScene
                 }
                 Link("editor", T("Fanzine desk", "Редакция фанзина"), 0, 269, game.OpenClubPress);
                 Link("paper", T("Terrace paper", "Газета трибуны"), 269, 245, () => game.OpenAccounts("newspaper"));
-                Link("archive", T("Club archive", "Архив группы"), 514, 236, () => game.OpenAccounts("archive"));
+                if (game._hqFront == Front.Club)
+                    Link("atlas", T("Travel map", "Карта выездов"), 514, 236, game.OpenTravelMap);
+                else
+                    Link("archive", T("Club archive", "Архив группы"), 514, 236, () => game.OpenAccounts("archive"));
                 Text(World.CurrentDate.ToString("dd.MM.yyyy"),775,730,211,22,Dust,Mono);
                 Fill(1100,695,500,55,colours.Palette.Deep);
             }
