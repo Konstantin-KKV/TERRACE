@@ -346,14 +346,7 @@ public partial class MainScene
             if (shown.LastOrDefault(item => item.IsBanner) is { } exhibit)
             {
                 MountAccession(_museumFeature, exhibit.Banner, "museum-wall-original", 146);
-                var link = RoomLink(_museumFeature, exhibit.Name, () =>
-                {
-                    int slot = shown.IndexOf(exhibit);
-                    _museumList.Select(slot);
-                    _museumList.EnsureCurrentIsVisible();
-                    SelectMuseumRow(slot);
-                    FocusIntakeTarget(_museumTitle);
-                });
+                var link = RoomLink(_museumFeature, exhibit.Name, () => InspectFromHall(shown.IndexOf(exhibit)));
                 link.Name = "museum-hanging-banner";
                 link.ClipText = true;
                 link.TooltipText = exhibit.Name + "   /   " + MatchDate(exhibit.AccessionedOn);
@@ -363,7 +356,7 @@ public partial class MainScene
                 var maker = Panel(_museumFeature, PaperStyle(new Color("131514d9"), new Color("6b5b43"), 11, 8), 1);
                 var plate = Columns(maker, 9);
                 ClubPrint(plate, club, 54);
-                var town = BoldLabel(plate, club.Name + "\n" + AtlasCityLabel(club.City), 18, Sheet);
+                var town = BoldLabel(plate, ClubTableName(club.Id) + "\n" + AtlasCityLabel(club.City), 18, Sheet);
                 town.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 town.VerticalAlignment = VerticalAlignment.Center;
                 if (visits?.Entries.LastOrDefault() is { } last)
@@ -371,7 +364,7 @@ public partial class MainScene
                     var recent = RoomLink(maker, OverviewDate(last.Date) + "   /   " + AtlasCityLabel(last.City),
                         () => OpenVisit(last.FixtureId));
                     recent.Name = "museum-latest-visit";
-                    recent.TooltipText = last.Ground + "   /   " + WorkshopMatch(last.FixtureId, last.Match);
+                    recent.TooltipText = StampedGround(last) + "   /   " + WorkshopMatch(last.FixtureId, last.Match);
                 }
             }
         }
@@ -405,13 +398,7 @@ public partial class MainScene
         {
             int row = i;
             var entry = shown[row];
-            var tag = AddButton(_galleryRail, entry.Name, () =>
-            {
-                _museumList.Select(row);
-                _museumList.EnsureCurrentIsVisible();
-                SelectMuseumRow(row);
-                FocusIntakeTarget(_museumTitle);
-            });
+            var tag = AddButton(_galleryRail, entry.Name, () => InspectFromHall(row));
             tag.Name = $"museum-pull-{row}";
             tag.Text = entry.AccessionedOn.ToString("yyyy", UiCulture) + "  /  " + entry.Name;
             tag.Icon = TerraceKitArt.Photo(entry.IsBanner ? "icon_banner" : "icon_museum");
@@ -452,6 +439,17 @@ public partial class MainScene
         if (_museumShelf == MuseumShelf.Banners) _museumShelf = MuseumShelf.All;
         ShowWorkspace(Workspace.Museum);
         _statusLabel.Text = MuseumUi("opened", _museumTitle.Text);
+    }
+
+    // Focus on the headline alone can leave the entire object below the fold.
+    // The existing case page borrows this exact record and restores the shelf on Back.
+    private void InspectFromHall(int row)
+    {
+        if (row < 0 || row >= _museumList.ItemCount) return;
+        _museumList.Select(row);
+        _museumList.EnsureCurrentIsVisible();
+        SelectMuseumRow(row);
+        ReadPaper(_collectionBook, "display");
     }
 
     private void SelectMuseumRow(int row)
@@ -733,7 +731,10 @@ public partial class MainScene
                 var fixture = _world.Fixtures.FirstOrDefault(item => item.Id == appearance.FixtureId);
                 var match = fixture is not null && _world.Clubs.ContainsKey(fixture.HomeClubId) && _world.Clubs.ContainsKey(fixture.AwayClubId)
                     ? FixtureLabel(fixture) : appearance.Ground;
-                var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, AtlasCityLabel(appearance.City),
+                var stadium = fixture is not null && fixture.Date == appearance.Date
+                    ? Terrace.Application.PilotNames.Ground(_world.GroundIdOf(fixture), appearance.Ground).In(_russian)
+                    : appearance.Ground;
+                var line = MuseumUi("appearance", MatchDate(appearance.Date), match, stadium, AtlasCityLabel(appearance.City),
                     MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
                 MuseumClothLift(page, banner, appearance, line);
                 if (appearance.Assigned is { Count:>0 } assigned)
@@ -915,7 +916,7 @@ public partial class MainScene
 
     private string MuseumCustody(OrganizationId owner, string storage, DataProvenance provenance)
     {
-        var holder = _world.Organizations.TryGetValue(owner, out var organization) ? organization.Name : owner.Value.ToString();
+        var holder = OrganizationName(owner);
         var parts = new List<string> { MuseumUi("held-by", holder) };
         if (!string.IsNullOrWhiteSpace(storage))
             parts.Add(MuseumUi("kept-at", FiledPlace(storage)));

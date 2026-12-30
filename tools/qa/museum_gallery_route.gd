@@ -31,7 +31,7 @@ func button(en: String, translated: String) -> Button:
 
 func press(action: Button) -> bool:
     if action == null or not action.is_visible_in_tree() or action.disabled:
-        fail("Missing or unavailable button " + str(action))
+        fail("Missing or unavailable button " + str(action) + " at " + str(get_stack()))
         return false
     action.grab_focus()
     await process_frame
@@ -67,6 +67,12 @@ func empty_case(id: String) -> bool:
     if (named("museum-list") as ItemList).item_count or named("museum-record").is_visible_in_tree():
         fail("An unmade item was filed as an accession.")
         return false
+    for kind in ["programme","cloth"]:
+        var entry:=named("museum-"+kind+"-study")
+        var study:Control=entry.get_child(0) if entry else null
+        if not study or study.get_meta("booked",true) or study.get_meta("study","")!=kind or study.accessibility_name.is_empty():
+            fail("A first object needs an unbooked study and a real source")
+            return false
     for target in ["museum-first-banner", "museum-first-event"]:
         var action := named(target) as Button
         if not action or action.disabled or not action.is_visible_in_tree():
@@ -130,6 +136,10 @@ func run() -> void:
     if not await press(named("community-reserve")) or not await press(named("nav-museum")): return
     if named("museum-first-event") or not named("museum-first-event-record") or (named("museum-list") as ItemList).item_count:
         fail("A booking should provide its receipt and stay out of the collection."); return
+    var form:=named("museum-programme-study").get_child(0) as Control
+    if not form.get_meta("booked",false) or not "03.07.2026" in form.accessibility_name:
+        fail("No distinction between a draft and a dated booking")
+        return
     if not await snap("03-booked"): return
     for day in 3:
         if not await press(button("+1 day", "+1 день")): return
@@ -167,8 +177,8 @@ func banner_history() -> void:
             if not await press(home) or not await press(named("nav-culture")): return
             tabs.current_tab = 1
             await process_frame
-            if not await press(button("Book banner for fixture", "Назначить баннер на матч")): return
-        if not await press(button("To next fixture", "К матчу")) or not await press(named("nav-culture")): return
+            if not await press(named("banner-book")): return
+        if not await press(named("campaign-advance-fixture")) or not await press(named("nav-culture")): return
         tabs.current_tab = 1
         await process_frame
         if used:

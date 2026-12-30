@@ -27,7 +27,7 @@ public partial class MainScene
         }
     }
 
-    private VBoxContainer FirstObjectSlip(bool programme, DateOnly? date = null)
+    private VBoxContainer FirstObjectSlip(bool programme, DateOnly? date = null, bool booked = false)
     {
         var desk = new BoxContainer { Name = programme ? "museum-programme-study" : "museum-cloth-study",
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -35,7 +35,9 @@ public partial class MainScene
         _intakePair.AddChild(desk);
         desk.AddChild(new MuseumEmptyMount
         {
-            Face = _displayFont, Russian = _russian, Programme = programme,
+            Face = _displayFont, Russian = _russian, Programme = programme, Booked = booked,
+            Thread = TerraceDesign.ResolveClubTheme(_world.Clubs[GetSelectedOrganization().ClubId]).Palette.Deep,
+            Stand = OrganizationName(GetSelectedOrganization().Id),
             EventDate = date?.ToString("dd.MM.yyyy", UiCulture), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = .8f, MouseFilter = MouseFilterEnum.Ignore
         });
@@ -62,8 +64,6 @@ public partial class MainScene
             EditorialLabel(cloth, BiographyText("Make a banner", "Изготовить баннер"), 26, Ink);
             var cost = Money(quote.Cost);
             BoldLabel(cloth, BiographyText($"Painted cloth · {cost}", $"Расписанная ткань · {cost}"), 18, Burgundy);
-            OverviewLabel(cloth, BiographyText("Name it at the bench. The finished banner goes into the collection.",
-                "Дайте баннеру имя. После изготовления он поступит в музей."), 19, Ink);
             var button = AddButton(cloth, _russian ? "Открыть раскрой баннера" : "Open the cutting table", () =>
             {
                 ShowWorkspace(Workspace.Culture);
@@ -77,21 +77,23 @@ public partial class MainScene
             button.Name = "museum-first-banner";
             button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             PrimaryStyle(button);
+            OverviewLabel(cloth, BiographyText("Name it at the bench. The finished banner goes into the collection.",
+                "Дайте баннеру имя. После изготовления он поступит в музей."), 19, Ink);
         }
 
         var booked = _simulator.CommunityEventsOf(owner.Id).Where(item => item.Outcome is null)
             .OrderBy(item => item.EventDate).FirstOrDefault();
         if (booked is not null)
         {
-            var record = FirstObjectSlip(true, booked.EventDate);
+            var record = FirstObjectSlip(true, booked.EventDate, booked: true);
             EditorialLabel(record, BiographyText("Event on the calendar", "Событие в календаре"), 26, Ink);
             var eventName = booked.Name == CommunityEventCatalog.Find(booked.Kind).Name ? CommunityEventName(booked.Kind) : booked.Name;
-            OverviewLabel(record, _russian ? $"Если событие состоится, в музей поступит памятная вещь. Нужно участников: {booked.RequiredParticipants}."
-                : $"A souvenir enters the register if the event takes place with at least {booked.RequiredParticipants} participants.", 19, Ink);
             var paper = RoomLink(record, $"{MatchDate(booked.EventDate)} · {eventName}", () => OpenArchiveRecord(booked.SchedulingHistoryId));
             paper.Name = "museum-first-event-record";
             paper.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             paper.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            OverviewLabel(record, _russian ? $"Если событие состоится, в музей поступит памятная вещь. Нужно участников: {booked.RequiredParticipants}."
+                : $"A souvenir enters the register if the event takes place with at least {booked.RequiredParticipants} participants.", 19, Ink);
             return;
         }
 
@@ -101,13 +103,13 @@ public partial class MainScene
             var programme = FirstObjectSlip(true, preview.Date);
             EditorialLabel(programme, BiographyText("Stand story evening", "Вечер историй"), 26, Ink);
             BoldLabel(programme, $"{MatchDate(preview.Date)}   ·   {Money(preview.Cost)}", 18, Burgundy);
-            OverviewLabel(programme, BiographyText(
-                $"Museum entry · readers needed {preview.Required}, expected {preview.ExpectedParticipants}.",
-                $"Чтецы для музея · минимум {preview.Required}, ожидаем {preview.ExpectedParticipants}."), 19, Ink);
             var prepare = AddButton(programme, BiographyText("Plan the evening", "Подготовить вечер"), () => OpenEveningDraft(draft));
             prepare.Name = "museum-first-event";
             prepare.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             PrimaryStyle(prepare);
+            OverviewLabel(programme, BiographyText(
+                $"Museum entry · readers needed {preview.Required}, expected {preview.ExpectedParticipants}.",
+                $"Чтецы для музея · минимум {preview.Required}, ожидаем {preview.ExpectedParticipants}."), 19, Ink);
             return;
         }
 

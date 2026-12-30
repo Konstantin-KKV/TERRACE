@@ -53,3 +53,9 @@ Niš,RU,,,0eec2327,fit25/nis/file-10300.png,Выбор P-007 и его исто�
 Показ без доплаты,RU,,,4010351e,fit33b/flag/return.png,Два участника. Дополнительная программа отсутствует.
 Показ с доплатой,RU,,,4010351e,fit33b/extra/return.png,То же исходное состояние. Заказ исполнен.
 Доступность,EN,,,4010351e,fit33/audio/02-accessibility.png,Регулировка отдельных слоёв при повторе.
+Билет альбома,RU,0310a82d,fit32c/book/02-first-ticket.png,3509dbca,fit36/book/02-first-ticket.png,Текст отделён от штампа и линии отрыва.
+Альбом на выезде,RU,4010351e,fit33c/programme/10-away-only.png,3509dbca,fit36/programme/10-away-only.png,Санкт-Петербург помещается целиком. Исходный билет связан с матчем.
+Программка,RU,4010351e,fit33c/programme/07-rail.png,3509dbca,fit36/programme/07-rail.png,Оплаченная поездка и подпись к иллюстрации.
+Без брони,RU,,,3509dbca,fit36/road/01-before.png,Транспорт не выбран.
+С бронью,RU,,,3509dbca,fit36/road/02-confirmed.png,Подтверждён заказ автобуса.
+После отмены,RU,,,3509dbca,fit36/road/03-withdrawn.png,Автобус снят с обложки.

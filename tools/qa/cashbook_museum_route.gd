@@ -48,7 +48,10 @@ func activate(target: Button) -> bool:
 func shot(state: String, anchor: Control) -> bool:
     if not verify(anchor != null and anchor.is_visible_in_tree(), "Missing capture target " + state):
         return false
-    await process_frame
+    for frame in 90:
+        await process_frame
+        var turn := named("paper-curl")
+        if not turn or not turn.is_visible_in_tree(): break
     if not verify(root.get_visible_rect().has_point(anchor.get_global_rect().get_center()), "Main action below fold " + state):
         return false
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
@@ -109,7 +112,16 @@ func intake() -> void:
         return
     if not verify((named("museum-list") as ItemList).item_count == 1 and (named("museum-title") as Label).text == local("North End cloth", "Полотнище северного сектора"), "First banner did not enter the register"):
         return
-    await shot("museum-first-acquisition", named("museum-banner-cloth"))
+    if not await shot("museum-first-hanging",named("museum-wall-original")) or not await activate(named("museum-hanging-banner")):
+        return
+    var number := str(named("museum-record").get_meta("object_id"))
+    if not verify(local("North Stand Collective","Северная трибуна") in (named("museum-custody") as Label).text,"Lost custody name"):
+        return
+    if not await shot("museum-first-acquisition", named("museum-banner-cloth")):
+        return
+    if not await activate(named("collection-back")) or not await activate(named("museum-pull-0")):
+        return
+    verify(named("museum-title").has_focus() and str(named("museum-record").get_meta("object_id")) == number, "Shelf lost the first accession")
 
 func pending_evening() -> void:
     if not await activate(named("nav-culture")) or not await activate(named("read-programme")) or not await activate(button(local("Schedule community event", "Запланировать событие"))):
