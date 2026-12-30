@@ -7,6 +7,19 @@ namespace Terrace.Simulation.Tests;
 public class ChoreographyTests
 {
     [Theory]
+    [InlineData(49, 2, 3, 33)]
+    [InlineData(49, 0, 3, 0)]
+    [InlineData(49, 1, 2, 25)]
+    [InlineData(49, 3, 3, 49)]
+    [InlineData(49, 5, 3, 49)]
+    [InlineData(100, 1, 6, 17)]
+    public void Scored_work_uses_the_exact_crew_fraction_once(int estimate, int count, int required, int expected)
+    {
+        Assert.Equal(expected, ChoreographyCatalog.QualityAtAttendance(estimate, count, required));
+        Assert.Null(ChoreographyCatalog.QualityFor(null, count, required));
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]

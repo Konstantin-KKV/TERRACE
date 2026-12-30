@@ -39,7 +39,7 @@ func before_fixture() -> bool:
     var ticket := named("matchday-net-paid") as Label
     if not need(actual.Transactions.size()==first.Transactions.size()+1 and choice.Cost==48 and
         actual.Transactions.any(func(t):return t.Id==choice.Payment and t.Amount==-choice.Cost) and
-        float(ticket.text)==order.Cost+choice.Cost and named("stand-edition-order")==null, "Wrong edition payment"):return false
+        ticket.text.replace(char(160)," ")==str(int(order.Cost+choice.Cost))+local(" CU"," ед.") and named("stand-edition-order")==null, "Wrong edition payment"):return false
     if not need(DirAccess.copy_absolute(ProjectSettings.globalize_path("user://campaign-save.json"),folder.path_join("creative.json"))==OK,"Creative save failed"):return false
     print("EDITION ticket ",ticket.text," revision ",order.Design.Revision," available in ",root.size)
     return await shot("03b-composition",named("stand-camera-bar"),.02)
@@ -62,6 +62,10 @@ func press_review(window: Window, key: String) -> bool:
 func after_fixture(state: Dictionary, loaded: bool) -> bool:
     var order: Dictionary = state.Choreographies[0]
     var complete := int(order.Outcome.Result)==2
+    var grade:=named("matchday-display-grade") as Label
+    if not need(grade and grade.is_visible_in_tree() and local("Result","Итог") in grade.text and
+        (str(int(order.Outcome.Quality))+"/100") in grade.text and
+        ("×" in grade.text) == (not complete),"Missing attendance effect in the display receipt"):return false
     var stage := named("matchday-stand-stage")
     if not need(complete == (not shortfall) and stage.get_meta("art_revision")==int(order.Design.Revision)
         and stage.get_meta("edition_result")==("AsOrdered" if complete else "ClothOnly"), "Unexpected deployment "+str(order.Edition)):return false

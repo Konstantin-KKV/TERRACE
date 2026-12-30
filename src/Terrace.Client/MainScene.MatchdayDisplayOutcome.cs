@@ -36,7 +36,8 @@ public partial class MainScene
         var actual = order.Outcome!;
         var attendance = BiographyText($"{actual.Participants} took part · {order.MinimumParticipants} needed",
             $"Участвовали: {actual.Participants} · по плану: {order.MinimumParticipants}");
-        var quality = actual.Quality is { } grade ? BiographyText($" · quality {grade}/100", $" · качество {grade}/100") : string.Empty;
+        var quality = actual.Quality is { } grade
+            ? "\n" + DisplayGrade(terms.EstimatedQuality, actual.Participants, order.MinimumParticipants, grade, true) : string.Empty;
         return new ReceiptPaper("match-report", BiographyText("Stand display report", "Ведомость оформления трибуны"),
             heading + "\n" + ResultLabel(actual.Result) + " · " + attendance + quality);
     }
@@ -121,9 +122,11 @@ public partial class MainScene
         }
         var totals = BiographyText($"{outcome.Participants} took part", $"Участвовали: {outcome.Participants}");
         if (outcome.Quality is { } quality)
-            totals += BiographyText($"  ·  quality {quality}/100", $"  ·  качество {quality}/100");
+            totals += "\n" + DisplayGrade(terms.EstimatedQuality, outcome.Participants, display.MinimumParticipants, quality, true);
         var counted = BoldLabel(result, totals, 19, Ink);
         counted.Name = "home-display-attendance";
+        counted.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        counted.TooltipText = GradeExplanation();
         counted.SetMeta("participants", outcome.Participants);
         if (outcome.Quality is { } grade) counted.SetMeta("quality", grade);
         // The hearing belongs to the organizer. Supporting a repeat in the

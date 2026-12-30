@@ -19,6 +19,9 @@ public partial class MainScene
     private Label _homeOrderBalance;
     private Label _homeOrderOffer;
     private Label _homeOrderRent;
+    private Label _homeOrderRentTitle;
+    private Label _homeOrderQuality;
+    private VSeparator _homeOrderDivider;
     private Label _homeOrderRoster;
     private Button _homeOrderDefer;
     private Label _printTerms;
@@ -57,10 +60,12 @@ public partial class MainScene
         _homeOrderPrice.Name = "home-order-price";
         _homeOrderBalance = HomeOrderLine(order, "home-order-balance", 19, Ink);
         _homeOrderOffer = HomeOrderLine(order, "home-order-offer", 17, Burgundy);
-        ledger.AddChild(new VSeparator());
+        ledger.AddChild(_homeOrderDivider = new VSeparator());
         var rent = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ledger.AddChild(rent);
-        BoldLabel(rent, BiographyText("NEXT RENT", "БЛИЖАЙШАЯ АРЕНДА"), 15, Burgundy);
+        _homeOrderQuality = HomeOrderLine(rent, "home-order-quality", 20, Ink);
+        _homeOrderQuality.TooltipText = GradeExplanation();
+        _homeOrderRentTitle = BoldLabel(rent, BiographyText("NEXT RENT", "БЛИЖАЙШАЯ АРЕНДА"), 15, Burgundy);
         _homeOrderRent = HomeOrderLine(rent, "home-order-rent", 18, Ink);
         Rule(body, RuleInk, 1);
         _homeOrderRoster = HomeOrderLine(body, "home-order-roster", 18, Ink);
@@ -180,6 +185,7 @@ public partial class MainScene
             ? BiographyText($"{selected.OrganizerParticipants} from {OrganizationName(org.Id)} + {selected.PartnerParticipants} from {OrganizationName(joint)}",
                 $"{selected.OrganizerParticipants} от {OrganizationName(org.Id)} + {selected.PartnerParticipants} от {OrganizationName(joint)}")
             : selected.OrganizerParticipants.ToString(UiCulture);
+        _homeOrderQuality.Text = string.Empty;
         _homeOrderRoster.Text = BiographyText(
             $"Eligible today: {counted}. Needed on {OverviewDate(fixture.Date)}: {selected.Layout.MinimumParticipants}. Attendance is filed after the display.",
             $"Сегодня доступны: {counted}. На {OverviewDate(fixture.Date)} нужны: {selected.Layout.MinimumParticipants}. Явку запишут после перформанса.");
@@ -201,10 +207,19 @@ public partial class MainScene
             _printTerms.SetMeta("cutoff",cutoff.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
             _comparePrint.Visible = (missing > 0 || selected.BalanceAfter < 0 || cutoff < _world.CurrentDate) &&
                 CanComparePrint(fixture);
-            _homeOrderRoster.Text += BiographyText($" Workshop estimate for the saved drawing: {design.EstimatedQuality}/100.",
-                $" Оценка эскиза в мастерской: {design.EstimatedQuality}/100.");
+            if (selected.ProjectedQuality is { } forecast)
+            {
+                _homeOrderQuality.Text = BiographyText($"Drawing {design.EstimatedQuality}/100 · today's crew\n",
+                    $"Эскиз {design.EstimatedQuality}/100 · при текущем составе\n")
+                    + DisplayGrade(design.EstimatedQuality, selected.ProjectedParticipants, selected.Layout.MinimumParticipants, forecast, false);
+                if (missing > 0) _homeOrderQuality.Text += BiographyText(
+                    $"\nFind {missing} more or simplify the design.", $"\nНужно ещё {missing} чел. или эскиз попроще.");
+            }
         }
 
+        _homeOrderQuality.Visible = _homeOrderQuality.Text.Length > 0;
+        _homeOrderDivider.Visible = _homeOrderQuality.GetParent<Control>().Visible =
+            _homeOrderQuality.Visible || _homeOrderRent.Visible;
         if (YardAllocation.For(_world,fixture) is {} yard)
         {
             var terms = BiographyText($"Harbour Cup · Mill Yard · {yard.Places} places · one block",
@@ -224,7 +239,7 @@ public partial class MainScene
         _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");
 
         _homeOrderSheet.AccessibilityName = string.Join(". ", _homeOrderHeading.Text, _homeOrderPrice.Text, _homeOrderBalance.Text,
-            _homeOrderRent.Text, _homeOrderRoster.Text, _printTerms.Text);
+            _homeOrderRent.Visible ? _homeOrderRent.Text : "", _homeOrderRoster.Text, _homeOrderQuality.Text, _printTerms.Text);
     }
 
     /// <summary>The next contractual rent of the lease in force, from the headquarters preview; no estimate when there is no lease.</summary>
@@ -233,11 +248,13 @@ public partial class MainScene
         var lease = _simulator.PreviewHeadquarters(org.Id);
         if (lease.Premises != HeadquartersPremisesKind.RentedRoom || lease.NextRentDueOn is not { } due)
         {
+            _homeOrderRent.Visible = _homeOrderRentTitle.Visible = false;
             _homeOrderRent.Text = BiographyText("No rent scheduled.", "Аренда не назначена.");
             _homeOrderRent.AddThemeColorOverride("font_color", MutedInk);
             return;
         }
 
+        _homeOrderRent.Visible = _homeOrderRentTitle.Visible = true;
         var difference = (available ? after : org.Cash) - lease.WeeklyRent;
         var balance = ProductionBalance(difference);
         var comparison = available ? BiographyText("After order and rent: ", "После заказа и аренды: ")

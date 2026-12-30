@@ -1432,9 +1432,18 @@ public partial class MainScene
             var colour = execution.Participants < display.MinimumParticipants ? TerraceDesign.Focus : TerraceDesign.Success;
             holders.AddThemeStyleboxOverride("background", TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 0, 0));
             holders.AddThemeStyleboxOverride("fill", TerraceDesign.FlatStyle(colour, colour, 0, 0, 0));
+            var opening = Terrace.Application.StandProjection.FromRecord(execution, display.MinimumParticipants, 0,
+                Array.Empty<CharacterId>(), withdrawn: false, cancelled: display.Cancellation != null);
+            var extent = (int)Math.Round(100 * opening.Extent, MidpointRounding.AwayFromZero);
             OverviewLabel(ticket, BiographyText("Holders", "Держатели") + $"   {execution.Participants} / {display.MinimumParticipants}" +
-                (execution.Quality is { } q ? BiographyText("   ·   Quality ", "   ·   Качество ") + q.ToString("0.#", UiCulture) : ""),
-                18, TerraceDesign.Text);
+                BiographyText($"   ·   Opened {extent}%", $"   ·   Раскрыто {extent}%"), 18, TerraceDesign.Text);
+            if (execution.Quality is { } q && display.Design is { } paidDesign)
+            {
+                var grade = OverviewLabel(ticket, DisplayGrade(paidDesign.EstimatedQuality, execution.Participants,
+                    display.MinimumParticipants, q, true), 19, TerraceDesign.Text);
+                grade.Name = "matchday-display-grade";
+                grade.TooltipText = GradeExplanation();
+            }
         }
         var paymentStub = new PanelContainer { Name = "matchday-payment-stub" };
         var stock = (StyleBox)TerraceKitArt.Skin("ticket", 20) ?? PaperStyle(new Color("dbccb0"), RuleInk, 20, 14);

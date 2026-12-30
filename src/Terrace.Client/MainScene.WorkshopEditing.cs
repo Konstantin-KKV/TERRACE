@@ -1782,6 +1782,7 @@ public partial class MainScene
             return lines;
         }
 
+        if (quote.VisibleCells > 0) lines.Add(DrawingBreakdown(quote.QualityParts));
         var left = organization.Cash - quote.Budget;
         lines.Add(left >= 0m
             ? WorkshopUi("order-cash", Money(organization.Cash), Money(left))

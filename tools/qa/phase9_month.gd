@@ -146,6 +146,9 @@ func first_day()->bool:
         await wait_for_reader(1.6)
     if not await use("design-save",3):return false
     if not await use("workshop-review-saved-design",4.4):return false
+    var forecast:=view("home-order-quality") as Label
+    if not need(forecast and "Прогноз · 49 × 2/3 ≈ 33/100" in forecast.text and
+        not view("home-order-rent") and not view("matchday-display-grade"),"Wrong estimate, rent or leaked outcome"):return false
     await mark("print")
     if not await use("matchday-choreography-commit",2.8):return false
     if not await pick("stand-edition-menu",4):return false
@@ -158,6 +161,10 @@ func first_day()->bool:
         paid.Transactions.any(func(t):return t.Amount==-48),"Unpaid show or missing vote"):return false
     print("RECEIPT ",paid.Choreographies[0].Cost," + 48")
     if not await use("campaign-advance-fixture",3.2):return false
+    var score:=view("matchday-display-grade") as Label
+    var debit:=view("matchday-net-paid") as Label
+    if not need(score and score.text=="Итог · 49 × 2/3 ≈ 33/100" and debit and
+        debit.text.replace(char(160)," ")=="114 ед.","Grade or actual paid amount differs"):return false
     await mark("match")
     if not await use("stand-open-review",0.08):return false
     camera=current_scene.find_child("stand-review",true,false) as Window
@@ -172,7 +179,9 @@ func first_day()->bool:
     total_inputs+=1
     var game:=await saved()
     if not need(game.CurrentDate=="2026-07-10" and game.Choreographies[0].Outcome!=null and
-        game.Choreographies[0].Outcome.Result==1,"Missing attendance"):return false
+        game.Choreographies[0].Outcome.Result==1 and game.Choreographies[0].MinimumParticipants==3 and
+        game.Choreographies[0].Design.EstimatedQuality==49 and game.Choreographies[0].Outcome.Quality==33 and
+        game.Choreographies[0].Outcome.OrganizerParticipantIds.size()==2,"Missing attendance or wrong paid grade"):return false
     print("RESULT ",game.Choreographies[0].Outcome.Result," ",game.CurrentDate)
     return true
 

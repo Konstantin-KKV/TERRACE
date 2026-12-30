@@ -40,6 +40,13 @@ public sealed class StandDesignReviewTests
             { TransparencyPercent = transparency };
         var estimate = simulator.EstimateStandDesign(NorthStand, StandDesignCatalog.LowerBlock, new[] { layer });
         Assert.Equal(occupied, estimate.VisibleCells);
+        var parts = estimate.QualityParts;
+        Assert.Equal(estimate.EstimatedQuality, parts.Total);
+        Assert.Equal(occupied == 0 ? 0 : 15, parts.Basis);
+        Assert.Equal(0, parts.Variety + parts.Text);
+        Assert.Equal(occupied == 0 ? 0 : StandDesignCatalog.Material(DesignMaterial.Card).Quality, parts.Material);
+        Assert.Equal((int)Math.Round(35m * occupied / estimate.SectorCells, MidpointRounding.AwayFromZero), parts.Coverage);
+        if (occupied == 0) Assert.Equal(default(StandQualityParts), parts);
         Assert.Equal(occupied, estimate.MaterialCells.GetValueOrDefault(DesignMaterial.Card));
         Assert.Equal(occupied * StandDesignCatalog.Material(DesignMaterial.Card).CostPerCell
             * StandDesignCatalog.Kind(DesignElementKind.Cards).CostFactor, estimate.Budget);

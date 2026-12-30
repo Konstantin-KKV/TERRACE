@@ -106,6 +106,14 @@ public static class StandDesignCatalog
 }
 
 /// <summary>
+/// Components of the current workshop quote only. A paid revision retains its own frozen estimate.
+/// </summary>
+public readonly record struct StandQualityParts(int Basis, int Coverage, int Variety, int Material, int Text, int Experience)
+{
+    public int Total => Math.Clamp(Basis + Coverage + Variety + Material + Text + Experience, 0, 100);
+}
+
+/// <summary>
 /// What a composition would need and deliver, under today's rules and with today's members. <see cref="Problems"/> lists why it
 /// cannot be saved or used; the numbers are still filled in as far as they can be so an editor can show them while drawing.
 /// <see cref="LayerNotes"/> has one line per layer, bottom to top.
@@ -125,6 +133,7 @@ public sealed record StandDesignEstimate(
     IReadOnlyList<string> LayerNotes,
     IReadOnlyList<string> Problems)
 {
+    public StandQualityParts QualityParts { get; init; }
     public bool IsValid => Problems.Count == 0;
     public IReadOnlyDictionary<DesignMaterial, int> MaterialCells { get; init; } = new Dictionary<DesignMaterial, int>();
 }
@@ -409,12 +418,13 @@ public sealed partial class CampaignSimulator
         var visibleKinds = sound.Where((_, index) => visible[index] > 0).Select(element => element.Kind).Distinct().Count();
         var readable = sound.Where((element, index) => element.Kind == DesignElementKind.Text && visible[index] > 0).Any();
         var creative = MatchdayRoster(organization).Count(id => _world.Characters.TryGetValue(id, out var member) && member.Skills.Contains(CharacterSkill.CulturalWork));
-        var quality = visibleCells == 0 ? 0 : Math.Clamp(
-            15 + (70 * visibleCells + sectorCells) / (2 * sectorCells)
-            + 6 * Math.Min(3, visibleKinds - 1)
-            + (2 * materialQuality + visibleCells) / (2 * visibleCells)
-            + (readable ? 6 : 0)
-            + Math.Min(16, 8 * creative), 0, 100);
+        var parts = visibleCells == 0 ? default : new StandQualityParts(
+            15, (70 * visibleCells + sectorCells) / (2 * sectorCells),
+            6 * Math.Min(3, visibleKinds - 1),
+            (2 * materialQuality + visibleCells) / (2 * visibleCells),
+            readable ? 6 : 0,
+            Math.Min(16, 8 * creative));
+        var quality = parts.Total;
 
         if (sound.Count > 0 && visibleCells == 0)
             problems.Add("Nothing in this design is visible.");
@@ -422,6 +432,6 @@ public sealed partial class CampaignSimulator
             problems.Add($"It needs at least {minimum} people but the sector holds {capacity}.");
 
         return new StandDesignEstimate(budget, budget - partnerShare, partnerShare, minimum, capacity, preparation, complexity, quality,
-            visibleCells, sectorCells, StandDesignGeometry.Pattern(rows, columns, sound), notes, problems) { MaterialCells = materials };
+            visibleCells, sectorCells, StandDesignGeometry.Pattern(rows, columns, sound), notes, problems) { MaterialCells = materials, QualityParts = parts };
     }
 }
