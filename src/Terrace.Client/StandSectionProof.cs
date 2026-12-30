@@ -744,7 +744,8 @@ public partial class StandSectionProof : Control
         return ImageTexture.CreateFromImage(image);
     }
 
-    private void PaintRank(int count)
+    private readonly float[] _publicFlight = new float[SeatsPerRow];
+    private void PaintRank(int count, bool ordinary = false)
     {
         ulong started = _traceStage ? Time.GetTicksUsec() : 0;
         for (int i = 0; i < count; i++)
@@ -758,7 +759,8 @@ public partial class StandSectionProof : Control
         for (int i = 0; i < count; i++)
         {
             var figure = _rowFigures[i];
-            Spectator(figure.Feet, figure.Height, figure.Pose, figure.Shade, figure.Mirror);
+            Spectator(figure.Feet, figure.Height, figure.Pose, figure.Shade, figure.Mirror,
+                ordinary ? _publicFlight[i] : 0);
         }
         if (_traceStage)
         {

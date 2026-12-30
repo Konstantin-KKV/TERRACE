@@ -134,7 +134,7 @@ public partial class StandSectionProof
         float low = Math.Max(0, now-duration), high = now;
         bool Lifted(float t) => _sheet.Fraction(row, col,
             _recordedExtent * Mathf.SmoothStep(0, UnfurlSeconds, t)) > 0;
-        if (Lifted(low)) return 1;
+        if (Lifted(low) || now >= UnfurlSeconds && _inReview) return 1;
         for (int step = 0; step < 6; step++)
         {
             float mid = (low+high)*.5f;
@@ -143,6 +143,9 @@ public partial class StandSectionProof
         }
         // Cards rise in small waves as adjacent supporters turn the stock.
         // The last fraction settles briefly over vertical before locking.
+        // The last occupied cut must have reached its edge at the transition
+        // into Play, even if its threshold falls in the final few frames.
+        if (_inReview) duration = MathF.Min(duration, MathF.Max(.001f, UnfurlSeconds - high));
         float t = Mathf.Clamp((now-high)/duration,0,1);
         if (!flag && material == DesignMaterial.Card)
         {
@@ -158,21 +161,20 @@ public partial class StandSectionProof
         // A rigid pole keeps its footing. The wind catches the fly of the
         // flag and the unattached upper edge of cards and foil.
         float phase = col * 2.7f + row * 1.17f;
-        var (x, y) = StandDeployment.Piece(material,flag,u,v,phase,air);
+        if (!flag)
+        {
+            var point = StandDeployment.LiftPanel(material, u, v, phase, air, raised);
+            return project((col+point.X)/columns, (row+point.Y)/rows);
+        }
+        var (x, y) = StandDeployment.Piece(material,true,u,v,phase,air);
         if (air != 0)
         {
-            var still = StandDeployment.Piece(material,flag,u,v,phase,0);
-            float free = flag ? u : 1-v;
-            x = Mathf.Lerp(still.X,x,free);
-            y = Mathf.Lerp(still.Y,y,free);
+            var still = StandDeployment.Piece(material,true,u,v,phase,0);
+            x = Mathf.Lerp(still.X,x,u);
+            y = Mathf.Lerp(still.Y,y,u);
         }
-        if (flag)
-        {
-            x -= .28f * (1-raised) * u;
-            y += u * .36f * (1-raised);
-        }
-        else
-            y += (1-v) * .74f * (1-raised);
+        x -= .28f * (1-raised) * u;
+        y += u * .36f * (1-raised);
         return project((col+x)/columns,(row+y)/rows);
     }
 
@@ -412,6 +414,7 @@ public partial class StandSectionProof
         {
             ObservePrint?.Invoke(0,0,0,0);
             StampPanelFrame(0,0);
+            PanelPins(0);
             StampClothFrame(0,0,0);
             StampMaterials(0);
             StampRigging(0,0,0,0);
@@ -508,7 +511,8 @@ public partial class StandSectionProof
                 bool bottom = !cloth || !_sheet.Sewn(row + 1, col);
                 if (bottom)
                 {
-                    var shade = new Vector2(.8f, Math.Max(1f, Size.Y * (cloth ? .016f : .008f)));
+                    float throwY = cloth ? .016f : flag ? .008f : .002f + .007f * raised;
+                    var shade = new Vector2(.8f, Math.Max(1f, Size.Y * throwY));
                     _shadow[0] = corners[3]; _shadow[1] = corners[2]; _shadow[2] = corners[2] + shade; _shadow[3] = corners[3] + shade;
                     DrawColoredPolygon(_shadow, new Color(0, 0, 0, .42f));
                 }
@@ -549,7 +553,8 @@ public partial class StandSectionProof
                     {
                         float depth = (y-v)*rows;
                         if (material == DesignMaterial.Card)
-                            return .93f + .055f * MathF.Cos(phase) - .07f * depth;
+                            return .94f + .056f * MathF.Cos(phase) - .07f * depth - .18f * (1 - raised)
+                                - .14f * MathF.Max(0, 1 - 13 * MathF.Abs(local - .49f)) * (1 - raised);
                         float curl = MathF.Sin(local * 4 + phase + wind + depth);
                         return .84f + .07f * MathF.Cos(phase) + .15f*curl - depth*.08f
                             + .065f * MathF.Sin(13 * local - phase + 1.6f * depth);

@@ -176,7 +176,7 @@ public partial class StandSectionProof
         return slot < 0 ? pose : 36 + slot;
     }
 
-    private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
+    private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false,float lift=0)
     {
         int garment = pose - 36;
         if (garment >= 0)
@@ -185,6 +185,7 @@ public partial class StandSectionProof
             _streetCount++;
         }
         StudySpectator(feet,scale,pose,garment,mirror);
+        feet.Y -= lift;
         _seenPoses |= 1UL << pose;
         Rect2 uv;
         float ratio, sole;
@@ -416,6 +417,15 @@ public partial class StandSectionProof
         bool seated = _cutoutCount > 12 && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe";
         // Pixels per head can fall below one at the wide lens. Cull outside the crop.
         int painted = 0, bystanders = 0;
+        // Only recorded positive moments trigger jumps. Keep seated figures,
+        // static previews and the low-motion setting on their steps.
+        float cycles = !_timedCue || PresentationSettingsDialog.ReducedCrowdMotion ? 0 : _mood switch
+        {
+            Mood.Celebration => 4.6f,
+            Mood.Cheering => 3.2f,
+            Mood.Whistle when _outcome > 0 => 2.4f,
+            _ => 0
+        };
         int marked=0;
         float ordinaryRow=-1;
         bool reserve=IsResult && !_closed && _paidSpot!=0;
@@ -497,19 +507,20 @@ public partial class StandSectionProof
                 // bank without replacing spectators with other identities.
                 float delay = 1.9f*Math.Abs(x-.5f) + .66f*(1-t) + .55f*variation;
                 float mood = CueReaction(delay);
-                feet.Y -= length * .045f * ((bits>>26 & 7)/7f);
                 if (_mood != Mood.Ordinary && mood < 0 && pose < 34)
                     length *= 1 + .05f*mood*variation;
-                if (pose < 34 && mood > 0 && (bits & 3) != 0)
-                    feet.Y -= length * .105f * Math.Max(0, mood-.38f);
+                _publicFlight[queued] = cycles > 0 && pose < 34 && (bits & 3) != 0
+                    ? length * Terrace.Application.StandCueFrame.Jump(_stageTime,delay*.28f,
+                        _strength * (.64f + .36f*variation), cycles)
+                    : 0;
                 // Use the same contact shadows and back-to-front ordering as
                 // the booked party. A bank may include both adjacent wings.
                 _rowFigures[queued++] = (feet,length,Dressed(pose,bits),.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
-                if (queued == _rowFigures.Length) { PaintRank(queued); queued = 0; }
+                if (queued == _rowFigures.Length) { PaintRank(queued, ordinary:true); queued = 0; }
                 if(!paid) ++painted;
             }
             if (gather && queued>0) bystanders+=GatherByPanels(project,queued,depth,height,filled);
-            if (queued != 0) PaintRank(queued);
+            if (queued != 0) PaintRank(queued, ordinary:true);
         }
         StudyBoundary(false);
         if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);

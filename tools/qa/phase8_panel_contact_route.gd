@@ -11,13 +11,15 @@ func frame(label:String) -> bool:
     var evidence := {}
     for key in ["positioned_holders","rendered_people","visible_gripping_hands","background_marks",
             "cutout_count","deployed_cells","suspended_panels","panel_posts","panel_bystanders","panel_bays",
-            "panel_lower_lines","panel_lower_cuts","panel_lower_grips"]:
+            "panel_lower_lines","panel_lower_cuts","panel_lower_grips","panel_contact_points","individual_panel_stands"]:
         evidence[key]=stage.get_meta(key,-1)
     print("PANEL CONTACT ",label," ",JSON.stringify(evidence))
     if not need(stage.get_meta("rendered_people")==hands and stage.get_meta("positioned_holders")==hands and
         stage.get_meta("visible_gripping_hands")==2*hands and stage.get_meta("deployed_cells")==pieces and
         stage.get_meta("suspended_panels")==pieces,"Wrong holders or exposed panel count"):return false
     if not OS.get_cmdline_user_args().has("--reference"):
+        if not need(evidence.panel_contact_points==pieces,"Each exposed card requires an actual attachment"):return false
+        if not need(evidence.individual_panel_stands==(1 if label=="01-held" else 0),"Detached card lacks a foot"):return false
         if not need(stage.get_meta("panel_posts",0)==2 and stage.get_meta("panel_bays",0)==1,"No anchored span"):return false
         if label=="03-centred" and not need(evidence.panel_lower_lines==1 and evidence.panel_lower_cuts==5 and
             evidence.panel_lower_grips==1,"Expected one centred span with a single real holder"):return false

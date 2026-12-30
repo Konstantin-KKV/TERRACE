@@ -75,38 +75,29 @@ public partial class StandSectionProof
         SetMeta("panel_lower_grips",grips);
     }
 
-    // The top rope is tensioned between uprights. Work in the projection of
-    // this particular stand, with the feet on a tread below the lowest card.
-    // These are static fixtures. They never add a person or a hand to a grip.
-    private Vector2 PanelUpright(float x, int column, int last, int rows, int columns, Vector2 eye,
-        bool right, bool braced, Func<float,float,Vector2> project)
+    // Two short stanchions behind the outer panels. Ends sit on actual treads.
+    // The top fastening is inside the printed area so it cannot outline a
+    // rectangle around a stepped cut. They are fixtures, never ticket holders.
+    private Vector2 PanelUpright(int column, int rows, int columns, Vector2 eye,
+        Func<float,float,Vector2> project)
     {
         int row = _drops[column];
         var material = _material?.Invoke(row,column);
-        var corner = Pin(row,column,columns,rows,right ? 1 : 0,1,material,false,Air,1,project);
-        float depth = (last+1f)/rows;
-        var toe = project(x,braced ? SocketTread(depth-_rigClearance)+_rigClearance :
-            Math.Min(1.09f+_rigClearance,depth+.20f));
-        var lip = project(x,(last+1f)/rows);
-        float pitch = MathF.Abs(lip.Y-project(x,last/(float)rows).Y);
-        float radius = Math.Clamp(.032f*pitch,.9f,2.4f);
-        // Keep the post vertical under gravity even on the curved photographic plate.
-        var foot = new Vector2(toe.X,Math.Max(toe.Y,lip.Y+radius*3));
-        var cap = new Vector2(foot.X,eye.Y-3*radius);
-        var wire = cap.Lerp(foot,Mathf.Clamp((corner.Y-cap.Y)/(foot.Y-cap.Y),0,1));
-        var half = Vector2.Right*radius;
+        var corner = Pin(row,column,columns,rows,.5f,1,material,false,Air,1,project);
+        float depth = (row+1f)/rows;
+        float x = (column+.5f)/columns;
+        var toe = project(x, SocketTread(depth-_rigClearance)+_rigClearance);
+        float pitch = MathF.Abs(corner.Y-project(x,row/(float)rows).Y);
+        float radius = Math.Clamp(.029f*pitch,.75f,2f);
+        var foot = new Vector2(corner.X,Math.Max(toe.Y,corner.Y+radius*3));
         var dark = new Color("201f1e");
-        var worn = new Color("bcb3a1");
-        DrawLine(foot-half*4.2f,foot+half*5.5f,new Color(0,0,0,.4f),radius*3.4f,true);
-        DrawLine(cap,foot,dark,radius*2.9f,true);
-        DrawLine(cap-half*.32f,foot-half*.32f,worn,radius*1.12f,true);
-        DrawLine(foot-half*3.3f,foot+half*3.3f,dark,radius*2.3f,true);
-        DrawLine(foot-half*3.3f-Vector2.Down*radius,foot+half*3.3f-Vector2.Down*radius,worn,radius*.7f,true);
-        DrawTie(eye,cap+Vector2.Down*radius);
-        DrawCircle(cap,radius*1.52f,dark);
-        DrawTie(corner,wire);
-        DrawLine(wire-half*1.48f,wire+half*1.48f,dark,radius*1.57f,true);
-        return wire;
+        var worn = new Color("817364");
+        DrawLine(foot-Vector2.Right*radius*3,foot+Vector2.Right*radius*4,new Color(0,0,0,.4f),radius*3,true);
+        DrawLine(eye,corner,dark,radius*1.6f,true);
+        DrawLine(corner,foot,dark,radius*2.7f,true);
+        DrawLine(corner,foot,worn,radius*.92f,true);
+        DrawLine(foot-Vector2.Right*radius*2.3f,foot+Vector2.Right*radius*2.3f,dark,radius*1.8f,true);
+        return corner;
     }
 
     // Brace only a continuous row of card bottoms. Keep open spaces,
@@ -129,7 +120,7 @@ public partial class StandSectionProof
         float pitch=project(.5f,row/(float)rows).DistanceTo(project(.5f,(row+1f)/rows));
         float gauge=Math.Clamp(pitch*.042f,.86f,1.9f);
         var shade=new Color("211e1a");
-        var cord=new Color("c8b99a");
+        var cord=new Color("91856f");
         void Segment(Vector2 a,Vector2 b)
         {
             DrawLine(a,b,shade,2.4f*gauge,true);
@@ -150,7 +141,7 @@ public partial class StandSectionProof
             }
             if (contacts!=before) continue;
             var edge=Pin(row,c,columns,rows,.5f,1,_material?.Invoke(row,c),false,Air,1,project);
-            var knot=edge+Vector2.Down*(gauge*3.4f);
+            var knot=edge+Vector2.Up*(gauge*1.6f);
             Segment(previous,knot);
             Segment(knot,edge);
             DrawCircle(knot,1.65f*gauge,shade);
@@ -161,15 +152,35 @@ public partial class StandSectionProof
         return contacts;
     }
 
-    // A row of card or paper drops shares a tension line. Use its highest
-    // occupied course for the entire run, including irregular shaped cuts.
+    private int[] _tops = Array.Empty<int>();
+    private int _panelPins = -1, _singlePins = -1;
+    private void PanelPins(int count, int singles = 0)
+    {
+        if (_singlePins != singles) SetMeta("individual_panel_stands", _singlePins = singles);
+        if (_panelPins != count) SetMeta("panel_contact_points", _panelPins = count);
+    }
+
+    private bool LoosePanel(int r, int c) =>
+        _sheet.Fraction(r,c,_coverage) > .0001f && _element?.Invoke(r,c) != DesignElementKind.Flags &&
+        _material?.Invoke(r,c) is not (DesignMaterial.Cloth or DesignMaterial.HeavyFabric);
+
+    // Seat the webbing on each actual cut instead of running wires above the
+    // highest occupied row. Each exposed panel has a route to a support,
+    // including lone panels and interrupted vertical runs. No extra people.
     private void DrawPanelLines(int columns, int rows, Func<float,float,Vector2> project)
     {
         if (_drops.Length < columns) _drops = new int[columns];
-        int begin = 0, top = rows, bottom = -1, posts = 0, bays = 0;
-        int lines = 0, cuts = 0, grips = 0;
-        var cord = new Color("d3bf99");
-        var shade = new Color("2a201c");
+        if (_tops.Length < columns) _tops = new int[columns];
+        int begin = 0, bottom = -1, posts = 0, bays = 0;
+        int lines = 0, cuts = 0, grips = 0, pins = 0, singles = 0;
+        var shadow = new Color("211d1bd0");
+        var web = new Color("857565b0");
+        void Tape(Vector2 a,Vector2 b)
+        {
+            if (a.DistanceSquaredTo(b)<.04f) return;
+            DrawLine(a,b,shadow,1.8f,true);
+            DrawLine(a,b,web,.68f,true);
+        }
         for (int c = 0; c <= columns; c++)
         {
             int first = rows, last = -1;
@@ -177,71 +188,63 @@ public partial class StandSectionProof
             {
                 for (int r = 0; r < rows; r++)
                 {
-                    if (_sheet.Fraction(r,c,_coverage) <= .0001f || _element?.Invoke(r,c) == DesignElementKind.Flags ||
-                        _material?.Invoke(r,c) is DesignMaterial.Cloth or DesignMaterial.HeavyFabric) continue;
+                    if (!LoosePanel(r,c)) continue;
                     first = Math.Min(first, r);
                     last = r;
                 }
+                _tops[c] = first;
                 _drops[c] = last;
             }
             if (last >= 0)
             {
-                top = Math.Min(top,first);
                 bottom = Math.Max(bottom,last);
                 continue;
             }
-
-            // Follow the curvature of this terrace, with a little slack
-            // between the two end eyes. Stop at a gap in the artwork.
             if (begin < c)
             {
-                Vector2 Header(float column)
+                bool single = c == begin + 1 && _tops[begin] == _drops[begin];
+                var previous = Vector2.Zero;
+                var left = Vector2.Zero;
+                var right = Vector2.Zero;
+                for (int col = begin; col < c; col++)
                 {
-                    float t = (column-begin)/(c-begin);
-                    return project(column/columns, (top-.30f+.38f*t*(1-t))/rows);
-                }
-                var previous = Header(begin);
-                bool framed = c-begin>1 || bottom>top;
-                bool braced = framed && ContinuousCards(begin,c,bottom,rows);
-                Vector2 left = default;
-                if (framed)
-                {
-                    bays++;
-                    posts+=2;
-                    left = PanelUpright((begin-.10f)/columns,begin,bottom,rows,columns,previous,false,braced,project);
-                }
-                else DrawTie(previous,project((begin-.15f)/columns,(top-.52f)/rows));
-                for (int col = begin; col <= c; col++)
-                {
-                    var eye = Header(col < c ? col+.5f : c);
-                    DrawLine(previous,eye,shade,2,true);
-                    DrawLine(previous,eye,cord,.87f,true);
-                    if (col < c)
+                    var eye = Vector2.Zero;
+                    var tail = Vector2.Zero;
+                    for (int r = _tops[col]; r <= _drops[col]; r++)
                     {
-                        var tail = project((col+.5f)/columns, (_drops[col]+.86f)/rows);
-                        DrawLine(eye,tail,shade,1.7f,true);
-                        DrawLine(eye,tail,cord,.85f,true);
-                        DrawCircle(eye,1.65f,shade);
-                        DrawCircle(eye,.87f,cord);
+                        if (!LoosePanel(r,col)) continue;
+                        var stock = _material?.Invoke(r,col);
+                        var start = Pin(r,col,columns,rows,.5f,.14f,stock,false,Air,Raise(r,col,stock,false),project);
+                        var end = Pin(r,col,columns,rows,.5f,1,stock,false,Air,1,project);
+                        if (r == _tops[col]) eye = start;
+                        else Tape(tail,start);
+                        Tape(start,end);
+                        pins++;
+                        tail = end;
                     }
+                    if (col > begin) Tape(previous,eye);
                     previous = eye;
-                }
-                if (framed)
-                {
-                    var right = PanelUpright((c+.10f)/columns,c-1,bottom,rows,columns,previous,true,braced,project);
-                    if (braced)
+                    if (col == begin || col == c-1)
                     {
-                        grips += BraceCards(begin,c,bottom,rows,columns,left,right,project);
-                        lines++;
-                        cuts += c-begin;
+                        var basePoint = PanelUpright(col,rows,columns,eye,project);
+                        if (col == begin) left = basePoint;
+                        else right = basePoint;
+                        if (single) singles++;
+                        else posts++;
                     }
                 }
-                else DrawTie(previous,project((c+.15f)/columns,(top-.52f)/rows));
+                if (!single) bays++;
+                if (ContinuousCards(begin,c,bottom,rows))
+                {
+                    grips += BraceCards(begin,c,bottom,rows,columns,left,right,project);
+                    lines++;
+                    cuts += c-begin;
+                }
             }
             begin = c+1;
-            top = rows;
             bottom = -1;
         }
+        PanelPins(pins, singles);
         StampPanelFrame(bays,posts,lines,cuts,grips);
     }
 
@@ -250,12 +253,12 @@ public partial class StandSectionProof
     {
         float width = corners[0].DistanceTo(corners[1]);
         if (width < 17) return;
-        var centre = Pin(row,col,columns,rows,.5f,0,material,false,wind,raised,project);
-        var pivot = project((col+.5f)/columns,(row-.03f)/rows);
-        float radius = Math.Clamp(width*.017f,.8f,2.4f);
-        DrawLine(pivot,centre,new Color("d3bf99"),1f,true);
-        DrawLine(centre-Vector2.Down*radius,centre+Vector2.Down*radius*2,new Color("392e23"),radius*2.7f,true);
-        DrawCircle(centre+Vector2.Down*radius,radius*.68f,new Color("d8cbb5"));
+        float radius = Math.Clamp(width*.013f,.66f,1.8f);
+        // A pressed staple at the crease, attached to the moving surface.
+        var seam = Pin(row,col,columns,rows,.5f,.045f,material,false,wind,raised,project);
+        var along = (corners[1]-corners[0]).Normalized() * radius * 2;
+        DrawLine(seam-along,seam+along,new Color("332e2880"),radius*1.4f,true);
+        DrawLine(seam-along,seam+along,new Color("e6d9bb96"),radius*.6f,true);
         if (material != DesignMaterial.Card) return;
         var normal = (corners[2]-corners[1]).Normalized();
         DrawLine(corners[3]-normal*radius,corners[2]-normal*radius,new Color("cda67083"),radius,true);

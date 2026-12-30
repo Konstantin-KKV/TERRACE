@@ -35,6 +35,21 @@ public sealed class StandDeploymentTests
     }
 
     [Fact]
+    public void Reaction_has_a_grounded_delay_and_landing_and_is_repeatable_when_seeking()
+    {
+        Assert.Equal(0, StandCueFrame.Jump(.04f, .4f, 1, 4));
+        Assert.Equal(0, StandCueFrame.Jump(.2f, 0, 1, 4));
+        Assert.Equal(0, StandCueFrame.Jump(1, .6f, 1, 4));
+        Assert.Equal(0, StandCueFrame.Jump(.08f, 0, 0, 4));
+        float first = StandCueFrame.Jump(.08f, 0, 1, 4);
+        Assert.InRange(first, .09f, .094f);
+        Assert.Equal(first * .5f, StandCueFrame.Jump(.08f, 0, .5f, 4));
+        for (int i = 0; i <= 100; ++i)
+            Assert.InRange(StandCueFrame.Jump(i/100f, .29f, 1.5f, 5), 0, .0941f);
+        Assert.Equal(first, StandCueFrame.Jump(.08f, 0, 1, 4));
+    }
+
+    [Fact]
     public void Flag_follows_a_straight_pole_while_its_free_corner_moves()
     {
         var top = StandDeployment.Piece(DesignMaterial.Cloth,true,0,0,.4f,1);
@@ -45,6 +60,28 @@ public sealed class StandDeploymentTests
         var tip = StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,1);
         Assert.NotEqual(tip,StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,2));
         Assert.Equal(tip,StandDeployment.Piece(DesignMaterial.Cloth,true,1,1,.4f,1));
+    }
+
+    [Theory]
+    [InlineData(DesignMaterial.Card)]
+    [InlineData(DesignMaterial.Foil)]
+    [InlineData(DesignMaterial.Paper)]
+    public void Lower_edge_keeps_both_grips_during_lift_and_lowering(DesignMaterial stock)
+    {
+        foreach (var u in new[] { .12f, .5f, .88f })
+        {
+            var anchor = StandDeployment.Piece(stock, false, u, 1, .77f, 0);
+            foreach (var t in new[] { 0f, .25f, .6f, 1.04f, 1, .6f, 0 })
+            {
+                Assert.Equal(anchor, StandDeployment.LiftPanel(stock, u, 1, .77f, 7*t, t));
+                var top = StandDeployment.LiftPanel(stock, u, 0, .77f, 7*t, t);
+                Assert.True(top.Y < anchor.Y);
+                Assert.InRange(top.X, -.1f, 1.1f);
+            }
+        }
+        var lifted = StandDeployment.LiftPanel(stock, .5f, 0, .77f, .25f, 1);
+        var folded = StandDeployment.LiftPanel(stock, .5f, 0, .77f, .25f, 0);
+        Assert.True(lifted.Y + .55f < folded.Y);
     }
 
     [Fact]

@@ -168,6 +168,25 @@ public sealed class StandDeployment
             .054f + v * .852f + tilt * (u-.5f) + .05f * flutter + bow);
     }
 
+    // A card turns around its lower crease. The lower edge stays in the same palms
+    // through the whole lift. A free sheet or foil takes longer to catch up with it.
+    public static (float X, float Y) LiftPanel(DesignMaterial? material, float u, float v,
+        float phase, float wind, float raised)
+    {
+        var still = Piece(material, false, u, v, phase, 0);
+        if (v == 1) return still;
+        var moving = wind == 0 ? still : Piece(material, false, u, v, phase, wind);
+        float free = 1 - v;
+        float turn = Math.Clamp(raised, 0, 1.05f);
+        float delay = material == DesignMaterial.Card ? 0 : material == DesignMaterial.Foil ? .24f : .14f;
+        float hinge = turn - delay * free * MathF.Sin(MathF.PI * turn);
+        float air = free * Math.Min(turn, 1);
+        float sweep = MathF.Sin(MathF.PI * hinge);
+        float x = still.X + (moving.X - still.X) * air + free * .062f * MathF.Cos(phase) * sweep;
+        float y = still.Y + (moving.Y - still.Y) * air + free * .73f * (1 - hinge);
+        return (x, y);
+    }
+
     // Include the gaps between separate pieces. The camera must not confuse
     // the proportion of paper already lifted with the width of the image.
     public (float Left, float Right) HorizontalBounds(float extent)

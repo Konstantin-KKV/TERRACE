@@ -381,13 +381,19 @@ public partial class MainScene
                 shown = second;
                 position.Text = $"{kind}  {shown / 60:00}:{shown % 60:00} / {duration / 60:00}:{duration % 60:00}";
             }
-            var amount = beat.Moment == StandMoment.Display ? Mathf.SmoothStep(0,.49f,progress)
-                : beat.Moment is StandMoment.Arrival or StandMoment.Entrance ? 0f :
-                    beat.Moment == StandMoment.Play ? 1 - Mathf.SmoothStep(0,stage.ReleaseBy(beat.Strength),progress) : 0f;
+            // Run the same contact path backwards when the display comes down.
+            // A seek must resolve to the same fold as uninterrupted playback.
+            float lift = beat.Moment switch
+            {
+                StandMoment.Display => progress / .49f,
+                StandMoment.Play => Mathf.Max(0, 1 - progress / stage.ReleaseBy(beat.Strength)),
+                _ => -1f
+            };
+            var amount = lift < 0 ? 0 : Mathf.SmoothStep(0, 1, lift);
             if (PresentationSettingsDialog.ReducedCrowdMotion)
                 amount = beat.Moment == StandMoment.Display ? 1 : 0;
             stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, stage.FullPublicShare,
-                beat.Moment == StandMoment.Display ? progress/.49f : -1);
+                lift);
             stage.PresentAtmosphere(beat.Layers,beat.Mood,progress,beat.Strength);
             if (PresentationAudio.TraceReview)
                 window.SetMeta("review_seconds", progress * beat.Seconds);
