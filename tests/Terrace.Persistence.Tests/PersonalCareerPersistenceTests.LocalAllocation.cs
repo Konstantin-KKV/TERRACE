@@ -63,6 +63,7 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.True(sim.HomePlaces(home.Id,owner)!.Used);
         Assert.Equal(1,sim.HomePlaces(home.Id,owner)!.Inventory.Sum(i=>i.Scanned));
         Assert.Equal(before.Allocated,sim.GuestTickets(away.Id,owner)!.Allocated);
+        if (visitors == 2) SavePriorities(world, "one-visitor");
         sim.AdvanceTo(stock.Release);
         var after=sim.GuestTickets(away.Id,owner)!;
         Assert.Equal((2,0,0),(after.Allocated,after.Protected,after.Waiting));

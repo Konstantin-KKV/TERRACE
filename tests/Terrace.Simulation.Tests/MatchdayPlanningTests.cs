@@ -84,6 +84,23 @@ public class MatchdayPlanningTests
         Assert.Equal(leaderBefore, world.Organizations[player].LeaderId);
     }
 
+    [Theory]
+    [InlineData(21, 8, 2, 1, 13, 6, 1)]
+    [InlineData(4, 3, 0, 0, 1, 3, 0)]
+    [InlineData(2, 3, null, 2, 0, 0, 0)]
+    [InlineData(0, 8, 4, 0, 0, 0, 0)]
+    [InlineData(200, 200, 100, 91, 0, 100, 9)]
+    public void A_passenger_can_be_short_of_transport_admission_or_staff_but_is_counted_once(
+        int roster, int seats, int? limit, int forecast, int transport, int admission, int staffing)
+    {
+        CreatePilotWithRecruits(out var game, out var owner);
+        var original = game.PreviewMatchdayOptions(owner, AwayFixture).First();
+        var offer = original with { EligibleRoster = roster, GuestLimit = limit,
+            ProjectedAttendance = forecast, Option = original.Option with { Capacity = seats } };
+        Assert.Equal((transport, admission, staffing), (offer.WithoutTransport, offer.WaitingForTicket, offer.Unconfirmed));
+        Assert.Equal(roster, forecast + transport + admission + staffing);
+    }
+
     [Fact]
     public void Away_rail_and_charter_differ_in_cost_and_attendance_for_the_same_roster()
     {
@@ -95,6 +112,12 @@ public class MatchdayPlanningTests
         Assert.Equal(new[] { (90m, 4, 3), (280m, 4, 4) },
             previews.Select(item => (item.Option.Cost, item.EligibleRoster, item.ProjectedAttendance)));
         Assert.All(previews, item => Assert.Null(item.UnavailableReason));
+        var forecastRail = railSimulator.PreviewAwayParty(player, AwayFixture, previews[0]).Take(3).ToArray();
+        var forecastBus = charterSimulator.PreviewAwayParty(player, AwayFixture, previews[1]).Take(4).ToArray();
+        Assert.DoesNotContain(Sofia, forecastRail);
+        Assert.Contains(Sofia, forecastBus);
+        Assert.Empty(rail.MatchdayPlans);
+        Assert.Empty(charter.MatchdayPlans);
 
         railSimulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayRail);
         charterSimulator.ConfirmMatchdayPlan(player, AwayFixture, MatchdayPlanCatalog.AwayCharter);
@@ -108,6 +131,8 @@ public class MatchdayPlanningTests
 
         var railOutcome = rail.MatchdayPlans.Single().Outcome!;
         var charterOutcome = charter.MatchdayPlans.Single().Outcome!;
+        Assert.Equal(forecastRail, railOutcome.Attendees);
+        Assert.Equal(forecastBus, charterOutcome.Attendees);
         Assert.Equal((4, 3), (railOutcome.EligibleRoster, railOutcome.Attendance));
         Assert.Equal(Sofia, Assert.Single(railOutcome.LeftBehind)); // lowest seat priority: regular member with the highest ID
         Assert.Equal(rail.Organizations[player].LeaderId!.Value, railOutcome.Attendees[0]);

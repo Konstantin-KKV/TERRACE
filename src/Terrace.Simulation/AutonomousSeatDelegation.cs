@@ -32,19 +32,25 @@ public sealed partial class CampaignSimulator
 
     private IReadOnlyList<CharacterId> RankAwaySeats(Organization group,Fixture fixture,MatchdayPlan? plan,
         IReadOnlyList<CharacterId> eligible,bool transportLimited,out SeatDelegation? choice,out PeerTravel? turn)
+        => RankParty(group, fixture, plan?.Capacity, eligible, transportLimited &&
+            plan is { Venue: MatchdayVenue.Away, Cost: > 0, Outcome: null, Cancellation: null }, out choice, out turn);
+
+    // Price comparisons and issued bookings use the same rota, without
+    // issuing a payment, creating a temporary booking or advancing the RNG.
+    private IReadOnlyList<CharacterId> RankParty(Organization group, Fixture fixture, int? places,
+        IReadOnlyList<CharacterId> eligible, bool paidVehicle, out SeatDelegation? choice, out PeerTravel? turn)
     {
         choice = null;
         turn = null;
         if (ManagementSeason(group) && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId
             && HasIntake(group))
-            return CouncilSeats(group, fixture, plan, eligible);
+            return CouncilSeats(group, fixture, places, eligible);
         // The voluntary transfer mandate concerns seats on a paid vehicle, not an admission quota.
-        if (!transportLimited || !_autonomousSeasonReview || !_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club
-            || plan is not { Venue: MatchdayVenue.Away, Cost: > 0, Outcome: null, Cancellation: null, Capacity: > 0 }
-            || plan.Capacity.Value >= eligible.Count || group.LeaderId is not { } leader
+        if (!paidVehicle || !_autonomousSeasonReview || !_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club
+            || places is not > 0 || places.Value >= eligible.Count || group.LeaderId is not { } leader
             || !CanSimulateMembershipFor(group) || LeadershipQuestionPending(group.Id) || OpenDispute(group.Id) is not null)
             return eligible;
-        var capacity = plan.Capacity.Value;
+        var capacity = places.Value;
         // A kept pledge gives the group a working rota. Preserve the lead
         // travel contact. Allocate scarce remaining seats first to people who
         // actually travelled less often in the current and preceding season.

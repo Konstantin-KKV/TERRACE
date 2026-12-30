@@ -82,6 +82,13 @@ public sealed record MatchdayPlanPreview(
 {
     public int BookingDays { get; init; }
     public int? GuestLimit { get; init; }
+
+    // Disjoint causes. A member who has no place on the vehicle is not
+    // counted again on the guest waiting list or the unsigned manifest.
+    public int TransportPlaces => Math.Min(EligibleRoster, Option.Capacity ?? EligibleRoster);
+    public int WithoutTransport => EligibleRoster - TransportPlaces;
+    public int WaitingForTicket => Math.Max(0, TransportPlaces - (GuestLimit ?? TransportPlaces));
+    public int Unconfirmed => Math.Max(0, TransportPlaces - WaitingForTicket - ProjectedAttendance);
     // Zero for an earlier non-financial refusal, even if the group is also short.
     public decimal FundingGap { get; init; }
 }
@@ -168,6 +175,22 @@ public sealed partial class CampaignSimulator
             return projected.Take(yard.Places).ToArray();
         return plan != null && _world.GuestSectors.ContainsKey(fixture.Id) && plan.Venue == MatchdayVenue.Away
             ? projected.Take(limited!.Capacity!.Value).ToArray() : projected;
+    }
+
+    /// <summary>Order of the eligible party for one displayed away offer.
+    /// The order can change with admissions, other bookings or membership.
+    /// A filed plan always takes precedence over a preview.</summary>
+    public IReadOnlyList<CharacterId> PreviewAwayParty(OrganizationId owner, FixtureId id, MatchdayPlanPreview fare)
+    {
+        var group = GetOrganization(owner);
+        var fixture = GetFixture(id);
+        if (fare.Option.Venue != MatchdayVenue.Away || VenueOf(group, fixture) != MatchdayVenue.Away)
+            return [];
+        if (MatchdayPlanRecord(owner, id) is not null) return ProjectedMatchdayMembers(owner, id);
+        var capacity = fare.Option.Capacity;
+        int? places = fare.GuestLimit is { } limit ? Math.Min(capacity ?? limit, limit) : capacity;
+        return RankParty(group, fixture, places, FixtureRoster(group, fixture),
+            places == capacity && fare.Option.Cost > 0, out _, out _);
     }
 
     public decimal LowestExchangeAttendanceQuote(OrganizationId organizationId, InternationalProgramKind kind)

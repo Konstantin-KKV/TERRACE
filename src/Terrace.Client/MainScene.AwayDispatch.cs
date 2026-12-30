@@ -11,10 +11,13 @@ public partial class MainScene
     private sealed class AwayForecast
     {
         public MatchdayPlanPreview Current { get; private set; }
+        public IReadOnlyList<CharacterId> Order { get; private set; } = Array.Empty<CharacterId>();
+        public Control FareBook { get; set; }
         public Action<MatchdayPlanPreview> Changed { get; set; }
-        public void Select(MatchdayPlanPreview quote)
+        public void Select(MatchdayPlanPreview quote, IReadOnlyList<CharacterId> order)
         {
             Current = quote;
+            Order = order;
             Changed?.Invoke(quote);
         }
     }
@@ -22,7 +25,6 @@ public partial class MainScene
     private void BindGuestEnd(Container paper, GroundLocator map, AwayForecast forecast,
         Organization group, Fixture fixture)
     {
-        var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
         var count = SpreadLabel(paper, "", 19, TerracePlanView.Stock);
         count.Name = "travel-ground-estimate";
         var faces = new HFlowContainer { Name = "matchday-ground-sketch", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -40,11 +42,11 @@ public partial class MainScene
             map.PeopleText = BiographyText("Forecast", "Прогноз") + $" · {seats}/{total}";
             map.QueueRedraw();
             ClearChildren(faces);
-            foreach (var member in roster.Take(Math.Min(5, seats))) AddHolderPrint(faces, member);
+            foreach (var member in forecast.Order.Take(Math.Min(5, seats))) AddHolderPrint(faces, member);
             var reason = MatchdayBookingReason(offer.UnavailableReason, fixture, offer);
             note.Text = !string.IsNullOrEmpty(reason) ? reason : TravelShortfall(offer);
         }
-        forecast.Changed = Preview;
+        forecast.Changed += Preview;
         Preview(forecast.Current);
     }
 
@@ -53,7 +55,7 @@ public partial class MainScene
     private VBoxContainer BuildTravelFares(VBoxContainer parent, Organization group, Fixture fixture,
         GroundReading reading, MatchdayPlanPreview[] fares, AwayForecast forecast)
     {
-        var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
+        int eligible = fares[0].EligibleRoster;
         bool paused = fares.All(f => f.UnavailableReason == StandCompact.Blocked);
         var board = Panel(parent, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 5, 5), 1);
         board.Name = "travel-departure-board";
@@ -62,6 +64,7 @@ public partial class MainScene
         var showRoute = BuildTravelHeading(board, group, fixture, fares);
         var book = DocumentSurface(board, "document", Sheet, 1, 16, 11);
         book.Name = "travel-fare-book";
+        forecast.FareBook = book;
         GuestPlaces(book, fixture, group.Id);
         var row = Columns(book, 18);
         var keys = new ButtonGroup();
@@ -99,6 +102,22 @@ public partial class MainScene
         dates.Name = "travel-booking-date";
         var detail = BoldLabel(summary, "", 20, Ink);
         detail.Name = "travel-fare-detail";
+        if (!paused && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId)
+        {
+            var schedule = GroupTravelHours.For(_world, group.ClubId, fixture);
+            var hours = schedule?.TotalHours() ?? PersonalAwayDay.Hours(AwayDayChoice.WithGroup);
+            var legend = BiographyText($"Personal commitment · {hours} h", $"Личная заявка · {hours} ч");
+            if (schedule != null && (schedule.Outward > 0 || schedule.Return > 0))
+                legend += "   /   " + string.Join(" · ", schedule.Stages(fixture.Date)
+                    .Select(stage => OverviewDate(stage.Day) + " " + CareerUi("hours-short", stage.Hours)));
+            var reminder = OverviewLabel(summary, legend, 17, Ink);
+            reminder.Name = "travel-personal-hours";
+            reminder.SetMeta("hours", hours);
+            reminder.AccessibilityDescription = reminder.TooltipText = BiographyText(
+                "Time reserved only if you sign up in your career. Average share divides the group fare by projected travellers. It is not a personal charge.",
+                "Время займёт только личная заявка в карьере. Средняя доля — цена для группы, делённая на число ожидаемых участников. Личные деньги не списываются.");
+            reminder.MouseFilter = MouseFilterEnum.Pass;
+        }
         var names = OverviewLabel(summary, "", 18, Ink);
         names.Name = "travel-party-forecast";
         var note = OverviewLabel(summary, "", 18, Burgundy);
@@ -130,10 +149,10 @@ public partial class MainScene
         if (paused && _world.Compact(group.Id) != null)
             RoomLink(summary, BiographyText("Council minutes","Протокол совета"),OpenStandMinutes)
                 .Name = "travel-read-compact";
-        if (!paused && roster.Count > 4)
+        if (!paused && eligible > 4)
         {
-            var more = RosterSwitch(summary, "travel-roster", BiographyText($"Group list ({roster.Count})",
-                $"Состав группы ({roster.Count})"), true);
+            var more = RosterSwitch(summary, "travel-roster", BiographyText($"Group list ({eligible})",
+                $"Состав группы ({eligible})"), true);
             summary.MoveChild(names, -1);
             names.Visible = false;
             more.Toggled += open => names.Visible = open;
@@ -143,7 +162,8 @@ public partial class MainScene
             selected = quote;
             foreach (var (id, pay) in charges) pay.Visible = explicitChoice && id == quote.Option.Id;
             showRoute(quote);
-            forecast.Select(quote);
+            var roster = _simulator.PreviewAwayParty(group.Id, fixture.Id, quote);
+            forecast.Select(quote, roster);
             var vehicle = TravelOrStandName(quote.Option.Id);
             review.Text = BiographyText($"Review {vehicle.ToLower(UiCulture)}", $"Проверить {vehicle.ToLower(UiCulture)}")
                 + "   ·   " + Money(quote.Option.Cost);
@@ -159,10 +179,13 @@ public partial class MainScene
                 : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
             detail.Visible = !paused;
             detail.Text = paused ? string.Empty : TravelShortfall(quote);
+            detail.SetMeta("transport_gap", quote.WithoutTransport);
+            detail.SetMeta("ticket_gap", quote.WaitingForTicket);
+            detail.SetMeta("staff_gap", quote.Unconfirmed);
             if (CombinedTravel.FromReceipt(quote.Option.Id, quote.Option.Capacity) is { } units)
                 detail.Text += "\n" + TravelAllocation(units);
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
-            if (paused || roster.Count <= 4) names.Visible = !paused && names.Text.Length > 0;
+            if (paused || eligible <= 4) names.Visible = !paused && names.Text.Length > 0;
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
             var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < quote.Option.Cost)
                 .OrderBy(q => q.Option.Cost).FirstOrDefault();
@@ -258,7 +281,7 @@ public partial class MainScene
                 continue;
             }
             Figure(BiographyText("Group fare", "За группу"), Money(option.Cost), "price", true);
-            Figure(compact ? BiographyText("Each", "На чел.") : BiographyText("Per person", "На человека"), fare.ProjectedAttendance > 0
+            Figure(compact ? BiographyText("Share", "Доля") : BiographyText("Average share", "В среднем"), fare.ProjectedAttendance > 0
                 ? "≈ " + Money(decimal.Round(option.Cost / fare.ProjectedAttendance, 2)) : "—", "unit");
             Figure(fare.BalanceAfter < 0 ? BiographyText("Short", "Не хватает") : BiographyText("Cash left", "Останется"),
                 Money(Math.Abs(fare.BalanceAfter)), "balance");
@@ -537,20 +560,16 @@ public partial class MainScene
     {
         if (offer.EligibleRoster == 0)
             return BiographyText("No eligible passengers","Нет участников с допуском");
-        var held = Math.Min(offer.Option.Capacity ?? offer.EligibleRoster, offer.EligibleRoster);
-        if (offer.GuestLimit is { } quota && quota < held)
-        {
-            var waiting = held - quota;
-            var missing = quota - offer.ProjectedAttendance;
-            var limited = BiographyText($"Guest tickets · {quota} · waiting {waiting}", $"Гостевых билетов · {quota} · в очереди {waiting}");
-            return missing <= 0 ? limited : limited + BiographyText($" · unconfirmed {missing}", $" · не подтверждено {missing}");
-        }
-        var noSeat = offer.EligibleRoster - held;
-        var pending = held - offer.ProjectedAttendance;
-        var seats = noSeat > 0 ? BiographyText($"Without seats · {noSeat}", $"Без мест · {noSeat}") : "";
-        if (pending <= 0) return noSeat == 0 ? BiographyText("Seats for everyone", "Мест хватит всем") : seats;
-        return (noSeat > 0 ? seats + "   /   " : "") + BiographyText(
-            $"Unconfirmed · {pending} · Council → Membership", $"Не подтверждено · {pending} · Совет → Состав");
+        var lines = new List<string>(3);
+        if (offer.WithoutTransport > 0) lines.Add(BiographyText(
+            $"Without seats · {offer.WithoutTransport}", $"Без мест · {offer.WithoutTransport}"));
+        if (offer.WaitingForTicket > 0) lines.Add(BiographyText(
+            $"Guest tickets · {offer.GuestLimit} · waiting {offer.WaitingForTicket}",
+            $"Гостевых билетов · {offer.GuestLimit} · в очереди {offer.WaitingForTicket}"));
+        if (offer.Unconfirmed > 0) lines.Add(BiographyText(
+            $"Unconfirmed · {offer.Unconfirmed} · Council → Membership",
+            $"Не подтверждено · {offer.Unconfirmed} · Совет → Состав"));
+        return lines.Count == 0 ? BiographyText("Seats for everyone", "Мест хватит всем") : string.Join("   /   ", lines);
     }
 
     private string TravelNames(IEnumerable<CharacterId> attending, IEnumerable<CharacterId> absent, bool estimate)

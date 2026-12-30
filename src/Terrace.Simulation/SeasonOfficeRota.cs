@@ -55,12 +55,12 @@ public sealed partial class CampaignSimulator
     // Ready includes both paid places and applicants beyond the vehicle limit.
     // Give the person waiting longest another chance. Use resolved paid journeys,
     // so cancelling, browsing and changing coordinators cannot reset the queue.
-    private IReadOnlyList<CharacterId> CouncilSeats(Organization group, Fixture fixture, MatchdayPlan? plan,
+    private IReadOnlyList<CharacterId> CouncilSeats(Organization group, Fixture fixture, int? places,
         IReadOnlyList<CharacterId> ready)
     {
         var work = RotaFor(group, fixture, ready);
         var contact = work.Result == SeasonOffice.Delivered ? work.Lead : null;
-        var held = SeatsFor(plan?.Capacity, ready.Count);
+        var held = SeatsFor(places, ready.Count);
         if (Math.Min(held, work.Places) == ready.Count)
             return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact).ToArray();
         var last = new Dictionary<CharacterId,DateOnly>();

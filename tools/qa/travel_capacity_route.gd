@@ -66,7 +66,12 @@ func inspect_offer(total: int, option: String, seats: int, price: int, cash: int
         var wanted := str({"price":price,"seats":seats,"count":"%d / %d" % [count,total],"balance":absi(cash-price)}[field])
         if field in ["price","balance"]:wanted+=("\u00a0ед." if ru else "\u00a0CU")
         if not check(actual == wanted, "%s %s expected %s, got %s" % [option,field,wanted,actual]):return false
-    var detail := (named("travel-fare-detail") as Label).text
+    var info:=named("travel-fare-detail") as Label
+    if not check(int(info.get_meta("transport_gap",-1))+int(info.get_meta("staff_gap",-1))+
+            int(info.get_meta("ticket_gap",-1))==total-count,"Double counted a passenger"):return false
+    var reserve:=named("travel-personal-hours") as Label
+    if not check(reserve and reserve.get_meta("hours",0)==7 and "7" in reserve.text,"Missing personal time"):return false
+    var detail := info.text
     if not check((str(total-count) in detail if count < total else ("Мест хватит всем" if ru else "Seats for everyone") in detail),
         "Forecast shortage mismatch: " + detail):return false
     if not check(review.is_visible_in_tree() == (cash >= price), "Review enabled for wrong balance"):return false
@@ -81,6 +86,27 @@ func inspect_offer(total: int, option: String, seats: int, price: int, cash: int
             (("Микроавтобус" if ru else "Minibus") in detail) == (total != 21), "Wrong contract " + detail):return false
         await shot("combined-%03d" % total)
     return true
+
+func inspect_inset(expected:int,tag:String)->bool:
+    if not await activate("visiting-detail-switch"):return false
+    for frame in 6:await process_frame
+    var inset:=named("visiting-detail")
+    var marks:=named("visiting-marks")
+    var faces:=named("visiting-people")
+    if not check(inset and inset.is_visible_in_tree() and marks and marks.get_meta("people",-1)==expected
+        and not marks.has_meta("quota") and not marks.get_meta("actual",true)
+        and root.get_visible_rect().encloses(inset.get_global_rect()) and
+        faces.find_children("*","TextureRect",true,false).size()==mini(expected,6),
+        "Bad visiting inset %d "%expected+str(inset.get_global_rect() if inset else null)):return false
+    if expected>6:
+        var more:=named("visiting-more") as Label
+        if not check(more and more.get_line_count()==1 and more.text=="+"+str(expected-6),"Wrapped count"):return false
+    await shot(tag)
+    if not await activate("visiting-detail-switch"):return false
+    for frame in 4:await process_frame
+    var chosen:=named("travel-preview-"+str(named("travel-fare-book").get_meta("option")))
+    return check(chosen and chosen.has_focus() and named("campaign-scroll").get_global_rect().encloses(chosen.get_global_rect()),
+        "Closing away section lost fare focus")
 
 func cancel_fleet(paid: Dictionary, refund: int) -> bool:
     if not await select_trip() or not await activate("matchday-cancel-travel"):return false
@@ -141,6 +167,8 @@ func trip(baseline: String,total: int) -> bool:
     if not check((named("travel-preview-away-combined") != null) == MIXED.has(total),"Wrong mixed fare availability"):return false
     for option in fares:
         if not await inspect_offer(total,option,fares[option][0],fares[option][1],cash):return false
+    if total in [3,21,200]:
+        if not await inspect_inset(mini(total,fares[fares.keys().back()][0]),"list-%03d"%total):return false
     var chosen := "away-combined" if total in [11,21] else "away-fleet" if total == 10 else "away-charter" if total in [8,50] else "away-rail"
     var expected: Array = fares[chosen]
     if not await pointer("travel-preview-" + chosen) or not await pointer("travel-focus-fare"):return false

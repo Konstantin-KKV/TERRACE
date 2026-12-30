@@ -1117,7 +1117,11 @@ public partial class MainScene
             });
         }
 
-        if(away) GuestAllocationChart(ground,organization.Id,fixture);
+        if (away)
+        {
+            BuildVisitingDetail(ground, organization, fixture, reading, forecast);
+            GuestAllocationChart(ground, organization.Id, fixture);
+        }
         else HomeExchangeDesk(ground,fixture,organization.Id);
         var note = SpreadLabel(ground, plan == null ? BiographyText(
             "Illustrative plan. Dots show people. Seat numbers and ground capacity are unknown.",
