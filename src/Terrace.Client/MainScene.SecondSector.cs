@@ -120,7 +120,7 @@ public partial class MainScene
         var phase = withdrawn ? T("WITHDRAWN", "ПОКАЗ ОТМЕНЁН") :
             played ? T("MATCH REPORT", "ИТОГ МАТЧА") : T("FORECAST", "ПРОГНОЗ");
         var title = BoldLabel(heading, phase + "   /   " + MatchDate(fixture.Date) + "   /   " +
-            _world.VenueOf(fixture).Ground, 26, TerraceDesign.Text);
+            GroundName(fixture), 26, TerraceDesign.Text);
         title.AddThemeFontOverride("font", _displayFont);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;

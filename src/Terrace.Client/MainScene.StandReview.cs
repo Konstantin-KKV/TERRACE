@@ -180,7 +180,7 @@ public partial class MainScene
         body.AddChild(mask);
         var old = stage.CustomMinimumSize;
         var ticketCaption = stage.PrintCaption;
-        var place = MatchDate(game.Date) + "   /   " + _world.VenueOf(game).Ground;
+        var place = MatchDate(game.Date) + "   /   " + GroundName(game);
         var reset = stage.BeginStandReview();
         stage.CustomMinimumSize = Vector2.Zero;
         stage.Reparent(mask,false);

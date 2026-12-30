@@ -46,7 +46,7 @@ public partial class MainScene
         }
         var rest=review.FreeBefore-review.Hours;
         var funds=review.CashBefore-review.Cost;
-        var after=T("Afterwards · ","Останется · ")+CareerUi("hours-short",rest)+" · "+Money(funds)+T(" units"," ед.");
+        var after=T("Afterwards · ","Останется · ")+CareerUi("hours-short",rest)+" · "+Money(funds);
         bool Has(PersonalActionKind kind)=>review.Sources.Any(a=>a.Kind==kind);
         if (Has(PersonalActionKind.Study))
             after+=T(" · logistics "," · логистика ")+(review.Classes+1)+"/"+PersonalCareer.EducationTarget;

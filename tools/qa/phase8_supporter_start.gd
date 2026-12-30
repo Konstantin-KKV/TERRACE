@@ -74,7 +74,7 @@ func check_opening_week(job:int)->bool:
             "Wrong opening time for day "+str(i)):return false
         if not acceptance_bounds(marker):return false
     var pay:=node("opening-pay") as Label
-    if not check(pay and str([30,22,52][job]) in pay.text and node("opening-household")!=null,
+    if not check(pay and (str([30,22,52][job])+choose("\u00a0CU","\u00a0ед.")) in pay.text and node("opening-household")!=null,
         "Expected local payroll and first household date"):return false
     var goal:=node("application-goal") as OptionButton
     if not check(goal.get_item_text(goal.selected) in (node("opening-goal") as Label).text and

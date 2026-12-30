@@ -145,12 +145,12 @@ public partial class MainScene
         {
             var partner = OrganizationName(partnerId);
             price = BiographyText(
-                $"{layout} · {Money(selected.OrganizerCost)} from {org.Name} + {Money(selected.PartnerCost)} from {partner} if the partner accepts.",
-                $"{layout} · {Money(selected.OrganizerCost)} от {org.Name} + {Money(selected.PartnerCost)} от {partner}, если партнёр согласится.");
+                $"{layout} · {Money(selected.OrganizerCost)} from {OrganizationName(org.Id)} + {Money(selected.PartnerCost)} from {partner} if the partner accepts.",
+                $"{layout} · {Money(selected.OrganizerCost)} от {OrganizationName(org.Id)} + {Money(selected.PartnerCost)} от {partner}, если партнёр согласится.");
         }
         else
-            price = BiographyText($"{layout} · {Money(selected.OrganizerCost)}\nPayer: {org.Name}",
-                $"{layout} · {Money(selected.OrganizerCost)}\nПлательщик: {org.Name}");
+            price = BiographyText($"{layout} · {Money(selected.OrganizerCost)}\nPayer: {OrganizationName(org.Id)}",
+                $"{layout} · {Money(selected.OrganizerCost)}\nПлательщик: {OrganizationName(org.Id)}");
         _homeOrderPrice.Text = price;
         _homeOrderOffer.Visible = _simulator.AvailableClubOffer(org.Id) != null;
         if (_homeOrderOffer.Visible)
@@ -177,8 +177,8 @@ public partial class MainScene
 
         // Today's eligible head count against the minimum. Who takes part is decided from the matchday roster.
         var counted = selected.PartnerId is { } joint
-            ? BiographyText($"{selected.OrganizerParticipants} from {org.Name} + {selected.PartnerParticipants} from {OrganizationName(joint)}",
-                $"{selected.OrganizerParticipants} от {org.Name} + {selected.PartnerParticipants} от {OrganizationName(joint)}")
+            ? BiographyText($"{selected.OrganizerParticipants} from {OrganizationName(org.Id)} + {selected.PartnerParticipants} from {OrganizationName(joint)}",
+                $"{selected.OrganizerParticipants} от {OrganizationName(org.Id)} + {selected.PartnerParticipants} от {OrganizationName(joint)}")
             : selected.OrganizerParticipants.ToString(UiCulture);
         _homeOrderRoster.Text = BiographyText(
             $"Eligible today: {counted}. Needed on {OverviewDate(fixture.Date)}: {selected.Layout.MinimumParticipants}. Attendance is filed after the display.",

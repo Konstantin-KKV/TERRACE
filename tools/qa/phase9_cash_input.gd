@@ -8,7 +8,7 @@ func review()->bool:
     var purpose:=spend.get_parent().get_child(1) as LineEdit
     purpose.text=""
     if not await activate(spend):return false
-    if not verify(purpose.has_focus() and text_of("cashbook-spendable")=="1000" and
+    if not verify(purpose.has_focus() and text_of("cashbook-spendable")==units_of("1000") and
         local("Enter the spending purpose first","Укажите назначение расхода") in text_of("campaign-status"),
         "Empty purpose charged or failed silently"):return false
     line.grab_focus()
@@ -23,13 +23,13 @@ func review()->bool:
             root.push_input(event,true)
             await process_frame
     print("CASH ENTRY ",line.text," value=",amount.value)
-    if not verify(local("982.65","982,65") in text_of("cashbook-expense-preview") and text_of("cashbook-spendable")=="1000",
+    if not verify(local("982.65","982,65") in text_of("cashbook-expense-preview") and text_of("cashbook-spendable")==units_of("1000"),
         "No preview during typing"):return false
     await key(KEY_ENTER)
     await ready_day()
     print("CASH COMMITTED ",line.text," value=",amount.value," ",text_of("cashbook-expense-preview"))
     if not verify(is_equal_approx(amount.value,17.35) and local("982.65","982,65") in text_of("cashbook-expense-preview")
-        and text_of("cashbook-spendable")=="1000","Wrong amount committed from native typing"):return false
+        and text_of("cashbook-spendable")==units_of("1000"),"Wrong amount committed from native typing"):return false
     var note:=local("Newspaper paper","Газетная бумага")
     purpose.text=note
     if not await shot("01-input",line) or not await activate(spend) or not await go("campaign-save-command"):return false

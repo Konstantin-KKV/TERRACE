@@ -41,21 +41,21 @@ func review()->bool:
         await type_draft(line,raw)
         if not verify(line.text==raw.replace(",",".") and line.is_editing(),"Keystrokes did not reach editor "+raw):return false
         print("DRAFT RAW ",raw," line=",line.text," focus=",line.has_focus()," disabled=",spend.disabled)
-        if not prior and not verify(spend.disabled and text_of("cashbook-spendable")=="1000","Invalid live draft "+raw):return false
+        if not prior and not verify(spend.disabled and text_of("cashbook-spendable")==units_of("1000"),"Invalid live draft "+raw):return false
         if count%2:await key(KEY_ENTER)
         else:purpose.grab_focus()
         await ready_day()
         print("DRAFT ",raw," -> ",line.text," value=",amount.value," enabled=",not spend.disabled)
         if not spend.disabled:accepted+=1
         if not prior:
-            if not verify(spend.disabled and line.text==raw.replace(",",".") and text_of("cashbook-spendable")=="1000",
+            if not verify(spend.disabled and line.text==raw.replace(",",".") and text_of("cashbook-spendable")==units_of("1000"),
                 "Changed amount enabled or hidden"):return false
             if not verify(local("decimal places","знаков после запятой") in text_of("cashbook-expense-preview") and
                 spend.accessibility_description==text_of("cashbook-expense-preview"),"Missing entry explanation"):return false
             # A queued activation must hit the same guard as the disabled button.
             spend.pressed.emit()
             await ready_day()
-            if not verify(spend.disabled and purpose.text==note and text_of("cashbook-spendable")=="1000",
+            if not verify(spend.disabled and purpose.text==note and text_of("cashbook-spendable")==units_of("1000"),
                 "Stale action charged or cleared a rejected entry"):return false
         if count==1 and not await shot("01-invalid",line):return false
     if prior:

@@ -1913,6 +1913,8 @@ public partial class MainScene : Control
     {
         var organization = GetSelectedOrganization();
         _balanceLabel.Text = Money(organization.Cash);
+        _balanceLabel.TooltipText = _balanceLabel.AccessibilityDescription = OrganizationName(organization.Id) +
+            BiographyText(" · group balance in campaign units · ", " · касса группы в игровых единицах · ") + _balanceLabel.Text;
         _spendingAmount.MaxValue = Math.Max(.01, (double)organization.Cash);
         _spendingAmount.Editable = organization.Cash >= .01m && !_world.IsDissolved(organization.Id);
         PreviewExpense();
@@ -2062,7 +2064,7 @@ public partial class MainScene : Control
                 : OverviewDate(day.Day) + " · " + AwayDayLabel(day.Choice, day.Result);
             if (day?.Wage is { } id && _world.Transactions.FirstOrDefault(t => t.Id == id) is { } wage)
                 update += " +" + Money(wage.Amount);
-            _statusLabel.Text = update + Ui("advance-personal", _world.PersonalBalance(career.CharacterId));
+            _statusLabel.Text = update + Ui("advance-personal", Money(_world.PersonalBalance(career.CharacterId)));
             return;
         }
         _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)

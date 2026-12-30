@@ -532,7 +532,8 @@ public partial class MainScene
     /// </summary>
     private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading, SportingOutlook outlook)
     {
-        var (groundName, city) = _world.VenueOf(fixture);
+        var city = _world.VenueOf(fixture).City;
+        var groundName = GroundName(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
 
         var poster = new PanelContainer { Name = "fixture-poster" };
@@ -1024,7 +1025,7 @@ public partial class MainScene
 
     private void BuildGroundSurvey(VBoxContainer parent, Organization organization, Fixture fixture, GroundReading reading, AwayForecast forecast)
     {
-        var (groundName, _) = _world.VenueOf(fixture);
+        var groundName = GroundName(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
         var ground = DocumentSurface(parent, "panel_dark", TerraceDesign.Base, 1, 15, 11);
         ground.Name = "matchday-ground-survey";
@@ -1329,7 +1330,8 @@ public partial class MainScene
         var venue = _simulator.MatchdayVenueFor(organization.Id, fixture.Id);
         var played = fixture.Result is not null;
         var displayFixture = venue == MatchdayVenue.Home && fixture.Kind != FootballFixtureKind.NationalFriendly;
-        var (groundName, city) = _world.VenueOf(fixture);
+        var city = _world.VenueOf(fixture).City;
+        var groundName = GroundName(fixture);
 
         var club = _world.Clubs[organization.ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
@@ -1449,7 +1451,7 @@ public partial class MainScene
             : payments.Count == 0 ? Ui("matchday-unpaid") : Ui("matchday-paid"), 19, Ink);
         OverviewLabel(paidText, Ui("matchday-bal", Money(organization.Cash)), 19, MutedInk);
         var netPaid = payments.Sum(item => item.Cost) - (refund?.Refund ?? 0m);
-        var total = EditorialLabel(money, Money(netPaid), 50, payments.Count == 0 ? MutedInk : Ink);
+        var total = EditorialLabel(money, Money(netPaid), Money(netPaid).Length > 9 ? 32 : 40, payments.Count == 0 ? MutedInk : Ink);
         total.Name = "matchday-net-paid";
         total.CustomMinimumSize = new Vector2(84, 0);
         total.HorizontalAlignment = HorizontalAlignment.Center;

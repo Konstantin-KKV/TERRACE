@@ -1774,7 +1774,7 @@ public partial class MainScene
     {
         var lines = new List<string>
         {
-            WorkshopUi("design-quote", quote.Budget, quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
+            WorkshopUi("design-quote", Money(quote.Budget), quote.MinimumParticipants, quote.PreparationDays, quote.EstimatedQuality)
         };
         if (_draftLayers.Count == 0)
         {
@@ -1800,13 +1800,15 @@ public partial class MainScene
         {
             var rest = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers.Where((_, index) => index != _selectedLayer).ToList());
             lines.Add(WorkshopUi("order-layer", _selectedLayer + 1, Signed(quote.Budget - rest.Budget),
-                Signed(quote.MinimumParticipants - rest.MinimumParticipants), Signed(quote.PreparationDays - rest.PreparationDays),
-                Signed(quote.EstimatedQuality - rest.EstimatedQuality)));
+                CountDelta(quote.MinimumParticipants - rest.MinimumParticipants), CountDelta(quote.PreparationDays - rest.PreparationDays),
+                CountDelta(quote.EstimatedQuality - rest.EstimatedQuality)));
         }
         var materials = quote.MaterialCells.OrderBy(m => m.Key).Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}");
         lines.Add(WorkshopUi("order-materials", string.Join(", ", materials)));
         return lines;
     }
 
-    private string Signed(decimal value) => value == 0m ? "0" : (value > 0m ? "+" : "−") + Money(Math.Abs(value));
+    private string CountDelta(int value) => value.ToString("+0;−0;0", UiCulture);
+
+    private string Signed(decimal value) => value == 0m ? Money(0m) : (value > 0m ? "+" : "−") + Money(Math.Abs(value));
 }

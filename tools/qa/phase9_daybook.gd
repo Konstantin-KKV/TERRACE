@@ -1,5 +1,8 @@
 extends "cashbook_decisions_route.gd"
 
+func units_of(value:String)->String:
+    return value+local("\u00a0CU","\u00a0ед.")
+
 func ready_day()->void:
     for frame in 12:await process_frame
 
@@ -11,17 +14,17 @@ func day_ok(date:String,money:String)->bool:
     await ready_day()
     print("CASH DAY ",date," ",readout.text," ",readout.get_global_rect())
     return verify(day.has_focus() and readout.get_meta("date")==date and readout.text==day.accessibility_description
-        and readout.text.ends_with(money) and readout.get_line_count()==1
+        and readout.text.ends_with(units_of(money.replace(" → ",units_of("")+" → "))) and readout.get_line_count()==1
         and named("campaign-scroll").get_global_rect().grow(1).encloses(readout.get_global_rect()),"Wrong or clipped daily balance")
 
 func review()->bool:
     if not await go("nav-records"):return false
-    if not verify(text_of("cashbook-month-opening").ends_with("1000") and not named("cashbook-day-review").is_visible_in_tree(),
+    if not verify(text_of("cashbook-month-opening").ends_with(units_of("1000")) and text_of("cashbook-owner")==local("Group cash · available","Касса группы · доступно") and not named("cashbook-day-review").is_visible_in_tree(),
         "Opening cash treated as a receipt"):return false
     if not await go("nav-overview") or not await go("hq-rent-room") or not await go("nav-records"):return false
     if not await day_ok("2026-07-01","1000 → 865"):return false
-    if not verify("−135" in text_of("cashbook-day-review") and text_of("cashbook-committed-balance").ends_with(" 850")
-        and text_of("cashbook-estimated-balance").ends_with(" 700"),"Lost rent, reserve or estimate"):return false
+    if not verify("−135" in text_of("cashbook-day-review") and text_of("cashbook-committed-balance").ends_with(units_of(" 850"))
+        and text_of("cashbook-estimated-balance").ends_with(units_of(" 700")),"Lost rent, reserve or estimate"):return false
     if not await shot("01-rent",named("cashbook-day-review")):return false
     if not await go("campaign-advance-day") or not await go("read-audit"):return false
     var spend:=button(local("Spend","Оплатить"))
@@ -30,9 +33,9 @@ func review()->bool:
     var precise:=OS.get_cmdline_user_args().has("--precise")
     for invalid in [0,-15,1e32]:
         amount.value=invalid
-        if not verify(spend.disabled and text_of("cashbook-spendable")=="865","Allowed invalid expense"):return false
+        if not verify(spend.disabled and text_of("cashbook-spendable")==units_of("865"),"Allowed invalid expense"):return false
     amount.value=866
-    if not verify(spend.disabled and "1" in text_of("cashbook-expense-preview") and text_of("cashbook-spendable")=="865",
+    if not verify(spend.disabled and "1" in text_of("cashbook-expense-preview") and text_of("cashbook-spendable")==units_of("865"),
         "Overspend silently reduced or allowed"):return false
     amount.value=860
     if not verify(not spend.disabled and local("Short by 10","Не хватает 10") in text_of("cashbook-expense-preview"),

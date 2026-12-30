@@ -34,7 +34,11 @@ public partial class MainScene
         var deskHeading = BoldLabel(cover, Ui("ledger-title").ToUpper(UiCulture), 21, new Color("efc985"));
         deskHeading.AddThemeFontOverride("font", _figureFont);
         deskHeading.AddThemeColorOverride("font_shadow_color", new Color("181712"));
-        OverviewLabel(cover, _russian ? "Свободные деньги" : "Spendable cash", 24, Sheet);
+        var caption = OverviewLabel(cover, BiographyText("Group cash · available", "Касса группы · доступно"), 24, Sheet);
+        caption.Name = "cashbook-owner";
+        caption.TooltipText = caption.AccessibilityDescription = BiographyText(
+            "CU means campaign units. Restricted funds are separate. Upcoming bills have not been deducted.",
+            "Суммы указаны в игровых единицах. Целевые фонды учитываются отдельно. Будущие платежи ещё не списаны.");
         _balanceLabel = EditorialLabel(cover, string.Empty, 64, Sheet);
         _balanceLabel.Name = "cashbook-spendable";
         _balanceLabel.AddThemeFontOverride("font", _figureFont);
@@ -141,7 +145,7 @@ public partial class MainScene
 
     private void RefreshCashbookOpening(Organization organization)
     {
-        _cashbookDate.Text = organization.Name + "    /    " + MatchDate(_world.CurrentDate);
+        _cashbookDate.Text = OrganizationName(organization.Id) + "    /    " + MatchDate(_world.CurrentDate);
         ClearChildren(_cashbookMonth);
         ClearChildren(_cashbookMovements);
         _cashbookMovements.Hide();
@@ -264,7 +268,7 @@ public partial class MainScene
         var due = _simulator.CashbookPaymentsOf(organization.Id);
         var committed = due.Sum(p => p.Amount);
         _cashbookReserve.Visible = committed > 0;
-        _cashbookReserve.Text = BiographyText("After bills  ", "После обязательств  ") +
+        _cashbookReserve.Text = BiographyText($"Due {Money(committed)}   /   after bills  ", $"К оплате {Money(committed)}   /   останется  ") +
             (organization.Cash >= committed ? Money(organization.Cash - committed) : CashbookRemainder(organization.Cash - committed));
         RefreshCashbookEstimate(organization, organization.Cash - committed);
         if (due.Count == 0)

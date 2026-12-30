@@ -199,7 +199,7 @@ public partial class MainScene
 
     private string PaperCustody(OrganizationId owner) => PaperUi("held", OrganizationName(owner));
 
-    private string PaperMoney(decimal amount) => PaperUi("money", amount.ToString("N2", UiCulture));
+    private string PaperMoney(decimal amount) => CampaignCurrency.Format(amount, UiCulture, _russian, receipt: true);
 
     private string PaperDays(int count) => _russian ? $"{count} {RussianDays(count)}" : PaperUi(count == 1 ? "day" : "days", count);
 

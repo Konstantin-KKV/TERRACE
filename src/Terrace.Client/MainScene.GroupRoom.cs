@@ -1182,7 +1182,7 @@ public partial class MainScene
     private string GroundName(Fixture fixture) =>
         Terrace.Application.PilotNames.Ground(_world.GroundIdOf(fixture), _world.VenueOf(fixture).Ground).In(_russian);
 
-    private string Money(decimal value) => value.ToString("0.##", UiCulture);
+    private string Money(decimal value) => CampaignCurrency.Format(value, UiCulture, _russian);
 
     private string LongDate(DateOnly date) => MatchDate(date);
 

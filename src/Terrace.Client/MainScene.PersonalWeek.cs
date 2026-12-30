@@ -297,7 +297,7 @@ public partial class MainScene
         }
         if (slot.Local is { } visit)
         {
-            var price = Money(visit.Cost)+T(" units"," ед.");
+            var price = Money(visit.Cost);
             var title = OralLeaf.Thursday(visit.Activity,visit.Day)
                 ? T("Two calls for a pass","Как попросить пас") : ActivityTitle(visit.Activity);
             var invitation = title+" · "+CharacterName(visit.Host.Value)+" · "+H(CityVisit.Hours)+" · "+price;

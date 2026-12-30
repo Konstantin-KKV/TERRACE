@@ -47,7 +47,7 @@ public partial class MainScene
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
             ["chooser-title"] = ("Begin a personal career", "Начать личную карьеру"),
-            ["chooser-intro"] = ("Choose a supporter · savings {0}", "Выберите болельщика · сбережения {0} ед."),
+            ["chooser-intro"] = ("Choose a supporter · savings {0}", "Выберите болельщика · сбережения {0}"),
             ["begin-career"] = ("Begin personal career", "Начать личную карьеру"),
             ["no-eligible"] = ("This campaign has no eligible supporter.", "В этой кампании нет подходящего болельщика."),
             ["all-clubs"] = ("All clubs", "Все клубы"),
@@ -60,7 +60,7 @@ public partial class MainScene
             ["career-started"] = ("Personal career started in the current campaign.", "Личная карьера начата в текущей кампании."),
             ["diary-kicker"] = ("Supporter's diary", "Дневник болельщика"),
             ["diary-owner"] = ("{0} supporter · age {1} · kept since {2}", "болельщик {0} · возраст {1} · ведётся с {2}"),
-            ["funds-unit"] = ("units in personal funds", "ед. личных средств"),
+            ["funds-unit"] = ("personal funds", "личные средства"),
             ["not-done"] = ("Not done: {0} Nothing was paid or recorded.", "Не выполнено: {0} Ничего не оплачено и не записано."),
             ["entry-paid"] = (", paid {0}", ", оплачено {0}"),
             ["entry-match"] = ("Match: {0}", "Матч: {0}"),
@@ -120,15 +120,15 @@ public partial class MainScene
             ["record-returned"] = ("Ticket returned", "Билет возвращён"),
             ["record-missed"] = ("Missed departure · connection released", "Пропуск отправления · второй билет сдан"),
             ["rail-paid"] = ("paid", "оплачено"),
-            ["trade-funds"] = ("Funds {0} → {1} units", "Средства: {0} → {1} ед."),
-            ["trade-funds-short"] = ("Funds {0}: {1} units short", "Средства: {0}, не хватает {1} ед."),
+            ["trade-funds"] = ("Funds {0} → {1}", "Средства: {0} → {1}"),
+            ["trade-funds-short"] = ("Funds {0}: {1} short", "Средства: {0}, не хватает {1}"),
             ["trade-hours"] = ("Matchday free time {0} h → {1} h", "Свободно в день матча: {0} ч → {1} ч"),
             ["trade-hours-short"] = ("Matchday free time {0} h: {1} h short", "Свободно в день матча: {0} ч, не хватает {1} ч"),
             ["offer-book"] = ("Pay {0} and book", "Оплатить {0} и забронировать"),
             ["offer-booked"] = ("Booked {0} on the shared football calendar.", "Бронь внесена в календарь: {0}."),
             ["group-field"] = ("Group", "Группа"),
             ["group-booked"] = ("{0} booked {1} on {2}.", "«{0}»: бронь «{1}» от {2}."),
-            ["fan-id"] = ("Register personal Fan ID ({0} units)", "Оформить личный Fan ID ({0} ед.)"),
+            ["fan-id"] = ("Register personal Fan ID ({0})", "Оформить личный Fan ID ({0})"),
             ["record-title"] = ("Personal record", "Личные записи"),
             ["record-col-date"] = ("Date", "Дата"),
             ["record-col-entry"] = ("Entry", "Запись"),
@@ -1231,7 +1231,7 @@ public partial class MainScene
                 effect += BiographyText(" · check household costs", " · проверьте расходы на хозяйство");
             var balance = blocked is not null ? null : BiographyText(
                 $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")
-                + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)} units", $" и {Money(wallet-cost)} ед."));
+                + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)}", $" и {Money(wallet-cost)}"));
             var terms = CareerUi("hours-short", duration)
                 + (cost == 0 ? "" : BiographyText($" · {Money(cost)} units", $" · {Money(cost)} ед."));
             var showWindow = kind == PersonalActionKind.Housework && blocked==null && window!=null;
