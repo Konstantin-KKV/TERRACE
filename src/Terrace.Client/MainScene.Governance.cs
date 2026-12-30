@@ -535,6 +535,7 @@ public partial class MainScene
         _assemblyStatements = new FoldableContainer { Title = Ui("assembly-statements"), Folded = true };
         section.AddChild(_assemblyStatements);
         _assemblyStanceText = OverviewLabel(_assemblyStatements, string.Empty, 20, Ink);
+        _assemblyStanceText.Name = "assembly-statements-body";
         _factionLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_factionLabel);
 
@@ -570,6 +571,8 @@ public partial class MainScene
         var voting = view.Authority.Select(item => item.CharacterId).ToHashSet();
         var stances = policy?.DeclaredStances.Where(item => voting.Contains(item.CharacterId))
             .ToDictionary(item => item.CharacterId) ?? new Dictionary<CharacterId, DeclaredStance>();
+        _assemblyStanceText.Text = policy is null ? string.Empty : string.Join("\n", view.Authority.Select(voter =>
+            CharacterName(voter.CharacterId) + "  —  " + PublicStatement(policy, stances.GetValueOrDefault(voter.CharacterId))));
         RenderAssemblyDocket(organization, view, policy, dispute, stances);
         var table = _assemblyRoll;
         ClearChildren(table);
@@ -712,15 +715,10 @@ public partial class MainScene
         authority.VerticalAlignment = VerticalAlignment.Center;
         authority.Name = "council-authority";
         authority.MouseFilter = MouseFilterEnum.Pass;
-        authority.TooltipText = string.Join("\n", seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));
+        authority.TooltipText = ExplainAuthority(seat);
         if (policy is not null)
         {
-            var said = stance is null
-                ? BiographyText("Has not said where they stand.", "Позицию пока не заявлял(а).")
-                : stance.Position == PolicyPosition.Uncommitted
-                    ? BiographyText($"Declared undecided · {MatchDate(stance.DeclaredOn)}", $"Заявил(а), что не определился(ась) · {MatchDate(stance.DeclaredOn)}")
-                    : BiographyText($"Declared: {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}",
-                        $"Заявил(а): {PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position))} · {MatchDate(stance.DeclaredOn)}");
+            var said = PublicStatement(policy, stance);
             var declaration = OverviewLabel(spread, said, 17, stance is null ? MutedInk : Ink);
             declaration.Name = "council-declared";
             declaration.VerticalAlignment = VerticalAlignment.Center;
@@ -763,10 +761,47 @@ public partial class MainScene
         "Consistency with the rules" => "Соблюдение правил", _ => label
     };
 
+    private string AuthorityEvidence(AuthorityAssessment voter, AuthorityComponent item)
+    {
+        var n = item.Count;
+        var other = item.SecondaryCount;
+        return item.Label switch
+        {
+            "Standing" => MembershipStatusLabel(voter.Status) + " · " + OrganizationName(GetSelectedOrganization().Id),
+            "Participation" => BiographyText($"Matches attended with the group — {n}", $"Матчи вместе с группой — {n}"),
+            "Achievements" => BiographyText($"Full displays — {n}, partial — {other}", $"Полностью раскрыты — {n}, частично — {other}"),
+            "Community contribution" => BiographyText($"Group events attended — {n}", $"Участие в делах группы — {n}"),
+            "Supporter duties" => BiographyText($"Workshop or mentoring sessions — {n}", $"Занятия в мастерской и с новичками — {n}"),
+            "Regard of members" => BiographyText($"Known ties · trust — {n}, reservations — {other}",
+                $"Известные связи · доверяют — {n}, насторожены — {other}"),
+            "Mentorship" => (item.Mentor ? BiographyText("Mentor skill · ", "Навык наставника · ") : "")
+                + BiographyText($"Sponsored recruits still in good standing — {n}, expelled — {other}",
+                    $"По поручительству · остаются в группе — {n}, исключены — {other}"),
+            "Leadership ability" => BiographyText("Strategy skill", "Навык стратега"),
+            "Consistency with the rules" => BiographyText($"Admission exceptions — {n}", $"Исключения из правил приёма — {n}"),
+            _ => item.Basis
+        };
+    }
+
+    private string ExplainAuthority(AuthorityAssessment voter) => string.Join("\n", voter.Components.Select(item =>
+        $"{AuthorityCaption(item.Label)} {item.Points:+0;-0}  ·  {AuthorityEvidence(voter, item)}"));
+
+    private string PublicStatement(PolicyDispute policy, DeclaredStance stance)
+    {
+        if (stance is null) return BiographyText("No public statement", "Заявления нет");
+        var position = stance.Position == PolicyPosition.Uncommitted
+            ? BiographyText("Undecided", "Решение пока не принято")
+            : PolicyPositionTitle(policy.PolicyId, stance.Position, policy.Label(stance.Position));
+        return position + "  ·  " + MatchDate(stance.DeclaredOn);
+    }
+
     private void RefreshGovernance()
     {
         var focus = GetViewport().GuiGetFocusOwner();
         var actionFocus = focus is Button && _policyButtons.IsAncestorOf(focus) ? focus.Name.ToString() : null;
+        // Removing the focused motion emits FocusExited. Let the old preview
+        // close before painting the terms for the newly opened question.
+        ClearChildren(_policyButtons);
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewGovernance(organization.Id);
         _authorityLabel.Text = BiographyText($"Full members  {view.Authority.Count}   /   Ballot seats  {view.BallotSeats.Count}",
@@ -793,7 +828,7 @@ public partial class MainScene
                 var metric = PrintLine(details, AuthorityCaption(component.Label), component.Points.ToString("+0;-0;0"));
                 foreach (var child in metric.GetChildren().OfType<Label>())
                 {
-                    child.TooltipText = component.Basis;
+                    child.TooltipText = AuthorityEvidence(voter, component);
                     child.MouseFilter = MouseFilterEnum.Pass;
                 }
             }
@@ -804,8 +839,6 @@ public partial class MainScene
         if (view.Dispute is null) _assemblyStatements.Folded = true;
         var lines = new List<string>();
         BuildCouncilTable(organization, view, view.Dispute is null ? null : _simulator.OpenDispute(organization.Id), view.Dispute);
-        if (view.Dispute is { } dispute)
-            _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
         if (view.Dispute is not null && view.Factions.Count == 0)
             lines.Add(BiographyText(view.FactionSummary,"Для фракции нужны два участника с общей заявленной позицией или один с четвертью общего авторитета."));
         if (view.WorkingGroups.Count > 0)
@@ -849,12 +882,11 @@ public partial class MainScene
         _factionLabel.Text = string.Join("\n", lines);
         _factionLabel.Visible = lines.Count > 0;
 
-        ClearChildren(_policyButtons);
         foreach (var policy in view.Policies.Where(item => item.UnavailableReason is null))
         {
             var policyId = policy.PolicyId;
             var title = PolicyTitle(policyId, policy.Title);
-            var button = DocketAction(Ui("assembly-raise", title), $"assembly-raise-{policyId}", () => RunGovernance(() =>
+            var button = DocketAction(title, $"assembly-raise-{policyId}", () => RunGovernance(() =>
             {
                 _simulator.Execute(new RaisePolicyQuestionCommand(organization.Id, policyId));
                 return BiographyText("The assembly has the question. Members' declared positions are on record.",

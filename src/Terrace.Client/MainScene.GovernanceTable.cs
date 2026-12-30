@@ -158,6 +158,7 @@ public partial class MainScene
         _speakerName = BoldLabel(identity, string.Empty, 22, TerraceDesign.Text);
         _speakerName.Name = "council-speaker-name";
         _speakerStanding = OverviewLabel(identity, string.Empty, 18, TerraceDesign.Muted);
+        _speakerStanding.Name = "council-speaker-standing";
         var strip = new VBoxContainer();
         journal.AddChild(strip);
         strip.Name = "assembly-decision-strip";
@@ -1094,12 +1095,10 @@ public partial class MainScene
             void ShowSpeaker()
             {
                 if (person.IsQueuedForDeletion() || !person.IsInsideTree()) return;
-                if (_speakingSeat != person)
-                {
-                    if (IsInstanceValid(_speakingSeat)) _speakingSeat.QueueRedraw();
-                    _speakingSeat = person;
-                    person.QueueRedraw();
-                }
+                if (_speakingSeat == person) return;
+                if (IsInstanceValid(_speakingSeat)) _speakingSeat.QueueRedraw();
+                _speakingSeat = person;
+                person.QueueRedraw();
                 _speakerImage.GetParent<Control>().Visible = true;
                 BindSupporterPrint(_speakerImage, id);
                 _speakerName.Text = CharacterName(id);
@@ -1116,8 +1115,10 @@ public partial class MainScene
                     _speakerStanding.Text += "  ·  " + position + "  /  " + MatchDate(declaration.DeclaredOn);
                 }
                 _speakerStanding.MouseFilter = MouseFilterEnum.Pass;
-                _speakerStanding.TooltipText = seat is null ? string.Empty : string.Join("\n",
-                    seat.Components.Select(component => $"{component.Label} {component.Points:+0;-0} - {component.Basis}"));
+                var evidence = seat is null ? string.Empty : ExplainAuthority(seat);
+                if (seat is not null && policy is not null)
+                    evidence = PublicStatement(policy, declaration) + "\n" + evidence;
+                _speakerStanding.AccessibilityDescription = _speakerStanding.TooltipText = evidence;
             }
             name.FocusEntered += ShowSpeaker;
             name.MouseEntered += ShowSpeaker;
@@ -1130,6 +1131,12 @@ public partial class MainScene
             var office = OverviewLabel(label, standing, 17, Ink);
             office.Name = "assembly-standing";
             name.AccessibilityDescription = standing + ". " + BiographyText("Open supporter profile", "Открыть личное дело");
+            if (seat is not null && policy is not null)
+            {
+                var words = PublicStatement(policy, publicPosition);
+                name.AccessibilityDescription += " · " + words;
+                name.TooltipText = words + "\n" + ExplainAuthority(seat);
+            }
             // Avoid measuring an autowrapped control at zero width on a freshly rebuilt agenda.
             office.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 0);
             name.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, 44);

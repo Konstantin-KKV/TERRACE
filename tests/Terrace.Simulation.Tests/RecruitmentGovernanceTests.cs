@@ -228,7 +228,11 @@ public class RecruitmentGovernanceTests
         Assert.Equal(new Relationship(Aida, Nikita, 45, 40, true), world.Relationships.Single(edge => edge.From == Aida && edge.To == Nikita));
         var aida = simulator.AuthorityOf(North).Single(item => item.CharacterId == Aida);
         Assert.Equal(aidaBefore + 6, aida.Total);
-        Assert.Equal(3, aida.Components.Single(component => component.Label == "Mentorship").Points);
+        var mentoring = aida.Components.Single(component => component.Label == "Mentorship");
+        Assert.Equal(3, mentoring.Points);
+        Assert.Equal(1, mentoring.Count);
+        Assert.Equal(0, mentoring.SecondaryCount);
+        Assert.False(mentoring.Mentor);
         Assert.Equal(3, aida.Components.Single(component => component.Label == "Regard of members").Points);
 
         // The whole exchange is the organization's own business.
@@ -337,6 +341,26 @@ public class RecruitmentGovernanceTests
         Assert.Equal(MembershipStatus.RegularMember, world.Organizations[North].Members[Sofia]);
         Assert.Single(world.History, item => item.Type == "MembershipChanged");
         Assert.Empty(world.MembershipCandidacies);
+    }
+
+    [Fact]
+    public void Council_explanations_keep_the_role_and_original_evidence_when_office_changes()
+    {
+        var (_, simulator) = NorthOfFour();
+        var initial = simulator.AuthorityOf(North).Single(a => a.CharacterId == Mikhail);
+        Assert.True(initial.Components.Single(c => c.Label == "Mentorship").Mentor);
+        simulator.Execute(new SetLeaderCommand(North, Aida));
+        var after = simulator.AuthorityOf(North).Single(a => a.CharacterId == Mikhail);
+        Assert.False(after.HoldsOffice);
+        Assert.Equal(initial.Components.ToArray(), after.Components.ToArray());
+        var fixture = new FixtureId(Guid.Parse("40000000-0000-0000-0000-000000000001"));
+        simulator.Execute(new ConfirmMatchdayPlanCommand(North, fixture,
+            MatchdayPlanCatalog.PilotOptions.First(option => option.Venue == MatchdayVenue.Home).Id));
+        simulator.AdvanceTo(new DateOnly(2026, 7, 10));
+        var present = simulator.ViewGovernance(North).Authority.Single(a => a.CharacterId == Nikita);
+        var attendance = present.Components.Single(c => c.Label == "Participation");
+        Assert.Equal(1, attendance.Count);
+        Assert.Equal(2, attendance.Points);
     }
 
     [Fact]

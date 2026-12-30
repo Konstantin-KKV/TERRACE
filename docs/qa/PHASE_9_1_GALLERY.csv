@@ -25,3 +25,7 @@ view,lang,before_rev,before,after_rev,after,note
 Аренда,RU,,,a3abf369,fit24/city/room-rented.png,Оплачена аренда. Остаток 865 ед.
 Мастерская в штабе,EN,,,a3abf369,fit24/fit/room-fitted.png,После завершения работ доступен уровень 3.
 Культурный центр,RU,,,a3abf369,fit24/city/room-cultural-centre.png,Два предмета и выставка на четвёртом уровне.
+Снимок в совете,RU,,,0eec2327,fit25b/switch/speaker-0065.png,Снимок из архива на столе и у выступающего.
+Другая карточка,RU,,,0eec2327,fit25b/switch/speaker-0067.png,Свежий снимок без чужой отметки.
+Niš,RU,,,0eec2327,fit25/nis/file-10300.png,Выбор P-007 и его источник.
+Портрет в истории,EN,,,0eec2327,fit25/plates/03-archive.png,Восстановление решения из карьеры.

@@ -332,14 +332,14 @@ func run() -> void:
         return
     var display_payment := find_button("matchday-choreography-commit", true)
     if not check(display_payment != null and not display_payment.disabled
-        and display_payment.text.contains(choose("Pay 60 · Coordinated flags · 10 July", "Оплатить 60 · Флаги по секторам · 10 июля")),
+        and display_payment.text.contains(choose("Pay 60\u00a0CU · Coordinated flags · 10 July", "Оплатить 60\u00a0ед. · Флаги по секторам · 10 июля")),
         "The detailed display payment did not name its localized layout, charge and fixture date."):
         return
     if not await click("nav-overview", true):
         return
     if not await click(choose("Coordinated flags", "Флаги по секторам")):
         return
-    if not await click(choose("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»")):
+    if not await click(choose("Pay 60\u00a0CU and confirm Coordinated flags", "Внести 60\u00a0ед. и утвердить «Флаги по секторам»")):
         return
     if not await click(choose("Open paid plan ·", "Открыть оплаченный план ·"), false, true):
         return
@@ -375,8 +375,8 @@ func run() -> void:
     if not await click(choose("+1 day", "+1 день")):
         return
     var selected_title := current_scene.find_child("matchday-ticket-title", true, false) as Label
-    if not check(selected_title != null and selected_title.text == choose("Red Stars v Volga Rovers", "Red Stars — Volga Rovers"),
-        "Advancing a quiet day switched the explicitly selected ticket."):
+    if not check(selected_title != null and selected_title.text == choose("Red Stars v Volga Rovers", "Красные звёзды — Волжские странники"),
+        "Quiet day, expected the selected fixture, got "+(selected_title.text if selected_title!=null else "no ticket")):
         return
     if not await click(choose("24 Jul", "24 июля"), false, true):
         return
@@ -548,7 +548,9 @@ func read_pointer_save() -> Dictionary:
 func select_group(group_name: String) -> bool:
     var picker := current_scene.find_child("campaign-group", true, false) as OptionButton
     for index in picker.item_count:
-        if picker.get_item_text(index) == group_name:
+        var known:={"Railway Terrace Group":"20000000-0000-0000-0000-000000000002",
+            "North Stand Collective":"20000000-0000-0000-0000-000000000001"}
+        if picker.get_item_text(index) == group_name or (known.has(group_name) and str(picker.get_item_metadata(index))==known[group_name]):
             picker.select(index)
             picker.item_selected.emit(index)
             return true
@@ -584,7 +586,7 @@ func assembly_route() -> void:
     search.text = ""
     search.text_changed.emit("")
     var initial := await read_pointer_save()
-    if not await click(choose("Raise: Should we accept the club's offer", "Вынести на обсуждение: Принять предложение клуба"), false, true):
+    if not await click("assembly-raise-club-funded-materials", true):
         return
     if not await click("nav-overview", true) or not await click("hq-open-council", true):
         return

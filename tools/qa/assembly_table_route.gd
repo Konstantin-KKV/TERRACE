@@ -103,7 +103,7 @@ func press_text(en: String, russian: String) -> bool:
 func select_railway() -> bool:
     var choice := named("campaign-group") as OptionButton
     for i in choice.item_count:
-        if choice.get_item_text(i) == "Railway Terrace Group":
+        if str(choice.get_item_metadata(i)) == "20000000-0000-0000-0000-000000000002":
             choice.select(i)
             choice.item_selected.emit(i)
             await process_frame
@@ -138,12 +138,12 @@ func ballot_story() -> void:
     var person := named("career-candidate") as OptionButton
     var elena := -1
     for i in person.item_count:
-        if person.get_item_text(i).begins_with("Elena Sokolova"): elena = i
+        if person.get_item_text(i).begins_with("Елена Соколова" if ru else "Elena Sokolova"): elena = i
     if not check(elena >= 0,"Elena missing"): return
     person.select(elena)
     person.item_selected.emit(elena)
     await process_frame
-    if not await press_text("Begin as Elena Sokolova","Начать за: Elena Sokolova") or not await duty(2): return
+    if not await activate("application-start") or not await duty(2): return
     if not await activate("career-duty-club-funded-materials") or not await activate("campaign-career-mode"): return
     if not await select_railway() or not await activate("nav-group") or not await activate("assembly-consult-action"): return
     for position in ["For","Against"]:
@@ -510,6 +510,13 @@ func run() -> void:
         profile.grab_focus()
         await process_frame
         check((named("council-speaker-name") as Label).text == profile.text, "Speaker did not follow keyboard focus")
+        var standing:=named("council-speaker-standing") as Label
+        if participant.get_meta("may_vote"):
+            var evidence:=standing.tooltip_text
+            check(("Статус в группе" if ru else "Standing") in evidence and
+                "+" in evidence and not "ActiveMember" in evidence and
+                not "RegularMember" in evidence and (not ru or not "Leadership ability" in evidence)
+                and evidence==standing.accessibility_description, "Authority evidence missing or untranslated "+evidence)
     var readers := named("assembly-participants") as FoldableContainer
     check(readers.folded, "Detailed participants sheet began open")
     await shot("03-candidate" if nonvoter else "01-no-question")
@@ -528,12 +535,21 @@ func run() -> void:
             await shot("preview-"+policy)
     await activate("assembly-raise-club-funded-materials")
     first_view("council-question")
+    var current:=(named("council-settlement-margin") as Label).text
+    if not check("60" in current and "140" in current and "28" in current and
+        ("Сначала платим сами" if ru else "Pay up front") in current,
+        "A retired preview overwrote the current motion "+current):return
     var known := 0
     for key in ["for", "against", "undecided", "silent"]:
         var cell := named("council-public-" + key)
         if not check(cell != null and cell.is_visible_in_tree(), "Missing declaration category " + key): return
         known += int(cell.get_meta("count"))
     check(known == 2, "Public positions should cover the two authority members")
+    var statements:=(named("assembly-statements-body") as Label).text
+    check(statements.split("\n").size()==known and not "has not said" in statements and
+        ("Михаил Орлов" if ru else "Mikhail Orlov") in statements and
+        ("Аида Каримова" if ru else "Aida Karimova") in statements,"Public roll inconsistent "+statements)
+    print("P91 DECLARATIONS ",statements.replace("\n"," / "))
     if not nonvoter:
         check(named("council-public-against").get_meta("count") == 1 and named("council-public-silent").get_meta("count") == 1, "Silence confused with opposition")
     first_view("council-next-actions")

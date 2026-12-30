@@ -111,7 +111,14 @@ public static class GovernancePolicy
 }
 
 /// <summary>One separate source of a member's authority, with what it is based on.</summary>
-public sealed record AuthorityComponent(string Label, int Points, string Basis);
+// View data, never saved. Keep uncapped counts separate from awarded points so
+// a translated explanation can be built without parsing historical English text.
+public sealed record AuthorityComponent(string Label, int Points, string Basis)
+{
+    public int Count { get; init; }
+    public int SecondaryCount { get; init; }
+    public bool Mentor { get; init; }
+}
 
 /// <summary>
 /// A member's authority inside their organization. It is derived from the organization's own records on every read and is never
@@ -753,9 +760,10 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(memberId);
         var status = organization.Members[memberId];
         var components = new List<AuthorityComponent>();
-        void Add(string label, int points, string basis)
+        void Add(string label, int points, string basis, int count = 0, int secondary = 0, bool mentor = false)
         {
-            if (points != 0) components.Add(new AuthorityComponent(label, points, basis));
+            if (points != 0) components.Add(new AuthorityComponent(label, points, basis)
+                { Count = count, SecondaryCount = secondary, Mentor = mentor });
         }
 
         var standing = status switch
@@ -769,7 +777,7 @@ public sealed partial class CampaignSimulator
         Add("Standing", standing, $"{status} of {organization.Name}");
 
         var matchdays = _world.MatchdayPlans.Count(plan => plan.OrganizationId == organization.Id && plan.Outcome is { } outcome && outcome.Attendees.Contains(memberId));
-        Add("Participation", Math.Min(10, matchdays * 2), $"{matchdays} planned matchday(s) attended with the group");
+        Add("Participation", Math.Min(10, matchdays * 2), $"{matchdays} planned matchday(s) attended with the group", matchdays);
 
         var complete = 0;
         var partial = 0;
@@ -780,22 +788,22 @@ public sealed partial class CampaignSimulator
             if (outcome.Result == ChoreographyResult.Complete) complete++;
             else if (outcome.Result == ChoreographyResult.Partial) partial++;
         }
-        Add("Achievements", Math.Min(9, complete * 3 + partial), $"{complete} complete and {partial} incomplete display(s) carried out");
+        Add("Achievements", Math.Min(9, complete * 3 + partial), $"{complete} complete and {partial} incomplete display(s) carried out", complete, partial);
 
         var community = _world.CommunityEvents.Count(item => item.OrganizationId == organization.Id
             && item.Outcome is { Result: CommunityEventResult.Completed } outcome && outcome.Participants.Contains(memberId));
-        Add("Community contribution", Math.Min(6, community * 2), $"{community} community event(s) attended");
+        Add("Community contribution", Math.Min(6, community * 2), $"{community} community event(s) attended", community);
         if (_world.Career?.CharacterId == memberId)
         {
             var work = _world.Career.Commitments.Count(item => item.OrganizationId == organization.Id
                 && item.Kind is CareerCommitmentKind.HelpGroup or CareerCommitmentKind.Mentor);
-            Add("Supporter duties", Math.Min(9, work * 3), $"{work} documented workshop or mentoring session(s)");
+            Add("Supporter duties", Math.Min(9, work * 3), $"{work} documented workshop or mentoring session(s)", work);
         }
 
         var regard = _world.Relationships.Where(edge => edge.IsKnown && edge.To == memberId && edge.From != memberId && voting.Contains(edge.From)).ToList();
         var warm = regard.Count(edge => edge.Trust >= 20);
         var wary = regard.Count(edge => edge.Trust <= -20);
-        Add("Regard of members", Math.Min(12, warm * 3) - wary * 2, $"{warm} member(s) known to trust them, {wary} known to be wary");
+        Add("Regard of members", Math.Min(12, warm * 3) - wary * 2, $"{warm} member(s) known to trust them, {wary} known to be wary", warm, wary);
 
         var sponsored = _world.MembershipCandidacies
             .Where(item => item.OrganizationId == organization.Id && item.Status == CandidacyStatus.Admitted && item.AdmittedBy == AdmissionRoute.Recommendation
@@ -805,12 +813,12 @@ public sealed partial class CampaignSimulator
         var inGoodStanding = sponsored.Count(recruit => recruit != MembershipStatus.ExpelledMember && WorldState.IsCurrentMember(recruit));
         var expelled = sponsored.Count(recruit => recruit == MembershipStatus.ExpelledMember);
         Add("Mentorship", (character.Skills.Contains(CharacterSkill.Mentorship) ? 3 : 0) + Math.Min(9, inGoodStanding * 3) - expelled * 5,
-            $"{(character.Skills.Contains(CharacterSkill.Mentorship) ? "a mentor by skill; " : string.Empty)}{inGoodStanding} recruit(s) vouched for in good standing, {expelled} later expelled");
+            $"{(character.Skills.Contains(CharacterSkill.Mentorship) ? "a mentor by skill; " : string.Empty)}{inGoodStanding} recruit(s) vouched for in good standing, {expelled} later expelled", inGoodStanding, expelled, character.Skills.Contains(CharacterSkill.Mentorship));
 
         Add("Leadership ability", character.Skills.Contains(CharacterSkill.Strategy) ? 4 : 0, "strategy");
 
         var waivers = _world.MembershipCandidacies.Count(item => item.OrganizationId == organization.Id && item.Waiver?.LeaderId == memberId);
-        Add("Consistency with the rules", -3 * waivers, $"set the admission rule aside {waivers} time(s)");
+        Add("Consistency with the rules", -3 * waivers, $"set the admission rule aside {waivers} time(s)", waivers);
 
         return new AuthorityAssessment(memberId, character.Name, status, organization.LeaderId == memberId,
             Math.Max(0, components.Sum(component => component.Points)), components);
