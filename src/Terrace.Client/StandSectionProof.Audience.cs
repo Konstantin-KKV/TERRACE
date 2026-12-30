@@ -104,8 +104,32 @@ public partial class StandSectionProof
         return mask;
     }
 
-    private static readonly ulong SummerBodies = PaletteMask(Mild);
-    private static readonly ulong WinterBodies = PaletteMask(Cold);
+    // Reserve the raised fists for an actual response. These are anonymous
+    // extras, not the registered party. Choose their resting silhouette before
+    // any visibility or event checks and preserve it across repeated seeks.
+    private static readonly int[] SummerPublic =
+        { 12,13,14,15,16,17,18,4,8,3,0,9,7,6,10,23,24,20,21,26,27 };
+    private static readonly int[] WinterPublic =
+        { 20,21,23,24,25,26,27,0,9,10,3,7,6,4,17,18,12,13,14,15,8 };
+    private static readonly int[] BasicPublic = { 0,3,4,6,7,8,9,10 };
+    private int[] PublicSeason => _cutoutCount <= 12 ? BasicPublic :
+        _seasonMonth is >= 5 and <= 9 ? SummerPublic : WinterPublic;
+    private static readonly ulong SummerBodies = PaletteMask(SummerPublic);
+    private static readonly ulong WinterBodies = PaletteMask(WinterPublic);
+
+    // One-to-one costume pairs. None of the response silhouettes occurs in
+    // the resting palette, so a change cannot create a duplicate next door.
+    // Street recolours and seated figures stay in their own clothes.
+    private static int RespondingExtra(int dressed, bool extended) => dressed switch
+    {
+        0 => 2, 10 => 1, 8 => 11,
+        3 when extended => 28, 16 when extended => 29, 23 when extended => 5,
+        _ => dressed
+    };
+
+    private bool PublicCheer => _intensity > 0 && (_mood == Mood.Celebration ||
+        _mood == Mood.Cheering || _mood == Mood.Whistle && _outcome > 0);
+    private int _lastPublicCheers = -1;
 
     // Keep four rows behind the current rank for the steepest viewing angle.
     // This scratch space is cleared between banks, never per spectator.
@@ -331,7 +355,7 @@ public partial class StandSectionProof
         float middle=back.X+width*(.5f-_view.LeftTop);
         float top=back.Y-height*_view.Top;
         float pitch=width*2*span/seats;
-        var array = Season;
+        var array = PublicSeason;
         for (int r = 0; r < rows; r++)
         {
             StartRow(r);
@@ -449,10 +473,11 @@ public partial class StandSectionProof
         bool front = _frontSites.Length != 0;
         bool share = _people > 16;
         if (share) (rows,seats) = (DeckRows,SeatsPerRow);
-        var array = Season;
+        var array = PublicSeason;
         bool seated = _cutoutCount > 12 && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe";
         // Pixels per head can fall below one at the wide lens. Cull outside the crop.
-        int painted = 0, bystanders = 0;
+        int painted = 0, bystanders = 0, cheers = 0;
+        bool respond = PublicCheer;
         // Only recorded positive moments trigger jumps. Keep seated figures,
         // static previews and the low-motion setting on their steps.
         float cycles = !_timedCue || PresentationSettingsDialog.ReducedCrowdMotion ? 0 : _mood switch
@@ -546,13 +571,22 @@ public partial class StandSectionProof
                 float mood = CueReaction(delay);
                 if (_mood != Mood.Ordinary && mood < 0 && pose < 34)
                     length *= 1 + .05f*mood*variation;
-                _publicFlight[queued] = cycles > 0 && pose < 34 && (bits & 3) != 0
+                int clothes = Dressed(pose,bits);
+                // Participation is stable for the whole beat. A light or camera
+                // change cannot switch it on, even in a paused reconstruction.
+                if (respond && !paid && variation < .48f + .50f*_intensity)
+                {
+                    int raised = RespondingExtra(clothes,_cutoutCount > 12);
+                    if (raised != clothes) cheers++;
+                    clothes = raised;
+                }
+                _publicFlight[queued] = cycles > 0 && pose is not (6 or 7 or 34 or 35) && (bits & 3) != 0
                     ? length * Terrace.Application.StandCueFrame.Jump(_stageTime,delay*.28f,
                         _strength * (.64f + .36f*variation), cycles)
                     : 0;
                 // Use the same contact shadows and back-to-front ordering as
                 // the booked party. A bank may include both adjacent wings.
-                _rowFigures[queued++] = (feet,length,Dressed(pose,bits),.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
+                _rowFigures[queued++] = (feet,length,clothes,.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
                 if (queued == _rowFigures.Length) { PaintRank(queued, ordinary:true); queued = 0; }
                 if(!paid) ++painted;
             }
@@ -560,6 +594,7 @@ public partial class StandSectionProof
             if (queued != 0) PaintRank(queued, ordinary:true);
         }
         StudyBoundary(false);
+        if (_lastPublicCheers != cheers) SetMeta("public_cheers", _lastPublicCheers = cheers);
         if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);
         if (_lastOrdinaryRow!=ordinaryRow) SetMeta("ordinary_row",_lastOrdinaryRow=ordinaryRow);
         if (_lastPaidSpot!=marked) SetMeta("ordinary_place",_lastPaidSpot=marked);

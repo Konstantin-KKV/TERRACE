@@ -190,7 +190,7 @@ public partial class StandSectionProof
     private float CrewExtent => _inReview || LiftClock >= 0 ? _recordedExtent : _coverage;
     private static int SupportPose(in Grip grip) => grip.Engaged ? grip.Pose : grip.Pose switch
     {
-        28 => 24, 29 => 16, 30 => 23, 31 => 25, 32 => 21, 33 => 22, _ => grip.Pose
+        28 => 24, 29 => 16, 30 => 23, 31 => 25, 32 => 21, 33 => 26, _ => grip.Pose
     };
 
     private int CollectHem()
