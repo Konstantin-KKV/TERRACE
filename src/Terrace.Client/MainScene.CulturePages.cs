@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 public partial class MainScene
 {
@@ -78,6 +79,38 @@ public partial class MainScene
             PlacePaper(page, _cultureError);
         });
         _workshopReturn.Reparent(desk.Index, false);
+        WorkshopToolSelector(desk, _workshopTabs);
+    }
+
+    // Keep the five original pages and their live controls. One selector on the
+    // existing rail follows both user selection and deep links from other rooms.
+    private void WorkshopToolSelector(ReadingDesk desk, TabContainer tabs)
+    {
+        if (tabs.GetTabCount() == 0) return;
+        var tools = new OptionButton
+        {
+            Name = "workshop-tool", AccessibilityName = BiographyText("Workshop tools", "Инструменты мастерской"),
+            FitToLongestItem = true, MouseDefaultCursorShape = CursorShape.PointingHand
+        };
+        tools.AddThemeFontOverride("font", _displayFont ?? _labelFont);
+        tools.AddThemeFontSizeOverride("font_size", 20);
+        for (var i = 0; i < tabs.GetTabCount(); ++i)
+            tools.AddItem(tabs.GetTabTitle(i), i);
+        desk.Index.AddChild(tools);
+        desk.Index.MoveChild(tools, 1);
+        tools.TooltipText = string.Join("  /  ", Enumerable.Range(0, tabs.GetTabCount()).Select(tabs.GetTabTitle));
+        tools.Select(tabs.CurrentTab);
+        tabs.TabsVisible = false;
+        tools.ItemSelected += index =>
+        {
+            tabs.CurrentTab = tools.GetItemId((int)index);
+            _campaignScroll.ScrollVertical = 0;
+        };
+        tabs.TabChanged += index => tools.Select((int)index);
+        // The separate events and ranking pages temporarily borrow the whole
+        // department. The selector belongs on the summary and open bench only.
+        tabs.VisibilityChanged += () => tools.Visible = tabs.IsVisibleInTree();
+        tools.Visible = tabs.IsVisibleInTree();
     }
 
     private void MuseumPages(VBoxContainer room, Control display)

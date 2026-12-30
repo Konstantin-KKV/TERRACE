@@ -294,8 +294,9 @@ public partial class MainScene
         bench.AddThemeConstantOverride("separation", 6);
         section.AddChild(bench);
         var stack = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .63f, 9, 8);
-        var board = DocumentSurface(bench, "panel_raised", TerraceDesign.Panel, 2.03f, 9, 7);
-        var projection = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, 1, 10, 7);
+        var board = DocumentSurface(bench, "panel_raised", TerraceDesign.Panel, 2.94f, 8, 7);
+        board.GetParent<Control>().Name = "design-drawing-area";
+        var projection = DocumentSurface(bench, "panel_dark", TerraceDesign.Panel, .94f, 8, 7);
         stack.GetParent<Control>().CustomMinimumSize = new Vector2(298, 0);
         projection.GetParent<Control>().CustomMinimumSize = new Vector2(398, 0);
         foreach (var panel in new[] { board, projection })
@@ -331,7 +332,7 @@ public partial class MainScene
         var job = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1, 12, 9);
         var files = DocumentSurface(production, "panel_raised", TerraceDesign.Panel, 1, 12, 9);
         var groupTools = DocumentSurface(production, "panel_dark", TerraceDesign.Panel, 1.15f, 12, 9);
-        var header = new HFlowContainer();
+        var header = new HFlowContainer { Name = "design-drawing-tools" };
         board.AddChild(header);
         _designSector = CultureSelect(header, WorkshopUi("sector"));
         _designSector.Name = "design-sector";
@@ -680,12 +681,14 @@ public partial class MainScene
             _removeLayer,_layerVisibility,_turnStandLayer,_standLayerOpacity }) BindLayerHelp(command);
         void FitWorkbench()
         {
-            // Reserve room for the shell, binding, tabs and job line in logical pixels.
+            // One local selector shares the department rail. The paper keeps its
+            // physical aspect and a usable inspector below the artwork.
             // Every drawer scrolls independently without changing the printable area.
-            var space = Mathf.Clamp(GetViewportRect().Size.Y - 323f, 541f, 745f);
+            var space = Mathf.Clamp(GetViewportRect().Size.Y - 292f, 541f, 940f);
+            var sheetHeight = Mathf.Min(Mathf.Round(space * .59f), space - 270f);
             supplies.GetParent<ScrollContainer>().CustomMinimumSize = new Vector2(0, SupplyHeight(!board.GetParent<Control>().Visible));
             bench.CustomMinimumSize = new Vector2(0, space);
-            worktop.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .53f));
+            worktop.CustomMinimumSize = new Vector2(0, sheetHeight);
             _designCanvas.SizeFlagsVertical = SizeFlags.Fill;
             _designLayerList.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .30f));
         }

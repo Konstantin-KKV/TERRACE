@@ -38,7 +38,7 @@ public partial class MainScene
             _printFixture.Clear();
             foreach (var f in schedule)
             {
-                _printFixture.AddItem($"{MatchDate(f.Date)}  /  {_world.Clubs[f.AwayClubId].Name}");
+                _printFixture.AddItem($"{MatchDate(f.Date)}  /  {ClubTableName(f.AwayClubId)}");
                 _printFixture.SetItemMetadata(_printFixture.ItemCount - 1, f.Id.Value.ToString("N"));
             }
         }
