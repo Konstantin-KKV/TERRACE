@@ -277,6 +277,7 @@ public partial class StartScene
         {
             if (action.Disabled || selected?.Format is not { } format) return;
             Back();
+            _setup.Folded = false;
             _format.Select(_format.GetItemIndex((int)format));
             ShowFormatDescription();
             LinkFocus();

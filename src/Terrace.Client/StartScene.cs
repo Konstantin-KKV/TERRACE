@@ -49,8 +49,8 @@ public partial class StartScene : Control
             ["summary-personal"] = ("Personal career · {0}", "Личная карьера · {0}"),
             ["slot-used"] = ("A new campaign asks before replacing this save.", "Перед заменой записи игра запросит подтверждение."),
             ["slot-empty"] = (
-                "Lead a group in a new campaign or start as one supporter.\nPractice saves lessons separately. Build a sandbox in World editor.\nTo continue, choose a slot with a save.",
-                "В новой кампании вы ведёте группу. Можно начать и за одного болельщика.\nПрактика сохраняет уроки отдельно. В редакторе мира можно собрать свою лигу.\nЧтобы продолжить, выберите ячейку с записью."),
+                "Choose a saved season to continue. Practice saves lessons separately. World editor lets you build a league.",
+                "Чтобы продолжить сезон, выберите ячейку с записью. Практика сохраняет уроки отдельно. В редакторе мира можно собрать лигу."),
             ["summary-unsupported"] = ("This save is from a newer version.", "Сохранение из более новой версии игры."),
             ["new"] = ("New campaign", "Новая кампания"),
             ["format"] = ("Campaign format", "Формат кампании"),
@@ -121,8 +121,8 @@ public partial class StartScene : Control
                 "Начните в Серро-Алисо, во втором дивизионе. Чемпион может выйти в Прибрежную лигу. Стоимость поезда и автобуса зависит от города выезда."),
             ["format-regional-detail"] = ("Take charge of a local supporters’ group. Its club plays a full season while the other regional leagues follow their own calendars.",
                 "Возглавьте местное объединение болельщиков. Клуб проведёт полный сезон, пока в соседних лигах по своим календарям идут матчи."),
-            ["format-classic-detail"] = ("Start in North Stand Collective. Prepare home displays and away trips while four clubs play a full pilot league.",
-                "Начните в North Stand Collective. Планируйте оформление трибуны и выезды в пилотной лиге из четырёх клубов."),
+            ["format-classic-detail"] = ("Moscow · North Stand Collective. A complete season with four fictional clubs. Open Regions for other starts.",
+                "Москва · Северная трибуна. Полный сезон с четырьмя вымышленными клубами. Другие старты — в разделе «Страны»."),
             ["format-divisions-detail"] = ("Two domestic divisions with promotion and relegation. Play through the calendar with recurring group costs.",
                 "Два внутренних дивизиона с повышением и вылетом. В кассе группы учитываются регулярные расходы."),
             ["format-veyland-detail"] = ("Start in Breakwater. Veyland plays its own seasons alongside the two domestic divisions and can arrange supporter exchanges.",
@@ -164,6 +164,7 @@ public partial class StartScene : Control
     }
     private Button _new = null!;
     private Button _supporterStart = null!;
+    private Label _groupPath, _personalPath;
     private FoldableContainer _setup = null!;
     private Button _regionBook = null!;
     private TextureRect _formatPlate;
@@ -331,7 +332,11 @@ public partial class StartScene : Control
         _formatTitle.AddThemeFontOverride("font", TerraceKitArt.Typeface("oswald", _serif));
         _formatTitle.AddThemeFontSizeOverride("font_size", 47);
         _formatTitle.AddThemeColorOverride("font_color", TerracePresentation.Text);
-        dossier.AddChild(_formatTitle);
+        var formatHeading = new HBoxContainer { Name = "start-format-heading" };
+        formatHeading.AddThemeConstantOverride("separation", 20);
+        dossier.AddChild(formatHeading);
+        _formatTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        formatHeading.AddChild(_formatTitle);
         _formatPlate = new TextureRect { Name = "start-format-plate", CustomMinimumSize = new Vector2(0, 126),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore };
@@ -443,11 +448,11 @@ public partial class StartScene : Control
         var formatRow = new HBoxContainer();
         formatRow.AddThemeConstantOverride("separation", 16);
         setupFields.AddChild(formatRow);
-        _regionBook = new Button { Name = "start-regions", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _regionBook = new Button { Name = "start-regions", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         TerraceDesign.Command(_regionBook,"secondary",12,8);
         _regionBook.Pressed += OpenRegionBook;
-        formatRow.AddChild(_regionBook);
-        _format = new OptionButton { Name = "start-format", CustomMinimumSize = new Vector2(232, 0) };
+        formatHeading.AddChild(_regionBook);
+        _format = new OptionButton { Name = "start-format", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(232, 0) };
         StyleField(_format);
         _format.AddItem(string.Empty, 0);
         _format.AddItem(string.Empty, 1);
@@ -530,11 +535,27 @@ public partial class StartScene : Control
         starts.AddThemeConstantOverride("separation", 14);
         dossier.AddChild(starts);
         _new.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        starts.AddChild(_new);
+        // Descriptions stay next to the real launch commands. They never
+        // change the destination, the selected slot or the active seed.
+        Label PathNote(Button command, string name, Color ink)
+        {
+            var leaf = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            leaf.AddThemeConstantOverride("separation", 6);
+            starts.AddChild(leaf);
+            var note = new Label { Name = name, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+            note.AddThemeColorOverride("font_color", ink);
+            note.AddThemeFontOverride("font", _sans);
+            note.AddThemeFontSizeOverride("font_size", 20);
+            leaf.AddChild(command);
+            leaf.AddChild(note);
+            return note;
+        }
+        _groupPath = PathNote(_new, "start-group-path", new Color("f1cf98"));
         _supporterStart = new Button { Name = "start-supporter", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         StyleAction(_supporterStart, primary: false);
         _supporterStart.Pressed += () => StartNewCampaign(true);
-        starts.AddChild(_supporterStart);
+        _personalPath = PathNote(_supporterStart, "start-personal-path", TerracePresentation.Text);
         _error = new Label
         {
             Name = "start-error",
@@ -562,7 +583,7 @@ public partial class StartScene : Control
 
     private void ApplyText()
     {
-        _registrationTitle.Text = _russian ? "Книга сезонов" : "Season register";
+        _registrationTitle.Text = _russian ? "Книга сезонов  /  сохранения" : "Season register  /  saves";
         _sandboxOpen.Text = _russian ? "Редактор мира" : "World editor";
         _studyOpen.Text = _russian ? "Практика" : "Practice";
         _presentationSettings.Text = T("settings");
@@ -644,6 +665,8 @@ public partial class StartScene : Control
         _continue.AccessibilityDescription = _slotNotice.Text + " " + _savedDetail.Text;
         _slotPicker.AccessibilityDescription = _slotPicker.GetPopup().GetItemTooltip(_slotPicker.Selected);
 
+        _groupPath.Text = _russian ? "Вести группу · совет, касса и выезды" : "Lead the group · council, cash and trips";
+        _personalPath.Text = _russian ? "Личный путь · работа, семья и трибуна" : "Personal career · work, family and matches";
         _new.Text = T("new");
         _new.AccessibilityDescription = _new.TooltipText = _russian
             ? "Открыть штаб группы и подготовиться к первому матчу."
@@ -658,7 +681,7 @@ public partial class StartScene : Control
         _sandboxOpen.AccessibilityDescription = _sandboxOpen.TooltipText = _russian
             ? "Соберите свою лигу и сыграйте в ней. Такие записи отмечены как песочница."
             : "Build your own league and play it. Its saves carry a sandbox label.";
-        _setup.Title = _russian ? "Настроить новую кампанию" : "Set up a new campaign";
+        _setup.Title = _russian ? "Формат лиги и условия старта" : "League format and starting conditions";
         _setup.AccessibilityName = _setup.Title;
         _format.AccessibilityName = T("format");
         _regionBook.Text = _russian ? "Страны  →" : "Regions  →";
@@ -783,10 +806,10 @@ public partial class StartScene : Control
     {
         var chain = new List<Control> { _slotPicker };
         if (_continue.Visible) chain.Add(_continue);
+        chain.Add(_regionBook);
         chain.Add(_setup);
         if (!_setup.Folded)
         {
-            chain.Add(_regionBook);
             chain.Add(_format);
             if (_civicPace.Visible) { chain.Add(_civicPace); chain.Add(_reformRate); chain.Add(_swings); }
             if (_coastStart.Visible) chain.Add(_coastStart);

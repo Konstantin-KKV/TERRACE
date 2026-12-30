@@ -34,7 +34,20 @@ func run()->void:
     await scene_changed
     if flags.has("--large-ui"):root.content_scale_factor=1.25
     var setup:=named_control("start-setup") as FoldableContainer
-    setup.folded=false
+    var direct:="--from-cover" in flags
+    if direct:
+        for tick in 8:await process_frame
+        var rect:=root.get_visible_rect()
+        for id in ["start-group-path","start-personal-path","start-supporter","start-new","start-regions",
+                "start-save-slot","start-slot-details","start-registration-title","start-slot-state"]:
+            var item:=named_control(id) as Control
+            if not check(item and item.is_visible_in_tree() and rect.encloses(item.get_global_rect()),"Cover bounds "+id):return
+            if item is Label and not check(item.get_visible_line_count()==item.get_line_count(),"Clipped "+id):return
+        if not check(setup.folded and not named_control("start-continue").visible and
+            choose("Lead the group","Вести группу") in named_control("start-group-path").text and
+            choose("Personal career","Личный путь") in named_control("start-personal-path").text,"Path descriptions missing"):return
+        if not await capture("00-cover.png"):return
+    else:setup.folded=false
     var format:=named_control("start-format") as OptionButton
     var seed_field:=named_control("start-seed") as LineEdit
     seed_field.text="99"
@@ -75,7 +88,7 @@ func run()->void:
     if not check(action.disabled and facts.text=="" and (named_control("region-status") as Label).text=="","Empty match"):return
     await key_in(root,KEY_ESCAPE)
     for i in 5:await process_frame
-    if not check(not is_instance_valid(panel) and format.get_selected_id()==0 and root.gui_get_focus_owner()==named_control("start-regions")
+    if not check(not is_instance_valid(panel) and setup.folded==direct and format.get_selected_id()==0 and root.gui_get_focus_owner()==named_control("start-regions")
         and seed_field.text=="99" and not FileAccess.file_exists(save_path),"Cancel altered setup"):return
     await key_in(root,KEY_SPACE)
     for i in 5:await process_frame
@@ -97,7 +110,7 @@ func run()->void:
     if not await press_choice(panel,action,russian):return
     for i in 6:await process_frame
     var home:=named_control("start-directory") as Window
-    if not check(home!=null and home.visible and format.get_selected_id()==(8 if linked else 22 if brasil else 6),"Missing shortlist"):return
+    if not check(not setup.folded and home!=null and home.visible and format.get_selected_id()==(8 if linked else 22 if brasil else 6),"Missing shortlist"):return
     var search:=named_control("directory-filter") as LineEdit
     search.grab_focus()
     await type_query(home,"Hausanteil" if linked else "Sao Paulo" if brasil else "Peta skela")
@@ -127,6 +140,11 @@ func run()->void:
     change_scene_to_file(menu)
     await scene_changed
     for i in 5:await process_frame
+    if direct:
+        var resume:=named_control("start-continue") as Button
+        if not check(resume and resume.is_visible_in_tree() and root.get_visible_rect().encloses(resume.get_global_rect()),
+                "Resume is not reachable"):return
+        if not await capture("05b-resume.png"):return
     if not await click(choose("Continue campaign","Продолжить кампанию")):return
     var limit:=Time.get_ticks_msec()+60000
     while find_button("nav-group",true)==null and Time.get_ticks_msec()<limit:await process_frame
