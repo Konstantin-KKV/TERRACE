@@ -32,7 +32,7 @@ public partial class MainScene
             CareerAim.Photography=>T("Develop photographs from two displays you saw at the ground.",
                 "Проявите кадры с двух матчей, на которых вы видели перформанс."),
             CareerAim.Community=>T("Volunteer on two different days. Your shifts can lead to a local introduction.",
-                "Помогите волонтёрам в два разных дня. На основе смен можно договориться о встрече."),
+                "Выйдите на две волонтёрские смены в разные дни. Потом можно договориться о встрече."),
             _=>T("Complete two sports sessions on separate days at the municipal court.",
                 "Сходите на две тренировки на городской площадке в разные дни.")
         };

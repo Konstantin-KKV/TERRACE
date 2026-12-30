@@ -220,19 +220,19 @@ public partial class MainScene
         cover.AddChild(oldPhoto);
         var owner = ColumnBody(cover);
         var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
-        var banner=CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
-        var privateName=EditorialLabel(owner,career.PersonalLabel(supporter,_russian),33,Ink);
+        var banner=CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + ClubTableName(club.Id), Burgundy);
+        var privateName=EditorialLabel(owner,PersonalCoverName(career, supporter),33,Ink);
         privateName.Name="biography-holder";
         void SetCover(BiographyMoment moment)
         {
-            privateName.Text=moment==null ? career.PersonalLabel(supporter,_russian) :
-                moment.Names?.ForReader(_russian) is {Length:>0} whenWritten ? whenWritten : supporter.Name;
-            banner.Text=BiographyText("MY STORY","МОЙ ПУТЬ")+"   /   "+(moment==null?club.Name:_world.Clubs[moment.Club].Name);
+            privateName.Text=moment==null ? PersonalCoverName(career, supporter) :
+                moment.Names?.ForReader(_russian) is {Length:>0} whenWritten ? whenWritten : CharacterName(supporter.Id);
+            banner.Text=BiographyText("MY STORY","МОЙ ПУТЬ")+"   /   "+ClubTableName(moment?.Club ?? club.Id);
             oldPhoto.Visible=moment!=null && career.Portraits!=null;
             currentPhoto.Visible=!oldPhoto.Visible;
             if (!oldPhoto.Visible) return;
             oldPhoto.SetMeta("plate",moment.Portrait);
-            oldPhoto.AccessibilityName=supporter.Name+" · "+LongDate(moment.Day);
+            oldPhoto.AccessibilityName=privateName.Text+" · "+LongDate(moment.Day);
             oldPhoto.Texture=moment.Portrait==0 ? DesignKitPreview.IdentityIcon(supporter.Id,supporter.Name,_world)
                 : HistoricPlateImage(moment.Portrait);
             if (oldPhoto.Texture==null)
@@ -253,6 +253,12 @@ public partial class MainScene
         var goals=RoomLink(toolbar,BiographyText("Goals","Цели"),()=>FocusCareer("career-direction-picker"),arrow:false);
         goals.Name="career-path-goals";
         toolbar.AddChild(years);
+        var aim = career.Aims?.LastOrDefault();
+        var now = OverviewLabel(owner, aim == null || aim.Aim == CareerAim.None
+            ? BiographyText("No fixed plans. Choose a match when it suits you.", "Пока без планов. Ходите на матчи в своём ритме.")
+            : MatchDate(aim.On) + "   /   " + AimTitle(aim.Aim), 19, Burgundy);
+        now.Name = "career-current-aim";
+        now.SetMeta("aim", (int)(aim?.Aim ?? CareerAim.None));
         var year=0;
         var tabs = new HFlowContainer { Name = "career-path-filters" };
         file.AddChild(tabs);
@@ -285,8 +291,15 @@ public partial class MainScene
         timing.Mark("direction");
         var biography=new VBoxContainer {Name="biography-moment",Visible=false};
         file.AddChild(biography);
-        var practicePage = new VBoxContainer { Name = "career-practice" };
-        file.AddChild(practicePage);
+        // The diary can be much longer than its selected entry. Let the
+        // practice record share the right page without rebuilding it on selection.
+        var right = ColumnBody(spread, 1.16f);
+        var detail = ColumnBody(right);
+        detail.Name = "career-path-detail";
+        detail.AddThemeConstantOverride("separation", 7);
+        var practicePage = DocumentSurface(right, "document", Sheet, 1, 17, 11);
+        practicePage.Name = "career-practice";
+        var practicePaper = practicePage.GetParent<Control>();
         Rule(practicePage, Ink, 2);
         var practice = _simulator.CareerPractice();
         var summary = Columns(practicePage, 8);
@@ -310,9 +323,6 @@ public partial class MainScene
         PrintLine(practicePage, BiographyText("Editing a fanzine", "Подготовка фанзина"), printSkill
             ? ready : BiographyText("Workshop practice", "Практика в мастерской"));
         BuildPracticeRegister(practicePage,career);
-        var detail = ColumnBody(spread, 1.16f);
-        detail.Name = "career-path-detail";
-        detail.AddThemeConstantOverride("separation", 7);
         var visible = new List<StoryEntry>();
         var filters = new Dictionary<StoryKind, Button>();
         CharacterId? conversation=null;
@@ -392,7 +402,7 @@ public partial class MainScene
             _storyFilter = filter;
             cover.Visible = !conversation.HasValue;
             evidence.Visible = conversation.HasValue && contactBook != null;
-            practicePage.Visible = !conversation.HasValue;
+            practicePaper.Visible = !conversation.HasValue && !toggle.ButtonPressed;
             direction.Visible = !conversation.HasValue && !toggle.ButtonPressed;
             biography.Visible = !conversation.HasValue && toggle.ButtonPressed;
             tabs.Visible=!conversation.HasValue;
@@ -468,6 +478,7 @@ public partial class MainScene
             }
             years.Visible=enabled;
             goals.Visible=!enabled;
+            now.Visible = !enabled;
             direction.Visible=!enabled;
             biography.Visible=enabled;
             toggle.Text=enabled ? BiographyText("Back to goals","К целям") : BiographyText("Biography","Биография");
@@ -1333,7 +1344,7 @@ public partial class MainScene
             var badge = Columns(note);
             ClubPrint(badge, club, 68);
             var team = ColumnBody(badge);
-            EditorialLabel(team, club.Name, 26, Ink);
+            EditorialLabel(team, ClubTableName(club.Id), 26, Ink);
             var firstTown=career.Moves?.FirstOrDefault() is { } firstMove
                 ? _world.Cities[firstMove.From].Name : member.Locality ?? club.City;
             OverviewLabel(team, AtlasCityLabel(firstTown), 18, MutedInk);

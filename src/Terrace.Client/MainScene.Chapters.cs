@@ -66,13 +66,13 @@ public partial class MainScene
         var page = new VBoxContainer { Name = "chapter-personal" };
         file.AddChild(page);
         var game = _world.Fixtures.First(f => f.Id.Value == (idea?.Target ?? story.Target));
-        var ground = _world.VenueOf(game).Ground;
+        var ground = GroundName(game);
         CareerKicker(page,BiographyText("MY MATCH ALBUM","МОЙ АЛЬБОМ") + "   /   " + ground,Burgundy);
         if (story is { Closed:true } && story.State != ChapterAction.Decline)
         {
             var result = story.State == ChapterAction.File ? ChapterHeading(story.Progress(_world).Step) : ChapterText(story.Latest.Type);
             var old = _world.Fixtures.First(f => f.Id.Value == story.Target);
-            OverviewLabel(page,LongDate(old.Date) + "   ·   " + _world.VenueOf(old).Ground + "   ·   " + result,16,MutedInk)
+            OverviewLabel(page,LongDate(old.Date) + "   ·   " + GroundName(old) + "   ·   " + result,16,MutedInk)
                 .Name = "chapter-receipt";
         }
         if (idea == null && story.Closed) return;

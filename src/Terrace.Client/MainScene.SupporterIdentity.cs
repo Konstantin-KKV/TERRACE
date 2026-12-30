@@ -266,7 +266,7 @@ public partial class MainScene
         subject.AddChild(print);
         AddCareerPortrait(print, character, 222);
         PortraitChoices(subject, character.Id);
-        EditorialLabel(subject, career.PersonalLabel(character,_russian), 31, Ink);
+        EditorialLabel(subject, PersonalCoverName(career, character), 31, Ink);
         Rule(subject, Burgundy, 2);
         var clubRow = Columns(subject, 11);
         ClubPrint(clubRow, club, 55);

@@ -359,6 +359,10 @@ public partial class MainScene
         },"read-membership")).Name="practice-teach";
     }
 
+    private string PersonalCoverName(PersonalCareer career, Character owner) =>
+        career.CurrentDescription.PrivateNames is { Full.Length: > 0 } names && owner.Id == career.CharacterId
+            ? names.ForReader(_russian) : CharacterName(owner.Id);
+
     private string AimTitle(CareerAim aim) => aim switch
     {
         CareerAim.Photography => BiographyText("Make a photo series","Снять серию с трибуны"),
@@ -406,8 +410,8 @@ public partial class MainScene
                     var desk = _simulator.CareerOrganizations().FirstOrDefault(g =>
                         _simulator.PersonalDutyBlock(g.Id,CareerDutyKind.EditIssue)==null);
                     if (desk!=null)
-                        return BiographyText($"Editing duty available today · {desk.Name}.",
-                            $"Сегодня можно взять выпуск фанзина · {desk.Name}.");
+                        return BiographyText($"Editing duty available today · {OrganizationName(desk.Id)}.",
+                            $"Сегодня можно взять выпуск фанзина · {OrganizationName(desk.Id)}.");
                     var weeks = _simulator.CareerPractice().WorkshopWeeks;
                     var progress = PracticeTotal(weeks,PersonalPractice.WorkshopWeekTarget);
                     var ready = _world.Characters[person].Skills.Contains(CharacterSkill.CulturalWork)
@@ -440,9 +444,9 @@ public partial class MainScene
                     return BiographyText("The first weekly bill follows the opening month.","Первый счёт придёт после льготного месяца.");
                 return forecast.Shortfall > 0
                     ? BiographyText($"Short by {Money(forecast.Shortfall)} on {MatchDate(forecast.Due)}. Check the weekly schedule.",
-                        $"К {MatchDate(forecast.Due)} не хватает {Money(forecast.Shortfall)}. Сверьтесь с графиком работы.")
+                        $"К {MatchDate(forecast.Due)} не хватает {Money(forecast.Shortfall)} Сверьтесь с графиком работы.")
                     : BiographyText($"After the next bill · {Money(forecast.Remaining)}. Family support · {c.FamilySupport}.",
-                        $"После следующего счёта · {Money(forecast.Remaining)}. Поддержка семьи · {c.FamilySupport}.");
+                        $"После следующего счёта · {Money(forecast.Remaining)} Поддержка семьи · {c.FamilySupport}.");
             case CareerAim.Return:
                 if (c.IsRetired && _simulator.PersonalReturnAvailableOn() is { } date)
                     return BiographyText($"You can return from {MatchDate(date)}. The office stays with its holder.",
@@ -476,11 +480,50 @@ public partial class MainScene
         accept.Name = "career-direction-save";
         var note = OverviewLabel(file,"",17,Ink);
         note.Name = "career-direction-note";
+        // Previewing a direction must not edit the diary, accept work, enrol the
+        // supporter or consent to office. Use the same journal links as the rail.
+        var next = new HFlowContainer { Name = "career-direction-actions" };
+        file.AddChild(next);
+        string destination = null;
+        var visit = RoomLink(next, "", () => ReadPaper(_journalDesk, destination));
+        visit.Name = "career-direction-visit";
+        visit.TooltipText = visit.AccessibilityDescription = BiographyText(
+            "Open the page without recording a goal or accepting any duties.",
+            "Открыть страницу без записи цели и принятия поручений.");
+        if (_careerGroup is { } group && _simulator.PreviewOfficeReply(group) is { } reply)
+        {
+            var office = RoomLink(next, reply.Decline
+                ? BiographyText("Consider or decline a nomination", "Условия выдвижения и отказ")
+                : BiographyText("Nomination declined · review", "Выдвижение отклонено · пересмотреть"),
+                () => ReadPaper(_journalDesk, "membership"));
+            office.Name = "career-office-review";
+            office.TooltipText = office.AccessibilityDescription = OrganizationName(group);
+        }
         void Preview()
         {
             var aim = (CareerAim)picker.GetSelectedId();
             accept.Disabled = current == aim || last?.On == _world.CurrentDate;
-            note.Text = aim == CareerAim.None ? "" : PersonalDirection(c,aim);
+            note.Text = aim == CareerAim.None
+                ? BiographyText("You choose which matches to attend and whether to join a group.",
+                    "Вы сами решаете, на какие матчи ходить и вступать ли в группу.")
+                : PersonalDirection(c,aim);
+            destination = aim switch
+            {
+                CareerAim.Archive or CareerAim.Collecting or CareerAim.Photography or CareerAim.Grounds => "travel-book",
+                CareerAim.Mentor or CareerAim.Return => "membership",
+                CareerAim.LocalSport => "sport",
+                CareerAim.Specialist or CareerAim.Artwork or CareerAim.Press =>
+                    _journalDesk.Pages.ContainsKey("duties") ? "duties" : "membership",
+                _ => "day"
+            };
+            var target = _journalDesk.Pages[destination].Button;
+            visit.Text = BiographyText("Open · ", "Перейти · ") + target.Text;
+            visit.SetMeta("page", destination);
+            visit.Visible = target.Visible;
+            picker.TooltipText = picker.GetItemText(picker.Selected);
+            picker.AccessibilityName = BiographyText("Personal goal · ", "Личная цель · ") + picker.TooltipText;
+            if (current != aim)
+                note.Text = BiographyText("Preview · ", "Предпросмотр · ") + note.Text;
             if (current != aim && last?.On == _world.CurrentDate)
                 note.Text += BiographyText(" You can change your plan tomorrow."," Сменить план можно завтра.");
             note.Visible = note.Text.Length > 0;
@@ -507,7 +550,7 @@ public partial class MainScene
         detail.VisibilityChanged+=Prepare;
         fold.FoldingChanged+=_=>Prepare();
         var trusted = _world.Relationships.Count(t => t.IsKnown && t.To == c.CharacterId && t.Trust >= 30);
-        var offices = _world.Organizations.Values.Where(g => g.LeaderId == c.CharacterId).Select(g => g.Name).ToArray();
+        var offices = _world.Organizations.Values.Where(g => g.LeaderId == c.CharacterId).Select(g => OrganizationName(g.Id)).ToArray();
         var balloted = (c.Duties ?? []).Count(d => d.Kind == CareerDutyKind.CouncilBallot);
         var help = _world.CommunityEvents.Count(e => e.Outcome is { Result: CommunityEventResult.Completed } outcome &&
             outcome.Date >= c.StartedOn && outcome.Participants.Contains(c.CharacterId));
