@@ -103,6 +103,16 @@ func after_fixture(state: Dictionary, loaded: bool) -> bool:
         (not reduced or stage.get_meta("atmosphere_quality")==0),"Inconsistent visual programme"):return false
     if complete and not need(stage.get_meta("atmosphere_sources",0)>0,"No active effects on actual display"):return false
     if not await shot(prefix+"-night"):return false
+    if OS.get_cmdline_user_args().has("--lighting-series"):
+        var receipt:Dictionary=state.Choreographies[0]
+        var height:float=stage.get_meta("coverage")
+        for idx in [5,2,1,3,0,4]:
+            if not await set_choice(named("review-light"),idx):return false
+            if not need(stage.get_meta("night")== (idx==5) and stage.get_meta("weather_study")==idx and
+                stage.get_meta("atmosphere_cues")==expected_cues and
+                is_equal_approx(stage.get_meta("coverage"),height) and
+                int(stage.get_meta("art_revision"))==int(receipt.Design.Revision),"Sky changed actual print"):return false
+            if not await shot(prefix+"-sky-"+str(idx)):return false
     if not loaded:
         if not await set_choice(named("review-light"),0) or not await shot(prefix+"-day"):return false
         if not await set_choice(picker,picker.item_count-3):return false

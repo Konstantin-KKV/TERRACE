@@ -320,7 +320,7 @@ public partial class StandSectionProof
             Stamp(p,scale*1.46f,scale*1.25f,colourLight,hot);
             Stamp(p,scale*.69f,scale*1.14f,Colors.FloralWhite,1.24f*hot);
             Stamp(p-Vector2.Down*(scale*.045f),scale*.27f,scale*.59f,Colors.White,hot*1.44f);
-            Stamp(p,scale*1.92f,scale*.105f,Colors.White,.43f*hot);
+            Stamp(p,scale*1.34f,scale*.33f,colourLight,.29f*hot);
         }
         if (Has(Cue.Lamps))
         {
@@ -358,14 +358,18 @@ public partial class StandSectionProof
             }
         }
 
-        public void Strip(Vector2 from, Vector2 to, Vector2 half, Color colour)
+        public void Strip(Vector2 from, Vector2 to, Vector2 half, Color colour) =>
+            Strip(from,to,half,half,colour,colour);
+
+        public void Strip(Vector2 from, Vector2 to, Vector2 start, Vector2 end, Color first, Color last)
         {
             int v = _count++ * 4;
-            _point[v] = from-half;
-            _point[v+1] = from+half;
-            _point[v+2] = to-half;
-            _point[v+3] = to+half;
-            _ink[v] = _ink[v+1] = _ink[v+2] = _ink[v+3] = colour;
+            _point[v] = from-start;
+            _point[v+1] = from+start;
+            _point[v+2] = to-end;
+            _point[v+3] = to+end;
+            _ink[v] = _ink[v+1] = first;
+            _ink[v+2] = _ink[v+3] = last;
         }
 
         public void Flush(Rid target)
@@ -438,22 +442,30 @@ public partial class StandSectionProof
             float reach = 2.8f + 1.85f*MathF.Sin(index * 17 + n);
             float bend = 5.4f + 1.8f*MathF.Cos(index*19 + n);
             var ink = (index+n)%3 == 0 ? ClubInk : ClubTrim;
-            Vector2 previous = default;
-            for (int j = 0; j <= 14; j++)
+            Vector2 previous = default, previousHalf = default;
+            Color previousInk = default;
+            // Keep a connected ribbon profile. A twist can turn edge-on,
+            // but a uniformly bright wire should never cut across the smoke.
+            // 10 sites × (37 paper cuts + 2 × 18 folds) fits the 768 quad batch.
+            for (int j = 0; j <= 18; j++)
             {
-                float u = j/14f;
+                float u = j/18f;
                 float age = Math.Max(0,t*1.17f - .32f*(1-u));
                 float curl = MathF.Sin(14*u + index*4 + age*3);
                 float horizontal = age*(side*reach + breeze*.73f) + .12f*curl;
                 float vertical = age*(age-1)*bend*1.65f + .47f*(1-u)*(1-u) + curl*.085f;
                 var point = origin + new Vector2(horizontal, vertical)*s;
-                if (j > 0)
-                {
-                    var half = (point-previous).Normalized().Orthogonal() * Math.Max(.58f, s*.025f);
-                    var tint = ink.Darkened(.16f+.15f*curl);
-                    ribbon.Strip(previous,point,half,tint with { A = opacity });
-                }
+                float twist = MathF.Cos(u * 18 + index * 3 + age * 5);
+                float face = MathF.Abs(twist);
+                float width = Math.Max(.48f, s*.024f) * (.18f + .82f*face);
+                var half = (point-previous).Normalized().Orthogonal() * width;
+                var tint = ink.Darkened(.18f-.13f*twist);
+                float veil = Has(Cue.Smoke) && _airQuality > 0 ? .57f : .89f;
+                tint.A = opacity * veil * (.36f+.64f*face) * Mathf.SmoothStep(0,.14f,age);
+                if (j > 0) ribbon.Strip(previous,point,j == 1 ? half : previousHalf,half,previousInk,tint);
                 previous = point;
+                previousHalf = half;
+                previousInk = tint;
             }
         }
     }

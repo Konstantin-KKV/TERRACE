@@ -1232,12 +1232,11 @@ public partial class StandSectionProof : Control
         }
     }
 
-    // Each floodlight spreads into twelve overlapping translucent trapezoids.
-    // Their shape only changes on a camera change or resize. Keep the same
-    // colour ramp and back-to-front order, submitting the whole roof once.
+    // A continuous falloff across and down the cone. Shared vertices
+    // eliminate the old staircase of overlapping translucent rectangles.
     private sealed class RoofBeams
     {
-        private const int Bands = 12;
+        private const int Across = 18, Down = 6;
         private readonly Vector2[] _points;
         private readonly Color[] _light;
         private readonly int[] _index;
@@ -1252,36 +1251,35 @@ public partial class StandSectionProof : Control
             _size = size;
             _wide = wide;
             _sockets = new Vector2[wide ? 6 : 4];
-            int quads = _sockets.Length * Bands;
-            _points = new Vector2[quads * 4];
-            _light = new Color[quads * 4];
-            _index = new int[quads * 6];
+            _points = new Vector2[_sockets.Length * (Across+1) * (Down+1)];
+            _light = new Color[_points.Length];
+            _index = new int[_sockets.Length * Across * Down * 6];
             float pitch = size.X / 7;
-            float spread = Math.Min(pitch * .86f, size.Y * .48f);
+            float spread = Math.Min(pitch * .93f, size.Y * .51f);
             int v = 0, t = 0;
             for (int i = 0; i < _sockets.Length; i++)
             {
-                var socket = _sockets[i] = new Vector2((i + (wide ? 1 : 2)) * pitch, size.Y * .054f);
-                var target = new Vector2(Mathf.Lerp(socket.X, size.X * .5f, .055f), size.Y);
-                for (int band = 0; band < Bands; band++)
+                var socket = _sockets[i] = new Vector2((i + (wide ? 1 : 2)) * pitch, size.Y * .047f);
+                var target = new Vector2(Mathf.Lerp(socket.X, size.X * .5f, .12f), size.Y);
+                for (int row = 0; row <= Down; row++)
                 {
-                    float inner = (band + .25f) / Bands;
-                    var shoulder = Vector2.Right * (spread * inner * .16f + 6);
-                    var foot = Vector2.Right * spread * inner;
-                    var beam = new Color(.84f, .92f, 1, .022f * (1 - inner * inner));
-                    _points[v] = socket - shoulder;
-                    _points[v + 1] = socket + shoulder;
-                    _points[v + 2] = target + foot;
-                    _points[v + 3] = target - foot;
-                    _light[v] = _light[v + 1] = beam;
-                    _light[v + 2] = _light[v + 3] = beam with { A = beam.A * .14f };
-                    _index[t++] = v + 3;
-                    _index[t++] = v;
-                    _index[t++] = v + 1;
-                    _index[t++] = v + 1;
-                    _index[t++] = v + 2;
-                    _index[t++] = v + 3;
-                    v += 4;
+                    float depth = row / (float)Down;
+                    var centre = socket.Lerp(target,depth);
+                    float radius = Mathf.Lerp(.15f*spread,spread,depth);
+                    for (int col = 0; col <= Across; col++, v++)
+                    {
+                        float x = 2f*col/Across - 1;
+                        float falloff = (1-x*x) * (1-depth);
+                        _points[v] = centre + Vector2.Right * (x*radius);
+                        _light[v] = new Color(.78f, .88f, 1, .146f * falloff * falloff);
+                        if (row == Down || col == Across) continue;
+                        _index[t++] = v;
+                        _index[t++] = v+1;
+                        _index[t++] = v+Across+1;
+                        _index[t++] = v+1;
+                        _index[t++] = v+Across+2;
+                        _index[t++] = v+Across+1;
+                    }
                 }
             }
         }
@@ -1290,13 +1288,17 @@ public partial class StandSectionProof : Control
         {
             RenderingServer.CanvasItemAddTriangleArray(stage.GetCanvasItem(), _index, _points, _light,
                 ReadOnlySpan<Vector2>.Empty, ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, default, -1);
+            float width = Math.Clamp(Math.Min(_size.X*.072f,_size.Y*.14f),18,162);
             foreach (var socket in _sockets)
             {
-                for (int r = 9; r > 0; r--)
-                    stage.DrawCircle(socket, r * _size.Y * .008f, new Color(.80f, .90f, 1, .21f / r));
-                stage.DrawRect(new Rect2(socket - new Vector2(20, 5), new Vector2(40, 10)), new Color("302e2b"));
+                stage.Stamp(socket,width*2.7f,width*1.94f,new Color("a6c2ea"),.34f);
+                stage.Stamp(socket,width*1.56f,width*.52f,new Color("dae7ff"),.64f);
                 for (int bulb = -2; bulb <= 2; bulb++)
-                    stage.DrawRect(new Rect2(socket + new Vector2(bulb * 7 - 3, -3), new Vector2(6, 6)), new Color("fff7db"));
+                {
+                    var point = socket + Vector2.Right * (bulb*.111f*width);
+                    stage.Stamp(point,width*.39f,width*.28f,new Color("faedcf"),.83f);
+                    stage.Stamp(point,width*.16f,width*.14f,Colors.White,.98f);
+                }
             }
         }
     }
@@ -1468,7 +1470,7 @@ public partial class StandSectionProof : Control
             DrawLine(new Vector2(x + bay, roof * .8f), new Vector2(x + bay, 0), new Color("566165"), 2);
             DrawLine(new Vector2(x, roof), new Vector2(x, pitch), new Color("292e31"), 4);
             if (i % 2 == 0)
-                DrawRect(new Rect2(x + .24f * bay, roof * .85f, .52f * bay, 4), new Color("ded5b4"));
+                Stamp(new Vector2(x+.5f*bay,roof*.85f),bay*.76f,Math.Max(5,roof*.14f),new Color("ded5b4"),.71f);
         }
         DrawLine(new Vector2(0, roof), new Vector2(w, roof), new Color("101719"), 7);
         DrawLine(new Vector2(0, pitch), new Vector2(w, pitch), new Color("1c2322"), 8);
