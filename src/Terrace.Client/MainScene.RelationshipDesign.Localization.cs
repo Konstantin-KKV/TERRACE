@@ -133,6 +133,13 @@ public partial class MainScene
 
     private string IcebergEvidenceWording(IcebergEntry entry)
     {
+        if (entry.WordingKey == "leader" && entry.PublicLeader is { } leader)
+            return RelationshipUi("entry.leader", CharacterName(leader));
+        if (entry.PublicGroup is { } group && _world.Organizations.TryGetValue(group, out var speaker))
+        {
+            if (entry.WordingKey == "shared-club") return RelationshipUi("entry.shared-club", ClubTableName(speaker.ClubId));
+            if (entry.WordingKey == "club") return RelationshipUi("entry.club", OrganizationName(group), ClubTableName(speaker.ClubId));
+        }
         if (entry.WordingKey=="exhibition-mail" && entry.WordingValues is [ExhibitionMail mail])
             return ExhibitionMailText(mail);
         if (entry.WordingKey=="byline" && entry.WordingValues is [StandReply reply,int people,bool local])
@@ -165,9 +172,9 @@ public partial class MainScene
             wording = wording switch
             {
                 "Railway Terrace Group: \"Our treasury is healthy, and we welcome joint projects with every group in the Red Stars home stand.\"" =>
-                    "Railway Terrace Group: «С кассой у нас порядок. Мы готовы делать совместные проекты с любой группой на домашней трибуне Red Stars».",
+                    "Железнодорожная трибуна. «С кассой у нас порядок. Готовы работать со всеми на домашней трибуне клуба „Красные звёзды“».",
                 "North Stand Collective: \"Members decide together, and the stand is big enough for every group that respects it.\"" =>
-                    "North Stand Collective: «Решения принимаем вместе. На трибуне хватит места каждой группе, которая её уважает».",
+                    "Северная трибуна. «Решения принимаем вместе. На трибуне хватит места каждой группе, которая её уважает».",
                 _ => wording
             };
         return wording;
@@ -193,7 +200,7 @@ public partial class MainScene
         if (observations.Accepted + observations.Declined > 0) lines.Add(RelationshipUi("their.proposals", observations.Accepted, observations.Declined));
         if (observations.Answered + observations.Evaded > 0) lines.Add(RelationshipUi("their.answers", observations.Answered, observations.Evaded));
         if (observations.Repaid + observations.Missed > 0) lines.Add(RelationshipUi("their.repayments", observations.Repaid, observations.Missed));
-        return RelationshipUi("their.view", view.SubjectName) + "\n" + (lines.Count == 0
+        return RelationshipUi("their.view", OrganizationName(view.SubjectId)) + "\n" + (lines.Count == 0
             ? RelationshipUi("their.no-signs") : string.Join("\n", lines.Select(line => "- " + line)));
     }
 

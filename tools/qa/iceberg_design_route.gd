@@ -105,6 +105,15 @@ func run() -> void:
     await film_pause()
     if not await capture("01-sparse"): return
     var id := str(list.get_item_metadata(0))
+    var group := "Железнодорожная трибуна" if russian else "Railway Terrace Group"
+    var leader := "Павел Морозов" if russian else "Pavel Morozov"
+    var search := scene.find_child("relationship-network-search", true, false) as LineEdit
+    for word in ["Railway Terrace Group","Железнодорожная трибуна",""]:
+        search.text=word
+        search.text_changed.emit(word)
+        await process_frame
+        if list.item_count!=1 or not list.get_item_text(0).begins_with(group) or str(list.get_item_metadata(0))!=id:
+            fail("Alias lost the visible group or selected a different id");return
     var box: Rect2 = chart.call("ConnectionBounds", id)
     var point := chart.get_global_transform() * box.get_center()
     if not chart.get_global_rect().has_point(point):
@@ -112,7 +121,7 @@ func run() -> void:
     await pointer(point)
     for frame in 4: await process_frame
     var evidence := inspector.find_child("relationship-evidence-source", true, false) as Label
-    if not inspector.is_visible_in_tree() or not has_label(inspector, "Railway Terrace Group") or not has_label(inspector, "Pavel Morozov") or evidence == null or "2026" not in evidence.text:
+    if not inspector.is_visible_in_tree() or not has_label(inspector, group) or not has_label(inspector, leader) or evidence == null or "2026" not in evidence.text:
         fail("Mouse selection did not disclose the actual dated evidence"); return
     if not initial_bounds.size.is_equal_approx(chart.size):
         fail("Opening a dossier resized the iceberg"); return
@@ -127,7 +136,7 @@ func run() -> void:
         await capture("02-missing-source")
         fail("No focus on the matching source, focus=%s, timeline=%s, visible=%s, rows=%s" % [root.gui_get_focus_owner(), timeline, timeline.is_visible_in_tree() if timeline else false, timeline.get_selected_items() if timeline else []]); return
     var item_text := str(timeline.get_item_metadata(timeline.get_selected_items()[0]))
-    if "2026" not in item_text or "Railway Terrace Group" not in item_text:
+    if "2026" not in item_text or group not in item_text:
         fail("Source did not match the first dated public statement"); return
     if not await capture("02-source"): return
     var history := scene.find_child("relationship-history-search", true, false) as LineEdit
@@ -139,13 +148,13 @@ func run() -> void:
         fail("Hidden motive returned a record in the history index."); return
     history.text = "Railway Terrace Group"
     history.text_changed.emit(history.text)
-    if timeline.get_selected_items().is_empty() or "Railway Terrace Group" not in str(timeline.get_item_metadata(timeline.get_selected_items()[0])):
+    if timeline.get_selected_items().is_empty() or group not in str(timeline.get_item_metadata(timeline.get_selected_items()[0])):
         fail("History could not recover the visible statement."); return
     history.text = ""
     history.text_changed.emit("")
     await key(KEY_ESCAPE)
     for frame in 4: await process_frame
-    if not inspector.is_visible_in_tree() or not chart.has_focus() or not has_label(inspector, "Railway Terrace Group"):
+    if not inspector.is_visible_in_tree() or not chart.has_focus() or not has_label(inspector, group):
         fail("Returning from the source lost the highlighted group."); return
     var back := scene.find_child("relationship-network-back", true, false) as Button
     var back_at := back.get_global_rect().get_center()

@@ -61,7 +61,7 @@ func select_railway() -> bool:
     for chooser in scene.find_children("*", "OptionButton", true, false):
         if not chooser.is_visible_in_tree() or chooser.item_count != 2:
             continue
-        if chooser.get_item_text(0) == "North Stand Collective" and chooser.get_item_text(1) == "Railway Terrace Group":
+        if chooser.get_item_text(0) == ("Северная трибуна" if russian else "North Stand Collective") and chooser.get_item_text(1) == ("Железнодорожная трибуна" if russian else "Railway Terrace Group"):
             chooser.select(1)
             chooser.item_selected.emit(1)
             return true
@@ -182,7 +182,7 @@ func run() -> void:
         fail("The report tooltip showed the public layer of the same contact."); return
     if not await capture("iceberg-report-source"): return
     list_mode.button_pressed = true
-    if not list.visible or list.item_count != 1 or not list.get_item_text(0).contains("Railway Terrace Group"):
+    if not list.visible or list.item_count != 1 or not list.get_item_text(0).contains(("Железнодорожная трибуна" if russian else "Railway Terrace Group")):
         fail("The graph and its accessible list did not expose the known shared stand.")
         return
     group_filter.text = "Nonexistent connection"
@@ -220,7 +220,7 @@ func run() -> void:
     if shows(LEARNT) or shows(learnt) or shows(corroborated):
         fail("A claim leaked into another organization's Iceberg.")
         return
-    if list.item_count != 1 or not list.get_item_text(0).contains("North Stand Collective"):
+    if list.item_count != 1 or not list.get_item_text(0).contains(("Северная трибуна" if russian else "North Stand Collective")):
         fail("The network still used the previous observer.")
         return
     if int(graph.call("IndexedDepthCount", 2)) > 0 or int(graph.call("IndexedDepthCount", 0)) != 1:

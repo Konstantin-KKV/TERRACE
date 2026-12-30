@@ -15,6 +15,7 @@ public partial class RelationshipNetworkView : Control
 
     public sealed record Node(string Id, string Title, string TierLabel, Depth Layer)
     {
+        public string AlternateTitle { get; init; }
         public Texture2D Badge { get; init; }
         public string Grade { get; init; } = "?";
         public string ShortTierLabel { get; init; }

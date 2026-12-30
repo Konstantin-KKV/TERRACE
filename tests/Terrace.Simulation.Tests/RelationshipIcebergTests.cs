@@ -15,6 +15,23 @@ public class RelationshipIcebergTests
     private static readonly string[] HiddenFragments = { "legal defence", "700", "merge both groups", "stop sharing the home stand", "quietly committed" };
 
     [Fact]
+    public void Public_display_keys_stay_on_the_already_disclosed_contact()
+    {
+        var (world, simulator) = NewCampaign();
+        foreach (var (observer, subject) in new[] { (NorthStand, RailwayTerrace), (RailwayTerrace, NorthStand) })
+        {
+            var view = simulator.ViewIceberg(observer, subject);
+            var statement = Assert.Single(view.AboveSurface.Where(item => item.Basis == "Public statement"));
+            Assert.Equal(subject, statement.PublicGroup);
+            var leader = Assert.Single(view.AboveSurface.Where(item => item.PublicLeader != null));
+            Assert.Equal(world.Organizations[subject].LeaderId, leader.PublicLeader);
+            Assert.Equal(world.Characters[leader.PublicLeader!.Value].Name, Assert.Single(leader.WordingValues));
+            Assert.DoesNotContain(view.AboveSurface, item => item.PublicGroup == observer);
+            AssertContainsNone(Render(view), HiddenFragments);
+        }
+    }
+
+    [Fact]
     public void New_campaign_shows_a_public_tier_and_grounds_without_any_hidden_truth()
     {
         var (world, simulator) = NewCampaign();

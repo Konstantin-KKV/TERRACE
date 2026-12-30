@@ -287,8 +287,9 @@ public partial class MainScene
         if (knowledge.Public) depths.Add(RelationshipNetworkView.Depth.Public);
         if (knowledge.Confirmed) depths.Add(RelationshipNetworkView.Depth.Confirmed);
         if (knowledge.Unverified) depths.Add(RelationshipNetworkView.Depth.Unverified);
-        return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), dossier.SubjectName,
-            TierName(dossier.Tier.Visible), depths[0]) { KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible),
+        var name = PilotNames.Of(_world.Organizations[dossier.SubjectId]);
+        return new RelationshipNetworkView.Node(dossier.SubjectId.Value.ToString(), name.In(_russian),
+            TierName(dossier.Tier.Visible), depths[0]) { AlternateTitle = name.In(!_russian), KnownDepths = depths, Grade = TierMark(dossier.Tier.Visible),
                 Badge = ClubBadge(_world.Organizations[dossier.SubjectId].ClubId),
                 ShortTierLabel = dossier.Tier.Visible == RelationshipTier.Unknown ? BiographyText("Unrated", "Тир не определён") : null };
     }
@@ -301,7 +302,8 @@ public partial class MainScene
         var tierLabel = tierId == 0 ? null : TierName((RelationshipTier)(tierId - 1));
         var matches = _networkNodes.Where(node => (depthId == 0 || node.KnownDepths.Any(layer => (int)layer + 1 == depthId))
             && (query.Length == 0 || UiCulture.CompareInfo.IndexOf(node.Title, query,
-                System.Globalization.CompareOptions.IgnoreCase) >= 0)).ToArray();
+                System.Globalization.CompareOptions.IgnoreCase) >= 0
+                || node.AlternateTitle?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)).ToArray();
         var nodes = matches.Where(node => tierLabel is null || node.TierLabel == tierLabel).ToArray();
         var compact = matches.Select(n => n.Grade).Distinct().Count() <= 2;
         _networkSummary.Text = compact
@@ -363,7 +365,7 @@ public partial class MainScene
         else if (preview == null || _mapLayer == null || !preview.KnownDepths.Contains(_mapLayer.Value)) _mapLayer = null;
         var plotted = nodes.SelectMany(node => node.KnownDepths.Where(layer => depthId == 0 || (int)layer + 1 == depthId)
             .Select(layer => node with { Layer = layer })).ToArray();
-        _networkChart.Present(GetSelectedOrganization().Name, _networkDepthLabels, plotted, _mapCursor);
+        _networkChart.Present(OrganizationName(GetSelectedOrganization().Id), _networkDepthLabels, plotted, _mapCursor);
         _networkList.Clear();
         foreach (var node in nodes)
         {
@@ -488,15 +490,15 @@ public partial class MainScene
         _timelineDetail.Text = string.Empty;
         if (view is null) return;
         var recorded = view.AboveSurface.Concat(view.BelowSurface).Where(entry => entry.Date.HasValue)
-            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry),entry.Record));
+            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry),Original: entry.Basis == "Public statement" ? entry.Text : "",entry.Record));
         // Preserve the original report separately from each later check. The
         // latest confidence is shown in the claim panel, never backdated.
         var claims=view.Claims.SelectMany(claim=>claim.EvidenceDetails.Select(step=>
-            (Date:step.Date,Wording:EvidenceCaption(step)+" · "+IcebergClaimStatement(claim.LeadId,claim.Statement),step.Record)));
+            (Date:step.Date,Wording:EvidenceCaption(step)+" · "+IcebergClaimStatement(claim.LeadId,claim.Statement),Original: "",step.Record)));
         var query = _timelineFilter.Text.Trim();
-        foreach (var (date, wording, source) in recorded.Concat(claims).Reverse().OrderByDescending(entry => entry.Date))
+        foreach (var (date, wording, original, source) in recorded.Concat(claims).Reverse().OrderByDescending(entry => entry.Date))
         {
-            if (query.Length > 0 && !$"{date:yyyy-MM-dd} {LongDate(date)} {FormatDate(date)} {wording}"
+            if (query.Length > 0 && !$"{date:yyyy-MM-dd} {LongDate(date)} {FormatDate(date)} {wording} {original}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             var row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");
             _relationshipTimeline.SetItemMetadata(row, LongDate(date) + "   /   " + wording);

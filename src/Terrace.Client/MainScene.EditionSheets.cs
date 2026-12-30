@@ -180,7 +180,7 @@ public partial class MainScene
         var top = new HBoxContainer();
         cover.AddChild(top);
         ClubPrint(top, club, 76);
-        var identity = EditorialLabel(top, club.Name.ToUpper(UiCulture) + "   /   " + AtlasCityLabel(club.City), 28, Sheet);
+        var identity = EditorialLabel(top, ClubTableName(club.Id).ToUpper(UiCulture) + "   /   " + AtlasCityLabel(club.City), 28, Sheet);
         identity.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         identity.VerticalAlignment = VerticalAlignment.Center;
         var serial = EditorialLabel(top, "№ " + number.ToString("00", UiCulture), 46, Sheet);

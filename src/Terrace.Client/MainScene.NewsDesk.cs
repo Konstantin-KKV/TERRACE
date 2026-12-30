@@ -81,8 +81,8 @@ public partial class MainScene
         {
             var match = item.Match;
             var result = match.Result.Value;
-            var title = _world.Clubs[match.HomeClubId].Name + "    " + result.HomeGoals + "–" +
-                result.AwayGoals + "    " + _world.Clubs[match.AwayClubId].Name;
+            var title = ClubTableName(match.HomeClubId) + "    " + result.HomeGoals + "–" +
+                result.AwayGoals + "    " + ClubTableName(match.AwayClubId);
             var button = SeasonLink(page,title,lead ? "league-paper-lead" : "league-paper-other",
                 () => OpenArchiveRecord(item.Record));
             button.SetMeta("source",item.Record.Value.ToString("N"));
@@ -186,7 +186,7 @@ public partial class MainScene
                 EditorialLabel(_newsColumns, BiographyText("Opinion   /   ", "Мнение   /   ") + QuestionFromPaper(shortage), 20, Ink);
             if (article.Type=="ChoreographyOutcome" && _simulator.EditionInPaper(observer,article.Id) is {} edition)
             {
-                var group=_world.Organizations[edition.Owner].Name;
+                var group=OrganizationName(edition.Owner);
                 var text=edition.Appeal
                     ? BiographyText($"{group} carried a public appeal in the stand.",
                         $"Группа {group} выступила с обращением на трибуне.")
@@ -263,7 +263,7 @@ public partial class MainScene
         if (game.Result is not { } result) return T("Result pending.","Результат ожидается.");
         var goals = result.HomeGoals + result.AwayGoals;
         var margin = Math.Abs(result.HomeGoals - result.AwayGoals);
-        var away = _world.Clubs[game.AwayClubId].Name;
+        var away = ClubTableName(game.AwayClubId);
         return issue.Scope switch
         {
             WireScope.National => goals == 0
@@ -330,7 +330,7 @@ public partial class MainScene
     private void PrintInquiry(Container page, PressInquiry file)
     {
         string T(string en,string ru) => BiographyText(en,ru);
-        var club = _world.Clubs[file.Club].Name;
+        var club = ClubTableName(file.Club);
         var body = new VBoxContainer { Name = "inquiry-evidence", Visible = false };
         var show = RoomLink(page, T("Investigation   /   Who sets the entry rules at ","Расследование   /   Кто решает, как попасть на стадион ") +
             club + "?", () => body.Visible = !body.Visible, false);
@@ -393,7 +393,7 @@ public partial class MainScene
         if (_russian && article.Type == "FixtureResult" &&
             _simulator.PublishedScore(observer,article.Id) is { Result: { } score } match &&
             _world.Clubs.TryGetValue(match.HomeClubId,out var home) && _world.Clubs.TryGetValue(match.AwayClubId,out var away))
-            return $"{home.Name} — {away.Name}   {score.HomeGoals}–{score.AwayGoals}";
+            return $"{ClubTableName(home.Id)} — {ClubTableName(away.Id)}   {score.HomeGoals}–{score.AwayGoals}";
         return ArchiveText(article);
     }
 
@@ -549,8 +549,8 @@ public partial class MainScene
             var audience = T($"Readers {issue.Readers}   ·   Trust {issue.Credibility}   ·   Reputation {issue.Reputation}   ·   Independence {issue.Independence}",
                 $"Читателей {issue.Readers}   ·   Доверие {issue.Credibility}   ·   Репутация {issue.Reputation}   ·   Независимость {issue.Independence}");
             OverviewLabel(metrics,audience,17,Ink);
-            OverviewLabel(metrics,T($"Print −{issue.Cost}   ·   Sales +{issue.Receipts}   ·   Desk balance {issue.Budget}",
-                $"Печать −{issue.Cost}   ·   Продажи +{issue.Receipts}   ·   В редакции {issue.Budget}"),17,MutedInk);
+            OverviewLabel(metrics,T($"Print −{Money(issue.Cost)}   ·   Sales +{Money(issue.Receipts)}   ·   Desk balance {Money(issue.Budget)}",
+                $"Печать −{Money(issue.Cost)}   ·   Продажи +{Money(issue.Receipts)}   ·   В редакции {Money(issue.Budget)}"),17,MutedInk);
             RoomLink(proof,T("Check source","К источнику"),()=>OpenArchiveRecord(issue.Source)).Name = "wire-source";
             if (_simulator.ReadPressInquiry(observer,issue) is { } file) PrintInquiry(body,file);
         }
@@ -633,7 +633,7 @@ public partial class MainScene
             var title = shared ? BiographyText("ON OUR STAND", "НА НАШЕЙ ТРИБУНЕ")
                 : BiographyText("NEXT OPPONENT", "У СОПЕРНИКА") + "   /   " + OverviewDate(next.Date);
             BoldLabel(column, title, 17, Burgundy).AddThemeFontOverride("font", _figureFont);
-            var link = RoomLink(column, group.Name, () => OpenRelationshipsFor(group.Id));
+            var link = RoomLink(column, OrganizationName(group.Id), () => OpenRelationshipsFor(group.Id));
             link.Name = "news-dossier-" + group.Id.Value.ToString("N");
             link.Icon = ClubBadge(group.ClubId);
             link.AddThemeConstantOverride("icon_max_width", 26);
@@ -643,7 +643,7 @@ public partial class MainScene
             var source = IcebergEvidenceBasis(note) + (note.Date is { } date ? "   /   " + MatchDate(date) : "");
             OverviewLabel(column, source, 17, MutedInk);
             var statement = IcebergEvidenceWording(note);
-            var prefix = group.Name + ": ";
+            var prefix = _russian ? OrganizationName(group.Id) + ". " : group.Name + ": ";
             if (statement.StartsWith(prefix, System.StringComparison.Ordinal)) statement = statement[prefix.Length..];
             EditorialLabel(column, statement, 21, Ink);
         }
@@ -736,9 +736,8 @@ public partial class MainScene
             var items=directory.Read(account.Key,pageNo,year?.Year);
             if (items[0].Cover==null && items[0].Photo==null && items[0].Match is {Result:{ } result} lead)
             {
-                var place=_world.VenueOf(lead);
                 var photo=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(lead)?.Value));
-                MemberPrint(paper,"profile-ground",photo,$"{LongDate(lead.Date)}   /   {place.Ground}",
+                MemberPrint(paper,"profile-ground",photo,$"{LongDate(lead.Date)}   /   {GroundName(lead)}",
                     $"{FixtureLabel(lead)}    {result.HomeGoals}–{result.AwayGoals}",170,30);
             }
             foreach (var item in items)
@@ -750,7 +749,7 @@ public partial class MainScene
                 if (item.Cover is { } cover)
                 {
                     string key="profile-art-"+cover.Performance.Value.ToString("N");
-                    var client=_world.Organizations[cover.Client].Name;
+                    var client=OrganizationName(cover.Client);
                     var signature=cover.Artist+"  ×  "+CharacterName(cover.Partner);
                     var use=T("Display and print","Показ и печать");
                     DrawCoverProof(paper,cover.Design,cover.Performance,key,
@@ -821,7 +820,7 @@ public partial class MainScene
         var copies=_simulator.StandCopies(owner.Id);
         var folder=DocumentSurface(page,"document",Newsprint,1,24,16);
         var bar=Columns(folder,12);
-        BoldLabel(bar,T("GROUP COPIES","ТОЛЬКО ДЛЯ ГРУППЫ")+"   /   "+owner.Name,19,Burgundy)
+        BoldLabel(bar,T("GROUP COPIES","ТОЛЬКО ДЛЯ ГРУППЫ")+"   /   "+OrganizationName(owner.Id),19,Burgundy)
             .SizeFlagsHorizontal=SizeFlags.ExpandFill;
         RoomLink(bar,T("Latest edition","Свежий выпуск"),back).Name="circle-return";
         Rule(folder,Ink,3);
@@ -851,10 +850,9 @@ public partial class MainScene
                 var story=ColumnBody(spread,1.4f);
                 var proof=ColumnBody(spread);
                 var match=games[choice.Fixture];
-                var venue=_world.VenueOf(match);
                 var art=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
                 var attendance=_world.MatchdayPlans.Single(p=>p.Outcome?.HistoryId==item.Attendance).Outcome;
-                MemberPrint(proof,"circle-ground",art,LongDate(match.Date)+"   /   "+venue.Ground,
+                MemberPrint(proof,"circle-ground",art,LongDate(match.Date)+"   /   "+GroundName(match),
                     FixtureLabel(match),198,29);
                 EditorialLabel(story,item.Byline,26,Ink);
                 var line=EditorialLabel(story,T("Opinion · ","Мнение · ")+item.Copy,22,Ink);

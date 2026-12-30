@@ -114,7 +114,7 @@ public partial class MainScene
         var absent = visit.LeftBehind.Count;
         copy.Text = $"{FixtureLabel(match)}   {result.HomeGoals}–{result.AwayGoals}\n{MatchDate(match.Date)}\n\n" +
             FanzineCopy($"{group.Name} had {visit.Attendance} in the stand.",
-                $"На трибуне от {group.Name} — {visit.Attendance} чел.") +
+                $"На трибуне от группы «{OrganizationName(group.Id)}» — {visit.Attendance} чел.") +
             (absent > 0 ? FanzineCopy($" Another {absent} could not join us.", $" Ещё {absent} чел. пропустили матч.") : "");
         copy.EmitSignal(TextEdit.SignalName.TextChanged);
         copy.GrabFocus();

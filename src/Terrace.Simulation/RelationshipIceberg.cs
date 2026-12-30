@@ -154,6 +154,9 @@ public static class RelationshipIcebergPolicy
 /// <summary>One line of the iceberg, with the reason the observer knows it.</summary>
 public sealed record IcebergEntry(string Text, string Basis, DateOnly? Date)
 {
+    // Projection only. Attach keys to public facts at their point of disclosure.
+    public OrganizationId? PublicGroup { get; init; }
+    public CharacterId? PublicLeader { get; init; }
     public MeetingResponse? Response {get;init;}
     public EventId? Record { get; init; }
     public bool Met { get; init; }
@@ -491,18 +494,18 @@ public sealed partial class CampaignSimulator
         if (subject.ClubId == observer.ClubId)
         {
             above.Add(new IcebergEntry($"Both organizations support {club} and share its home stand.", "Public", null)
-                { WordingKey = "shared-club", WordingValues = [club] });
+                { PublicGroup = subject.Id, WordingKey = "shared-club", WordingValues = [club] });
             evidence++;
         }
         else
             above.Add(new IcebergEntry($"{subject.Name} supports {club}.", "Public", null)
-                { WordingKey = "club", WordingValues = [subject.Name, club] });
+                { PublicGroup = subject.Id, WordingKey = "club", WordingValues = [subject.Name, club] });
         if (subject.Principles.Count > 0)
             above.Add(new IcebergEntry($"Stated principles: {string.Join("; ", subject.Principles)}.", "Public", null)
                 { WordingKey = "principles", WordingValues = [string.Join(", ", subject.Principles)] });
         if (subject.LeaderId is { } leaderId && _world.Characters.TryGetValue(leaderId, out var leader))
             above.Add(new IcebergEntry($"Led by {leader.Name}.", "Public", null)
-                { WordingKey = "leader", WordingValues = [leader.Name] });
+                { PublicLeader = leaderId, WordingKey = "leader", WordingValues = [leader.Name] });
 
         foreach (var program in _world.InternationalPrograms.Where(program => program.Outcome is not null
                      && ((program.OrganizerId == observerId && program.PartnerId == subjectId)
@@ -519,7 +522,7 @@ public sealed partial class CampaignSimulator
                      .Where(fact => fact.Kind == RelationshipFactKind.PublicStatement && fact.From == subjectId && fact.IsKnownTo(observerId))
                      .OrderBy(fact => fact.RecordedOn).ThenBy(fact => fact.Id.Value))
         {
-            above.Add(new IcebergEntry(statement.Description, "Public statement", statement.RecordedOn));
+            above.Add(new IcebergEntry(statement.Description, "Public statement", statement.RecordedOn) { PublicGroup = subjectId });
             evidence++;
         }
 

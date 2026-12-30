@@ -297,9 +297,9 @@ public partial class MainScene
         var group = GetSelectedOrganization();
 
         // The edition exactly as printed: saved title, saved text, saved signature and print run. Nothing is added to it.
-        FillEditionPlate(_editionPlate, issue, EditionNumber(issue), group.Name);
+        FillEditionPlate(_editionPlate, issue, EditionNumber(issue), OrganizationName(group.Id));
 
-        _editionPublisher.Text = group.Name;
+        _editionPublisher.Text = OrganizationName(group.Id);
         _editionRun.Text = EditionRun(issue);
         if (issue.Handout != null) _editionRun.Text += "\n" + ReadershipText(issue);
         // The cashbook line is the transaction this issue saved when it was paid for; it is shown only if the ledger holds it.

@@ -206,12 +206,25 @@ public partial class MainScene
         var side = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(290, 0) };
         side.AddThemeConstantOverride("separation", 12);
         bed.AddChild(side);
+        Control pressImage = null;
         if (PhaseSixArt.Environment("print-workshop") is { } press)
-            side.AddChild(TerraceKitArt.Plate(press, "fanzine-print-shop", 180));
-        else AddSupporterPhoto(side, "ref13", new Rect2(483, 205, 864, 328), 0, 150, expand: true);
+        {
+            pressImage = TerraceKitArt.Plate(press, "fanzine-print-shop", 180);
+            side.AddChild(pressImage);
+        }
         var order = DocumentSurface(side, "receipt", Sheet, 1f, 20, 16);
         ((Control)order.GetParent()).Name = "fanzine-print-order";
-        order.AddThemeConstantOverride("separation", 9);
+        void FitOrder()
+        {
+            if (!side.IsInsideTree()) return;
+            var height = GetViewportRect().Size.Y;
+            if (pressImage != null)
+                pressImage.CustomMinimumSize = new Vector2(0, height < 940 ? 68 : height < 1020 ? 108 : 180);
+            order.AddThemeConstantOverride("separation", height < 940 ? 5 : 9);
+        }
+        side.Resized += FitOrder;
+        side.TreeEntered += FitOrder;
+        FitOrder();
         PressName(order, FanzineCopy("Print order", "Типография"), 37);
         var estimate = Columns(order, 10);
         BoldLabel(estimate, FanzineCopy("Typesetting", "Набор"), 17, Burgundy).SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -249,10 +262,10 @@ public partial class MainScene
         Rule(order, RuleInk, 1);
         _pressEstimate = BoldLabel(order, string.Empty, 18, Ink);
         _pressEstimate.Name = "press-estimate";
-        _fanzineQuote = OverviewLabel(order, string.Empty, 18, Ink);
         _fanzinePrint = AddButton(order, string.Empty, PrintFanzine);
         _fanzinePrint.Name = "fanzine-print";
         PrimaryStyle(_fanzinePrint);
+        _fanzineQuote = OverviewLabel(order, string.Empty, 18, Ink);
 
         var terms = new FoldableContainer
         {
@@ -403,7 +416,7 @@ public partial class MainScene
         _fanzineByline.SetItemMetadata(0, "");
         foreach (var editor in editors)
         {
-            _fanzineByline.AddItem(editor.Name);
+            _fanzineByline.AddItem(CharacterName(editor.Id));
             _fanzineByline.SetItemMetadata(_fanzineByline.ItemCount - 1, editor.Id.Value.ToString());
             if (editor.Id == _fanzineEditor) _fanzineByline.Select(_fanzineByline.ItemCount - 1);
         }
@@ -458,7 +471,7 @@ public partial class MainScene
         var reason = FanzineReason(group, quote);
         string RunCost(int count, decimal cost)
         {
-            var each = (cost / count).ToString("0.00", UiCulture);
+            var each = CampaignCurrency.Format(cost / count, UiCulture, _russian, receipt: true);
             var remaining = group.Cash - cost;
             var tail = remaining < 0
                 ? FanzineCopy($"short by {Money(-remaining)}", $"не хватает {Money(-remaining)}")
@@ -491,9 +504,9 @@ public partial class MainScene
         var body = _fanzineText.Text.Trim();
         var next = _simulator.FanzineIssuesOf(group.Id).Count + 1;
         _proofPrint.Texture = ClubBadge(group.ClubId);
-        _proofPrint.AccessibilityName = _world.Clubs[group.ClubId].Name;
+        _proofPrint.AccessibilityName = ClubTableName(group.ClubId);
         _fanzineProofMasthead.AddThemeColorOverride("font_color", TerraceDesign.PaletteFor(group.ClubId).Deep);
-        _fanzineProofMasthead.Text = group.Name.ToUpper(UiCulture);
+        _fanzineProofMasthead.Text = OrganizationName(group.Id).ToUpper(UiCulture);
         _fanzineProofFolio.Text = FanzineCopy($"Proof for No. {next} · set {MatchDate(_world.CurrentDate)}",
             $"Корректура № {next} · набрано {MatchDate(_world.CurrentDate)}").ToUpper(UiCulture);
 
@@ -576,7 +589,7 @@ public partial class MainScene
         _fanzineSelected = issue.Id;
         ShowPublishedJacket(issue);
         var group = GetSelectedOrganization();
-        FillEditionPlate(_fanzinePlate, issue, _fanzineEntries.Count - row, group.Name);
+        FillEditionPlate(_fanzinePlate, issue, _fanzineEntries.Count - row, OrganizationName(group.Id));
 
         _fanzinePrintedOn.Text = EditionRun(issue);
         _issueAudience.Text = ReadershipText(issue);
@@ -584,7 +597,7 @@ public partial class MainScene
         // The receipt belongs to the selected issue. The current press interval
         // always starts at the most recent run, even while reading an older one.
         var next = FanzineCatalog.NextIssueDate(_fanzineEntries[0].PublishedOn);
-        var unit = (issue.Cost / issue.Copies).ToString("0.00", UiCulture);
+        var unit = CampaignCurrency.Format(issue.Cost / issue.Copies, UiCulture, _russian, receipt: true);
         _editionInterval.Text = FanzineCopy($"{unit} per copy", $"{unit} за экз.");
         if (next > _world.CurrentDate)
             _editionInterval.Text += "\n" + FanzineCopy($"Next run from {MatchDate(next)}", $"Следующая печать с {MatchDate(next)}");

@@ -97,6 +97,12 @@ func run() -> void:
         if status and status.text in ["Campaign loaded.", "Кампания загружена."]:
             break
         await process_frame
+    var switcher:=current_scene.find_child("campaign-career-mode", true, false) as Button
+    var contacts:=current_scene.find_child("nav-relationships", true, false) as Button
+    if switcher and switcher.is_visible_in_tree() and (not contacts or not contacts.is_visible_in_tree()):
+        switcher.grab_focus()
+        await key(KEY_SPACE)
+        for frame in 5: await process_frame
     if not args.has("--iceberg-sheets") and not args.has("--empty-contacts"):
         if not await navigate("Касса и архив" if ru else "Ledger & archive"):
             return

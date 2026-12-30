@@ -28,6 +28,9 @@ func run() -> void:
     if not check(change_scene_to_file("res://StartScene.tscn") == OK, "No launcher"): return
     await scene_changed
     await process_frame
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor=1.25
+        for frame in 4:await process_frame
     if not await click(choose("New campaign", "Новая кампания")): return
     if not await desk(): return
     var handout := field("fanzine-handout") as OptionButton
@@ -47,12 +50,20 @@ func run() -> void:
     if not await show_readers("01-reader.png",next_reader): return
     if not await click("fanzine-write",true) or not await click("fanzine-match-report",true): return
     var body := (field("fanzine-text") as TextEdit).text
-    if not check(body.contains("White Borough") and body.contains("2") and find_button("fanzine-match-report",true).disabled,
+    if not check(body.contains(choose("White Borough","Белая слобода")) and body.contains(choose("North Stand Collective","Северная трибуна")) and body.contains("2") and find_button("fanzine-match-report",true).disabled,
         "Actual paid match missing from the editable copy"): return
     byline = field("fanzine-byline") as OptionButton
     byline.select(2)
     byline.item_selected.emit(2)
-    if not await capture("02-report.png") or not await click("fanzine-print",true): return
+    var scroll:=field("campaign-scroll") as ScrollContainer
+    scroll.scroll_vertical=0
+    for frame in 6:await process_frame
+    var pay:=field("fanzine-print")
+    var estimate:=field("press-estimate") as Label
+    if not await capture("02-report.png"):return
+    if not check(scroll.get_global_rect().encloses(pay.get_global_rect()) and not pay.disabled and
+        estimate.text.contains(choose("1.50 CU","1,50 ед.")),"Missing quote or print below fold "+str(pay.get_global_rect())+" in "+str(scroll.get_global_rect())):return
+    if not await click("fanzine-print",true):return
     if not await click("nav-matchday",true) or not await click(choose("24 Jul", "24 июля"),false,true): return
     if not await click(choose("Bookings, partners and designs for any fixture  →", "Бронь, партнёры и эскизы по матчам  →")): return
     if not await click("matchday-book-in-details-away-rail",true) or not await click(choose("To next fixture", "К матчу")): return

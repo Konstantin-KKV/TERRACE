@@ -142,7 +142,9 @@ public partial class MainScene
         void SetBench(long index)
         {
             TerracePresentation.UseStyle(tabs, "panel", PaperStyle(index == 0 ? TerraceDesign.Base : Sheet, TerraceDesign.Rule, 7, 7));
-            heading.Visible = index != 0;
+            // The galley already has its own masthead. A second department
+            // title was pushing the price button off the 125% editing page.
+            heading.Visible = index is not (0 or 3);
             if (index == 2 && _passportEntries != null && _world != null) ShowPassport();
             title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             title.AddThemeColorOverride("font_color", index == 0 ? TerraceDesign.Muted : Ink);
