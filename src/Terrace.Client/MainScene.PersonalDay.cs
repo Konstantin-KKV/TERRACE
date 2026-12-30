@@ -49,7 +49,7 @@ public partial class MainScene
         else title = CareerUi("activity-" + option.Activity);
 
         var hours = BiographyText($"{option.Hours} h", $"{option.Hours} ч");
-        var price = option.Cost == 0 ? "" : BiographyText($" · {Money(option.Cost)} units", $" · {Money(option.Cost)} ед.");
+        var price = option.Cost == 0 ? "" : " · " + Money(option.Cost);
         var link = SeasonLink(page,title+"   /   "+hours+price,"day-review-option",() =>
         {
             if (visit == null)

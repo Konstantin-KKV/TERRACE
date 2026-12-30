@@ -259,9 +259,9 @@ public partial class MainScene
         BuildCareerHead(career, character, passport);
         RecordCost("CareerHead");
         // Keep the day's commitments beside the match they affect.
-        var pages = Columns(_careerMode, 10);
-        var day = DocumentSurface(pages, "document", Sheet, 1f, 20, 16);
-        var match = DocumentSurface(pages, "archive_folder", Newsprint, 1.1f, 20, 16);
+        var pages = Columns(_careerMode, 2);
+        var day = DayLeaf(pages, false);
+        var match = DayLeaf(pages, true);
         pages.Name = "career-day-spread";
         var account = career.CharacterId.Value.ToString();
         var payments = _world.Transactions.Where(item => item.Source == account || item.Destination == account).ToArray();
@@ -959,13 +959,10 @@ public partial class MainScene
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)
     {
         var today = _world.CurrentDate;
-        MemberPrint(page, "career-workday-print", TerraceKitArt.Photo("world_station_hall"),
-            AtlasCityLabel(_world.Characters[career.CharacterId].Locality ?? _world.Clubs[_world.Characters[career.CharacterId].ClubAffinity].City)
-                + "   /   " + CareerUi($"job-{career.Employment}"), today.ToString("dddd, d MMMM yyyy", UiCulture), 96);
-
+        PlannerHeading(page, career, today);
         var entries = DayEntries(career, today).ToList();
-        var free = _simulator.PersonalFreeHours(today);
-        var booked = entries.Sum(entry => entry.Hours);
+        var hours = _simulator.PreviewPersonalDayBudget(today);
+        var free = hours.Free;
         var headline = Columns(page,8);
         var cash = Money(_world.PersonalBalance(career.CharacterId));
         BoldLabel(headline,BiographyText($"Personal funds · {cash}",$"Личные средства · {cash}"),20,Ink)
@@ -975,7 +972,7 @@ public partial class MainScene
         dayHealth.Name = "day-condition";
         dayHealth.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         dayHealth.HorizontalAlignment = HorizontalAlignment.Right;
-        HourStrip(page, booked, free);
+        DayAllocation(page, hours, career);
         int weekPosition=page.GetChildCount();
         PersonalStandQuestions(page);
         var festival=PersonalFestivalCalls(page,career);
@@ -1177,15 +1174,16 @@ public partial class MainScene
                 risk.AccessibilityName = risk.Text;
             }
         }
-        if (blockedChange is not null) OverviewLabel(page, blockedChange, 18, MutedInk);
+        if (blockedChange is not null) OverviewLabel(shifts, blockedChange, 18, MutedInk);
 
         Rule(page, RuleInk, 1);
         var wallet = _world.PersonalBalance(career.CharacterId);
-        var todayLead = Columns(page);
-        BoldLabel(todayLead, CareerUi("time-today"), 20, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var funds = BoldLabel(todayLead, BiographyText("Personal funds   ", "Личные средства   ") + Money(wallet), 19, Burgundy);
-        funds.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        funds.HorizontalAlignment = HorizontalAlignment.Right;
+        var choicesAt = shifts.GetParent().GetIndex();
+        var choices = ActionGrid(page);
+        choices.Name = "career-day-choices";
+        choices.AddThemeConstantOverride("h_separation", 10);
+        choices.AddThemeConstantOverride("v_separation", 10);
+        page.MoveChild(choices, choicesAt);
         var activities = ActionGrid(page);
         OfferWorkshopCover(activities);
         var sunday = PersonalCareer.NextSunday(today);
@@ -1200,12 +1198,14 @@ public partial class MainScene
             var label = CareerUi($"activity-{kind}");
             var blocked = _simulator.PersonalActivityUnavailableReason(kind);
             var (duration, cost) = CampaignSimulator.ActivityTerms(kind);
+            var immediate = _simulator.PreviewActivityEffects(kind);
+            var health = BiographyText("Health ", "Здоровье ") + $"{career.Health} → {immediate.Health}";
             var effect = kind switch
             {
                 PersonalActionKind.Rest when budget is not null && career.ShiftFatigue(budget.Due, _world.Characters[career.CharacterId].Age(budget.Due)) > 0
-                    => BiographyText("Offset extra fatigue", "Снять усталость после смены"),
+                    => health + BiographyText(" · shift recovery", " · отдых после смены"),
                 PersonalActionKind.Rest => career.Health >= 100 ? BiographyText("Already rested", "Здоровье на максимуме")
-                    : BiographyText("Recover health", "Восстановить здоровье"),
+                    : health,
                 PersonalActionKind.SingleSunday => BiographyText(
                     $"Only {OverviewDate(sunday)} · 3 h, up to +15 support. Other Sundays unchanged.",
                     $"Только {OverviewDate(sunday)} · 3 ч, до +15 поддержки. Остальные воскресенья без изменений."),
@@ -1213,12 +1213,12 @@ public partial class MainScene
                     $"Prepay 4 Sundays from {OverviewDate(sunday)} · 3 h, support +15 each",
                     $"Оплатить 4 воскресенья с {OverviewDate(sunday)} · по 3 ч, поддержка +15 за встречу"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
-                    : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
+                    : BiographyText("Family support ", "Поддержка семьи ") + $"{career.FamilySupport} → {immediate.Support}",
                 PersonalActionKind.Housework => BiographyText($"Save {Money(budget.CookingSaving(career))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
                     $"Экономия {Money(budget.CookingSaving(career))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
-                _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
+                _ => BiographyText("Practice · ", "Практика · ") + health
             };
             if (kind == PersonalActionKind.FamilySundays && plan != null)
             {
@@ -1233,7 +1233,7 @@ public partial class MainScene
                 $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")
                 + (cost == 0 ? "" : BiographyText($" and {Money(wallet-cost)}", $" и {Money(wallet-cost)}"));
             var terms = CareerUi("hours-short", duration)
-                + (cost == 0 ? "" : BiographyText($" · {Money(cost)} units", $" · {Money(cost)} ед."));
+                + (cost == 0 ? "" : " · " + Money(cost));
             var showWindow = kind == PersonalActionKind.Housework && blocked==null && window!=null;
             if (showWindow)
             {
@@ -1249,11 +1249,16 @@ public partial class MainScene
                 label=CareerUi("activity-SingleSunday");
                 terms=OverviewDate(sunday)+BiographyText(" · paid"," · оплачено");
             }
-            var note = CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
+            string Perform()
             {
                 _simulator.DoPersonalActivity(kind);
                 return CareerUi("activity-recorded", label);
-            }, blocked is null ? effect + "\n" + balance : null);
+            }
+            var summary = label + "   /   " + terms;
+            var consequence = blocked is null ? effect + "\n" + balance : null;
+            var note = kind is PersonalActionKind.Rest or PersonalActionKind.Family or PersonalActionKind.Study or PersonalActionKind.Volunteer
+                ? PlannerChoice(choices, $"act-{kind}", summary, blocked, Perform, consequence)
+                : CareerActionRow(activities, $"act-{kind}", summary, blocked, Perform, consequence);
             if (showWindow)
             {
                 note.Name = "home-window";
@@ -1314,10 +1319,11 @@ public partial class MainScene
         BuildPersonalRail(page, career, matches, match.Id);
 
         var venue = _world.PersonalTravelSide(career,match,_world.PrimaryClub(character.Id));
-        var (ground, city) = _world.VenueOf(match);
+        var (_, city) = _world.VenueOf(match);
+        var ground = GroundName(match);
         var stadium = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value));
         MemberPrint(page, "career-fixture-print", stadium ?? TerraceKitArt.Photo("world_ground_gate"),
-            AtlasCityLabel(city), FixtureLabel(match), 135);
+            AtlasCityLabel(city), FixtureLabel(match), 108);
         var kind = match.Kind switch
         {
             FootballFixtureKind.NationalFriendly when _world.Nations?.Includes(match.Id)==true => " · " + NationsName(),
@@ -1329,9 +1335,10 @@ public partial class MainScene
         OverviewLabel(page, $"{ground}, {AtlasCityLabel(city)}{kind}", 19, MutedInk);
 
         var ticket = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        StyleBox ticketStyle = (StyleBox)TerraceKitArt.Skin("ticket", 12) ?? TicketStyle();
-        ticketStyle.ContentMarginLeft = ticketStyle.ContentMarginRight = 22;
-        ticketStyle.ContentMarginTop = ticketStyle.ContentMarginBottom = 18;
+        var ticketStyle = PaperStyle(new Color("fbf3dc"), RuleInk, 21, 14);
+        ticketStyle.SetBorderWidthAll(1);
+        ticketStyle.BorderWidthTop = 4;
+        ticketStyle.SetCornerRadiusAll(6);
         TerracePresentation.UseStyle(ticket, "panel", ticketStyle);
         page.AddChild(ticket);
         var decision = new VBoxContainer();
@@ -3162,28 +3169,6 @@ public partial class MainScene
         foreach (var trip in career.Trips.Where(item => item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup))
             if (_world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId) is { } fixture && fixture.Date == day)
                 yield return (trip.Hours, CareerUi("entry-match", FixtureLabel(fixture)));
-    }
-
-    /// <summary>One cell per hour: filled for hours already written into today, open for free hours.</summary>
-    private void HourStrip(VBoxContainer parent, int booked, int free)
-    {
-        if (booked + free == 0) return;
-        var strip = new HBoxContainer();
-        strip.AddThemeConstantOverride("separation", 4);
-        parent.AddChild(strip);
-        for (var hour = 0; hour < booked + free; hour++)
-        {
-            var cell = new Godot.Panel { CustomMinimumSize = new Vector2(26, 22), MouseFilter = Control.MouseFilterEnum.Ignore };
-            var style = PaperStyle(hour < booked ? Ink : Sheet, Ink, 0, 0);
-            cell.AddThemeStyleboxOverride("panel", style);
-            strip.AddChild(cell);
-        }
-        var note = OverviewLabel(strip, CareerUi("hours-summary", booked, free), 18, MutedInk);
-        note.Name = "career-day-hours";
-        note.SetMeta("booked", booked);
-        note.SetMeta("free", free);
-        note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
     private void ConditionFigure(Container parent, string value, string caption, bool wrap = true)

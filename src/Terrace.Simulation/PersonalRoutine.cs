@@ -20,6 +20,14 @@ public sealed partial class CampaignSimulator
         _ => (health,support)
     };
 
+    /// <summary>Immediate effects before the next simulation tick. The quote is never saved
+    /// and never grants permission to bypass the checks at the time of the command.</summary>
+    public (int Health, int Support) PreviewActivityEffects(PersonalActionKind kind)
+    {
+        var career = ActiveCareer();
+        return ActivityEffects(kind, career.Health, career.FamilySupport);
+    }
+
     public PersonalRoutine? PreviewPersonalRoutine()
     {
         var career=ActiveCareer();

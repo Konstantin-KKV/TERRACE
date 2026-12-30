@@ -9,6 +9,19 @@ public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Trave
     public CoastTicket? Passage { get; init; }
     public AwayShift? Shift { get; init; }
 }
+/// <summary>Personal hours, not a fictional 24-hour timetable. A positive shift transfer
+/// adds time. A negative commute or posting cost returns time to the player.</summary>
+public readonly record struct PersonalDayBudget(int Allowance, int WorkCost, int WeekendDuties,
+    int PostingCost, int ShiftTransfer, int HomeOrCollege, int CommuteCost,
+    int Activities = 0, int FamilyVisit = 0, int Travel = 0, int Match = 0)
+{
+    public int AfterSchedule => Allowance - WorkCost - WeekendDuties - PostingCost + ShiftTransfer - HomeOrCollege - CommuteCost;
+    public int Committed => Activities + FamilyVisit + Travel + Match;
+    public int Balance => AfterSchedule - Committed;
+    public int Free => Math.Max(0, Balance);
+    public int Shortfall => Math.Max(0, -Balance);
+}
+
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
 public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remaining, decimal Shortfall,
     decimal LastShortfall, bool HouseworkDone)
@@ -376,34 +389,43 @@ public sealed partial class CampaignSimulator
         _ => "Between jobs"
     };
 
-    private static int PersonalDayHours(PersonalCareer career, DateOnly day, PersonalEmployment? proposed = null)
+    private static PersonalDayBudget DaySchedule(PersonalCareer career, DateOnly day, PersonalEmployment? proposed)
     {
-        var baseHours = day.DayOfWeek switch
-        {
-            DayOfWeek.Saturday => 10,
-            DayOfWeek.Sunday => 8,
-            _ => (proposed ?? career.EmploymentOn(day)) switch { PersonalEmployment.FullTime => AwayShift.FullTimeFree, PersonalEmployment.PartTime => 7, _ => 10 }
-        };
-        // Weekend household responsibilities and low family support both take time out of the plan.
-        if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
-        if(proposed is null or PersonalEmployment.PartTime) baseHours-=career.CivilHours(day);
-        return baseHours + career.MovedHours(day,proposed) - career.ReservedAtHomeOrCollege(day) - career.CommuteHours(day,proposed);
+        var sunday = day.DayOfWeek == DayOfWeek.Sunday;
+        var allowance = sunday ? 8 : 10;
+        var work = sunday || day.DayOfWeek == DayOfWeek.Saturday ? 0
+            : (proposed ?? career.EmploymentOn(day)) switch
+            {
+                PersonalEmployment.FullTime => allowance - AwayShift.FullTimeFree,
+                PersonalEmployment.PartTime => allowance - 7,
+                _ => 0
+            };
+        return new PersonalDayBudget(allowance, work, !sunday ? 0 : career.FamilySupport >= 50 ? 2 : 4,
+            proposed is null or PersonalEmployment.PartTime ? career.CivilHours(day) : 0,
+            career.MovedHours(day, proposed), career.ReservedAtHomeOrCollege(day), career.CommuteHours(day, proposed));
     }
 
-    public int PersonalFreeHours(DateOnly day) => Math.Max(0, PersonalHoursBalance(day));
+    private static int PersonalDayHours(PersonalCareer career, DateOnly day, PersonalEmployment? proposed = null) =>
+        DaySchedule(career, day, proposed).AfterSchedule;
+
+    public int PersonalFreeHours(DateOnly day) => PreviewPersonalDayBudget(day).Free;
 
     /// <summary>Time left under the current work schedule, including any shortfall from existing commitments.</summary>
-    public int PersonalHoursBalance(DateOnly day)
+    public int PersonalHoursBalance(DateOnly day) => PreviewPersonalDayBudget(day).Balance;
+
+    public PersonalDayBudget PreviewPersonalDayBudget(DateOnly day)
     {
-        if (_world.Career is not { } career) return 0;
-        // Today and earlier visits already appear as completed activities.
-        var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
-        // The extra hour is optional. GateResult checks the ticket first.
-        reserved += JourneyHomeHours(day) + career.Trips.Sum(t => t.Welcome?.HoursOn(day) ?? 0);
-        return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved - StopoverHours(day)
-            - career.Trips.Where(item => item.Pledge?.Alone!=false &&
+        if (_world.Career is not { } career) return default;
+        return DaySchedule(career, day, null) with
+        {
+            Activities = PersonalNonTripHours(career, day),
+            // Today and earlier visits already appear as completed activities.
+            FamilyVisit = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0,
+            Travel = JourneyHomeHours(day) + career.Trips.Sum(t => t.Welcome?.HoursOn(day) ?? 0) + StopoverHours(day),
+            Match = career.Trips.Where(item => item.Pledge?.Alone != false &&
                 (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
-                && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
+                && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours)
+        };
     }
 
     private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
