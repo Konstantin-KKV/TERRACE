@@ -691,6 +691,8 @@ public partial class MainScene
             worktop.CustomMinimumSize = new Vector2(0, sheetHeight);
             _designCanvas.SizeFlagsVertical = SizeFlags.Fill;
             _designLayerList.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .30f));
+            if (!_designLayerList.Visible && stack.GetNodeOrNull<Control>("design-template-rack") is { } sheets)
+                sheets.CustomMinimumSize = _designLayerList.CustomMinimumSize;
         }
         FitWorkbench();
         section.Resized += FitWorkbench;

@@ -8,6 +8,14 @@ func percent(ctrl:Control)->float:
     var clip:=rect.intersection(named("campaign-scroll").get_global_rect())
     return 100*clip.intersection(ctrl.get_global_rect()).get_area()/rect.get_area()
 
+func press_code(key:Key)->void:
+    for down in [true,false]:
+        var event:=InputEventKey.new()
+        event.keycode=key
+        event.pressed=down
+        root.push_input(event,true)
+        await process_frame
+
 func exercise()->void:
     if not await activate(named("nav-culture")):return
     await frames()
@@ -25,11 +33,20 @@ func exercise()->void:
     var reference:=OS.get_cmdline_user_args().has("--reference")
     if not reference:
         for key in ["design-view-stage","design-view-estimate","design-layer-undo","design-layer-redo",
-            "design-layer-add","design-layers","design-inspect","design-save"]:
+            "design-layer-add","design-inspect","design-save","workshop-tool"]:
             var item:=named(key)
             if not expect(item and item.is_visible_in_tree() and window.grow(1).encloses(item.get_global_rect()),
                 "Essential action outside viewport "+key):return
-    if not await click_command("design-club-print"):return
+    var starter:="design-club-print"
+    if "--station" in OS.get_cmdline_user_args():starter="design-template-station"
+    if "--lamps" in OS.get_cmdline_user_args():starter="design-template-floodlights"
+    if not reference:
+        for id in ["design-template-station","design-template-floodlights"]:
+            var entry:=named(id) as Button
+            if not expect(entry and entry.is_visible_in_tree() and not entry.disabled and
+                entry.icon and not entry.text.is_empty() and window.grow(1).encloses(entry.get_global_rect()),
+                "No labelled template "+id):return
+    if not await click_command(starter):return
     await frames()
     var layers:=named("design-layers") as ItemList
     var count:=layers.item_count
@@ -37,6 +54,25 @@ func exercise()->void:
     var name_input:=named("design-name-input") as LineEdit
     var draft:=name_input.text
     if not expect(count>1 and not selected.is_empty(),"No editable starter"):return
+    if not expect(layers.is_visible_in_tree() and window.grow(1).encloses(layers.get_global_rect()),"Layer stack clipped"):return
+    if not reference:
+        var tools:=named("workshop-tool") as OptionButton
+        var tabs:=named("workshop-tabs") as TabContainer
+        if not expect(tools and tools.item_count==5 and not tabs.tabs_visible,"Missing workshop selector"):return
+        for index in [1,2,3,4,0]:
+            if not await activate(tools):return
+            await frames()
+            var popup:=tools.get_popup()
+            if not expect(popup.visible,"Tool menu did not open"):return
+            if index==0:
+                for up in 4:await press_code(KEY_UP)
+            else:await press_code(KEY_DOWN)
+            await press_code(KEY_ENTER)
+            await frames()
+            if not expect(tabs.current_tab==index and tools.selected==index and
+                tabs.get_current_tab_control().is_visible_in_tree(),"Failed to reach tool "+str(index)+" saw "+str(tabs.current_tab)):return
+        if not expect(layers.item_count==count and layers.get_selected_items()==selected and name_input.text==draft,
+            "Switching tools changed draft"):return
     if not await desk_photo("02-layers") or not await click_command("design-inspect"):return
     await frames()
     var modal:=game.find_child("design-inspection",true,false) as Window

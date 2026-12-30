@@ -867,8 +867,30 @@ public partial class MainScene
                     + (club.Length == 0 ? "" : " · " + club) + "\nTERRACE · " + cut.StencilId;
             });
         }
-        var sheets = Columns(board, 4);
+        // Use the same buttons, swatches and validation for the empty layer
+        // stack and for searches. A second template model would drift on club changes.
+        var sheets = ColumnBody(board);
+        sheets.AddThemeConstantOverride("separation", 5);
         sheets.Name = "design-template-rack";
+        var layersView = _designLayerList;
+        // Visibility can change while Godot is attaching the workshop. Coalesce
+        // changes until the parent is free, and ignore an obsolete scene.
+        bool pinSheets = false;
+        bool pending = false;
+        void PlaceSheets()
+        {
+            pending = false;
+            if (!IsInstanceValid(sheets) || !sheets.IsInsideTree() || !IsInstanceValid(layersView)
+                || layersView != _designLayerList || !layersView.IsInsideTree()) return;
+            var target = pinSheets ? layersView.GetParent<Control>() : board;
+            if (sheets.GetParent() != target)
+            {
+                sheets.Reparent(target, false);
+                target.MoveChild(sheets, pinSheets ? layersView.GetIndex() : row.GetIndex() + 1);
+            }
+            layersView.Visible = !pinSheets;
+            sheets.CustomMinimumSize = pinSheets ? layersView.CustomMinimumSize : Vector2.Zero;
+        }
         // The third slot follows the current club in a linked career. A saved
         // drawing continues to display its own source after a change of desk.
         string LocalSheet() => RegionalCutSheets.Installed.ForCircuit(
@@ -895,8 +917,13 @@ public partial class MainScene
             button.Name = regional ? "design-template-local" : railway ? "design-template-station" : "design-template-floodlights";
             button.Hide();
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.CustomMinimumSize = new Vector2(105, 50);
+            button.CustomMinimumSize = new Vector2(105, 58);
             StyleWorkshopTool(button);
+            button.IconAlignment = HorizontalAlignment.Left;
+            button.Alignment = HorizontalAlignment.Left;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.AddThemeFontOverride("font", _labelFont);
+            button.AddThemeFontSizeOverride("font_size", 18);
             (int, int, DesignColour, bool, string)? rendered = null;
             variants.Add((words, family, club, clubInk, full) =>
             {
@@ -942,7 +969,7 @@ public partial class MainScene
                 if (rendered == key) return;
                 var cuts = StandPrintTemplates.Create(id, sector.Rows, sector.Columns, ink, ru);
                 button.Icon = PrintSwatch(sector, cuts);
-                button.Text = button.Icon == null ? title : string.Empty;
+                button.Text = title + "\n" + BiographyText($"Layers · {cuts.Length}", $"Слоёв · {cuts.Length}");
                 rendered = key;
             });
         }
@@ -987,6 +1014,14 @@ public partial class MainScene
             var words = search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
             foreach (var show in variants) show(words,shape.Selected,active,ink,full);
             sheets.Visible = sheets.GetChildren().OfType<Button>().Any(b => b.Visible);
+            // The empty stack offers the templates. Explicit filters stay inside
+            // the scrolling stencil drawer, including unavailable templates.
+            pinSheets = _draftLayers.Count == 0 && words.Length == 0 && shape.Selected == 0 && sheets.Visible;
+            if (!pending && (layersView.Visible == pinSheets || (sheets.GetParent() == board) == pinSheets))
+            {
+                pending = true;
+                Callable.From(PlaceSheets).CallDeferred();
+            }
             bool none=!sheets.Visible && !row.GetChildren().OfType<Button>().Any(b => b.Visible);
             offer.Visible=none && active.Length==0 && !string.IsNullOrWhiteSpace(club.Name) &&
                 search.Text.Contains(club.Name,StringComparison.OrdinalIgnoreCase);
