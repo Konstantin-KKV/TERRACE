@@ -187,26 +187,45 @@ func run() -> void:
     if not check(status != null and status.text.begins_with("Не удалось загрузить" if russian else "Could not load"),
         "Loading a damaged slot did not display a localized failure."):
         return
-    if not press("Save", "Сохранить") or not check(snapshot_matches(slot_two, -41, "2026-07-04"),
-        "A damaged slot replaced the active campaign or lost unsaved progress."):
-        return
-    var large_save := FileAccess.get_file_as_string(slot_two)
-    file = FileAccess.open(slot_two, FileAccess.WRITE)
-    if not check(file != null, "Could not create the large slot fixture."):
-        return
+    var damaged:=FileAccess.get_sha256(slot_two)
+    if not check(status.get_meta("feedback","")=="Failed","Missing failure prefix"):return
+    if not press("Save","Сохранить"):return
+    var rescue:=current_scene.find_child("campaign-save-elsewhere",true,false) as Button
+    for tick in 5:await process_frame
+    if not check(status.get_meta("feedback","")=="Changed" and rescue and rescue.is_visible_in_tree() and
+        "1" in rescue.text and root.get_visible_rect().encloses(rescue.get_global_rect()) and
+        FileAccess.get_sha256(slot_two)==damaged and not FileAccess.file_exists(slot_one),"Conflict lost the original"):return
+    if not captures.is_empty() and DisplayServer.get_name()!="headless":
+        await RenderingServer.frame_post_draw
+        if not check(root.get_texture().get_image().save_png(captures.path_join("01-recover.png"))==OK,"Capture"):return
+    rescue.grab_focus()
+    for down in [true,false]:
+        var event:=InputEventKey.new()
+        event.keycode=KEY_SPACE
+        event.pressed=down
+        root.push_input(event)
+        await process_frame
+    if not check(not rescue.visible and status.get_meta("feedback","")=="Saved" and
+        snapshot_matches(slot_one,-41,"2026-07-04") and FileAccess.get_sha256(slot_two)==damaged and
+        snapshot_matches(slot_three,42,"2026-07-08"),"Fresh recovery lost the day or changed another slot"):return
+    if not captures.is_empty() and DisplayServer.get_name()!="headless":
+        await RenderingServer.frame_post_draw
+        if not check(root.get_texture().get_image().save_png(captures.path_join("02-rescued.png"))==OK,"Capture"):return
+    var large_save := FileAccess.get_file_as_string(slot_one)
+    file = FileAccess.open(slot_one, FileAccess.WRITE)
+    if not check(file != null, "Could not create the large slot fixture."):return
     file.store_string(large_save + " ".repeat(1024 * 1024))
     file.close()
-    if not press("+1 day", "+1 день") or not press("Load", "Загрузить"):
-        return
+    if not press("+1 day", "+1 день") or not press("Load", "Загрузить"):return
     if not check(current_scene.has_node("campaign-loading"), "Large slot loading did not start in the background."):
         return
     var deadline := Time.get_ticks_msec() + 5000
     while current_scene.has_node("campaign-loading") and Time.get_ticks_msec() < deadline:
         await process_frame
-    if not check(not current_scene.has_node("campaign-loading") and status.text == ("Кампания загружена." if russian else "Campaign loaded."),
+    if not check(not current_scene.has_node("campaign-loading") and status.get_meta("feedback","")=="Loaded" and status.text == ("Кампания загружена." if russian else "Campaign loaded."),
         "The background campaign did not become active."):
         return
-    if not press("Save", "Сохранить") or not check(snapshot_matches(slot_two, -41, "2026-07-04"),
+    if not press("Save", "Сохранить") or not check(snapshot_matches(slot_one, -41, "2026-07-04"),
         "Background loading did not replace the active campaign with the saved date."):
         return
     leave = request_menu()
@@ -215,7 +234,7 @@ func run() -> void:
     leave.get_ok_button().pressed.emit()
     await scene_changed
 
-    if not pick_slot(2, true): return
+    if not pick_slot(1, true): return
     var state := current_scene.find_child("start-slot-state", true, false) as Label
     if not check(state != null and state.is_visible_in_tree() and state.text.begins_with(
         "Перед заменой" if russian else "A new campaign asks"), "A failed-load notice survived a successful save."):
@@ -225,12 +244,12 @@ func run() -> void:
     if not press("Save", "Сохранить"):
         return
     var replace := current_scene.find_child("replace-campaign-save", true, false) as ConfirmationDialog
-    if not check(replace != null and replace.visible and snapshot_matches(slot_two, -41, "2026-07-04"),
+    if not check(replace != null and replace.visible and snapshot_matches(slot_one, -41, "2026-07-04"),
         "Starting a new campaign overwrote the occupied slot."):
         return
     replace.get_ok_button().pressed.emit()
-    if not check(snapshot_matches(slot_two, 77, "2026-07-01") and snapshot_matches(slot_three, 42, "2026-07-08")
-        and not FileAccess.file_exists(slot_one), "Replacement changed another slot."):
+    if not check(snapshot_matches(slot_one, 77, "2026-07-01") and snapshot_matches(slot_three, 42, "2026-07-08")
+        and FileAccess.get_sha256(slot_two)==damaged, "Replacement changed another slot."):
         return
     print("GODOT SLOTS PASS: separate campaign files, compact continue with stale summary, failed-load recovery, background loading, return confirmation and targeted replacement.")
     root.close_requested.emit()

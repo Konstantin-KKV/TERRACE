@@ -52,9 +52,11 @@ func inspect_step(key:String, warning:bool, personal:=false)->bool:
     print("STEP ",key," ",notice.visible," ",button.tooltip_text)
     if not check(notice.is_visible_in_tree()==warning and button.tooltip_text==button.accessibility_description and
         (choose("This step skips","При перемотке истечёт") in button.tooltip_text)==warning,"Bad deadline for "+key):return false
+    if not check((notice.get_meta("deadlines",0)>0)==warning and notice.accessibility_description==notice.tooltip_text,
+        "Warning count or accessible deadline stale"):return false
     if warning:
         var group:=choose("Group booking","Бронь группы")
-        if not check((group in notice.text)!=personal and "9" in notice.text and "White Borough" in button.tooltip_text and
+        if not check((group in notice.text)!=personal and "9" in notice.text and choose("White Borough","Белая слобода") in button.tooltip_text and
             choose("To decision","К решению") in button.tooltip_text and root.get_visible_rect().encloses(notice.get_global_rect()),
             "Wrong actor, target or date "+notice.text):return false
     return true

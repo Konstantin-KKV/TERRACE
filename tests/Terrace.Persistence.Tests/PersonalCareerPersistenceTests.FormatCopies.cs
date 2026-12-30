@@ -7,6 +7,46 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmptySlot_recovery_never_replaces_an_intervening_campaign(bool compressed)
+    {
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            var world = CampaignFactory.CreateNewCampaign(99);
+            var simulator = CampaignSimulator.ForLivePilot(world);
+            var from = store.SaveInEmptySlot(world, path, compressed);
+            var original = File.ReadAllBytes(path);
+            simulator.AdvanceTo(world.CurrentDate.AddDays(1));
+            Assert.ThrowsAny<IOException>(() => store.SaveInEmptySlot(world, path, compressed));
+            Assert.Equal(original, File.ReadAllBytes(path));
+            Assert.NotEqual(world.CurrentDate, store.Load(path).CurrentDate);
+            store.SaveManual(world, path, from, compressed);
+            Assert.Equal(world.CurrentDate, store.Load(path).CurrentDate);
+        });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(JsonCampaignStore.FormatCopy)]
+    public void EmptySlot_recovery_respects_orphaned_checkpoint_files(int copy)
+    {
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            var checkpoint = JsonCampaignStore.CheckpointPath(path, copy);
+            var world = CampaignFactory.CreateNewCampaign(99);
+            store.Save(world, checkpoint);
+            var original = File.ReadAllBytes(checkpoint);
+            Assert.Throws<JsonCampaignStore.SlotChangedException>(() => store.SaveInEmptySlot(world, path));
+            Assert.False(File.Exists(path));
+            Assert.Equal(original, File.ReadAllBytes(checkpoint));
+        });
+    }
+
     private static byte[] PreviousSlot(JsonCampaignStore store, string path, bool compressed, int format = 11)
     {
         store.Save(CampaignFactory.CreateNewCampaign(99), path);

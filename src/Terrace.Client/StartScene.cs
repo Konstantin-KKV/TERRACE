@@ -935,14 +935,19 @@ public partial class StartScene : Control
         ApplyText();
         LinkFocus();
 
-        // Only an explicit choice is persisted; the language and any other keys in the file are kept.
+        if (!RememberSlot(slot)) ShowError("slot-failed");
+        _slotPicker.GrabFocus();
+    }
+
+    internal static bool RememberSlot(int slot)
+    {
+        // Only an explicit slot choice is persisted.
         using var settings = new ConfigFile();
         settings.Load(LanguageSettingsPath);
         settings.SetValue(SlotSection, SlotKey, slot);
         var error = DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://"));
         if (error == Error.Ok) error = settings.Save(LanguageSettingsPath);
-        if (error != Error.Ok) ShowError("slot-failed");
-        _slotPicker.GrabFocus();
+        return error == Error.Ok;
     }
 
     private void ShowError(string key)

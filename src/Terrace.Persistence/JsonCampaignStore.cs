@@ -698,7 +698,7 @@ public sealed partial class JsonCampaignStore
     public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
         => WriteSave(world, path, writeSummary, compress, null);
 
-    private SlotEdition WriteSave(WorldState world, string path, bool writeSummary, bool compress, SlotEdition? source, bool manual = false)
+    private SlotEdition WriteSave(WorldState world, string path, bool writeSummary, bool compress, SlotEdition? source, bool manual = false, bool createOnly = false)
     {
         var snapshot = new CampaignSnapshot
         {
@@ -900,7 +900,15 @@ public sealed partial class JsonCampaignStore
             // The staged bytes have already been flushed. Check for an intervening save
             // before publishing. Retain the exact previous bytes on a format transition.
             var digest = manual ? CheckManualWrite(temporary, length, target, source) : null;
-            if (source != null && snapshot.FormatVersion != source.Format)
+            if (createOnly)
+            {
+                if (HasCheckpoint(target) || File.Exists(CheckpointPath(target, FormatCopy)))
+                    throw new SlotChangedException();
+                // Another window may have filled the offered slot while the player
+                // was deciding. Never replace that campaign or its rollback copy.
+                File.Move(temporary, target, overwrite: false);
+            }
+            else if (source != null && snapshot.FormatVersion != source.Format)
             {
                 var old = CheckpointPath(target, FormatCopy);
                 File.Replace(temporary, target, old);

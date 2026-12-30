@@ -518,7 +518,7 @@ public partial class MainScene
         {
             RefreshRecruitment();
             ShowError(_recruitError, $"Not done: {exception.Message}");
-            _statusLabel.Text = "Recruitment action rejected. Nothing was recorded.";
+            _statusLabel.ShowMessage(Feedback.Changed, BiographyText("Recruitment action rejected. Nothing was recorded.", "Заявка не изменилась. Проверьте условия приёма."));
         }
     }
 
@@ -992,7 +992,7 @@ public partial class MainScene
         {
             RefreshGovernance();
             ShowError(_governanceError, $"Not done: {exception.Message}");
-            _statusLabel.Text = "Action rejected. Nothing was recorded.";
+            _statusLabel.ShowMessage(Feedback.Changed, BiographyText("Action rejected. Nothing was recorded.", "Действие отклонено. Записей нет."));
         }
     }
 

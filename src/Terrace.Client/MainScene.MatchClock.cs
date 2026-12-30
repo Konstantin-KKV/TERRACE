@@ -195,7 +195,8 @@ public partial class MainScene
                 string.Join("\n",notices.Take(3).Select(DecisionLine)) + extra + "\n" + help;
             button.TooltipText = button.AccessibilityDescription = caption;
             _stepWarning.Text = label + "   /   " + DecisionLine(notices[0]);
-            _stepWarning.TooltipText = caption;
+            _stepWarning.AccessibilityDescription = _stepWarning.TooltipText = caption;
+            _stepWarning.SetMeta("deadlines", notices.Count);
             _statusLabel.Hide();
             _stepWarning.Show();
         }
@@ -222,7 +223,8 @@ public partial class MainScene
         _stepOwner = null;
         _refreshStep = null;
         _stepWarning.Hide();
-        _stepWarning.Text = _stepWarning.TooltipText = string.Empty;
+        _stepWarning.Text = _stepWarning.AccessibilityDescription = _stepWarning.TooltipText = string.Empty;
+        _stepWarning.SetMeta("deadlines", 0);
         _statusLabel.Show();
     }
 
@@ -304,8 +306,8 @@ public partial class MainScene
         }
         var summary = Ui("advance", days, fixtures);
         if (reason != null) OpenDecision(reason);
-        _statusLabel.Text = summary + (reason == null
-            ? BiographyText("Planning period complete", "Период планирования завершён") : DecisionLine(reason));
+        _statusLabel.ShowMessage(reason?.Priority == DecisionPriority.Deadline ? Feedback.Due : Feedback.Update, summary + (reason == null
+            ? BiographyText("Planning period complete", "Период планирования завершён") : DecisionLine(reason)));
         _decisionAdvance.SetMeta("stop_reason", reason?.Topic.ToString() ?? "Period");
     }
 
@@ -467,7 +469,7 @@ public partial class MainScene
                 else _campaignScroll.EnsureControlVisible(target);
             }
         }
-        _statusLabel.Text = DecisionLine(entry);
+        _statusLabel.ShowMessage(entry.Priority == DecisionPriority.Deadline ? Feedback.Due : Feedback.Update, DecisionLine(entry));
     }
 
     /// <summary>The amber button marks the one control that jumps straight to a matchday; day and week steps stay quiet.</summary>

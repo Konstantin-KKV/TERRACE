@@ -25,7 +25,28 @@ func run()->void:
     var status:=named_control("campaign-status") as Label
     if not check(status and choose("changed outside","изменился вне") in status.text and
         FileAccess.get_sha256(save_path)==external,"Stale writer replaced the outside edit"):return
-    if not await capture("01-conflict.png") or not await click("campaign-advance-week",true):return
+    if not await capture("01-conflict.png"):return
+    if "--race" in OS.get_cmdline_user_args():
+        var rescue:=named_control("campaign-save-elsewhere") as Button
+        var filled:=save_path.get_base_dir().path_join("campaign-save-2.json")
+        var third:=save_path.get_base_dir().path_join("campaign-save-3.json")
+        if not check(rescue and "2" in rescue.text and not FileAccess.file_exists(filled)
+            and not FileAccess.file_exists(third),"Expected two untouched destinations"):return
+        for path in [filled,third]:
+            var incoming:=FileAccess.open(path,FileAccess.WRITE)
+            if not check(incoming!=null,"Private target"):return
+            incoming.store_string(first+"    ")
+            incoming.close()
+            var check_before:=FileAccess.get_sha256(path)
+            if not await click("campaign-save-elsewhere",true):return
+            if not check(FileAccess.get_sha256(path)==check_before and FileAccess.get_sha256(save_path)==external
+                and not FileAccess.file_exists(filled+".week-a"),"Conflicting writer was lost"):return
+            if path==filled and not check(rescue.visible and "3" in rescue.text and not FileAccess.file_exists(third),
+                "Destination silently substituted"):return
+        if not check(not rescue.visible and choose("All other slots","Свободных ячеек нет") in status.text,
+            "Missing occupied-slot explanation"):return
+        if not await capture("01b-full.png"):return
+    if not await click("campaign-advance-week",true):return
     if not check(not FileAccess.file_exists(save_path+".week-a") and not FileAccess.file_exists(save_path+".week-b") and
         FileAccess.get_sha256(save_path)==external,"Automatic copy bypassed the conflict"):return
     if not await click("campaign-load-command",true):return

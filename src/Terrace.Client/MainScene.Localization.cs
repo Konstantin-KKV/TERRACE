@@ -320,7 +320,7 @@ public partial class MainScene
                 "Несыгранных матчей в календаре нет. Чтобы продолжить, нажмите «+1 день» или «+7 дней»."),
             ["advance"] = ("Days elapsed: {0}   ·   Matches: {1}   ·   ", "Прошло дней: {0}   ·   Матчи: {1}   ·   "),
             ["advance-personal"] = ("Personal funds · {0}", "Личные средства · {0}"),
-            ["advance-group"] = ("Dues received: {0:0.##}   ·   Pending decisions: {1}", "Взносы: {0:0.##}   ·   Открытые решения: {1}"),
+            ["advance-group"] = ("Dues received: {0}   ·   Pending decisions: {1}", "Взносы: {0}   ·   Открытые решения: {1}"),
             ["advance-matchday"] = ("   ·   Match reports: {0}", "   ·   Отчёты о матчах: {0}"),
             ["advance-display"] = ("   ·   Stand displays recorded: {0}", "   ·   Отчёты о перформансах: {0}"),
             ["advance-relations"] = ("   ·   Relations changed.", "   ·   Изменились отношения с другой группой."),

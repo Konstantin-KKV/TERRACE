@@ -79,6 +79,9 @@ public sealed partial class JsonCampaignStore
     public SlotEdition SaveManual(WorldState world, string path, SlotEdition? source, bool compress = false)
         => WriteSave(world, path, true, compress, source, manual: true);
 
+    public SlotEdition SaveInEmptySlot(WorldState world, string path, bool compress = false)
+        => WriteSave(world, path, true, compress, null, manual: true, createOnly: true);
+
     public sealed class SlotChangedException : IOException
     {
         public SlotChangedException() : base("The manual slot changed since it was opened.") { }

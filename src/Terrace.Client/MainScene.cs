@@ -47,7 +47,7 @@ public partial class MainScene : Control
     private ItemList _transactionList = null!;
     private ItemList _historyList = null!;
     private Label _dateLabel = null!;
-    private Label _statusLabel = null!;
+    private CampaignFeedback _statusLabel = null!;
     private Label _organizationDetails = null!;
     private Label _memberProfile = null!;
     private Label _balanceLabel = null!;
@@ -520,9 +520,11 @@ public partial class MainScene : Control
             SectionFrame(admissions), SectionFrame(votes), SectionFrame(branches));
         RecordPages(records, SectionFrame(financeSection), SectionFrame(budget));
 
-        _statusLabel = new Label { Name = "campaign-status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _statusLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
-        page.AddChild(_statusLabel);
+        _statusLabel = new CampaignFeedback(this, page);
+        _saveElsewhere = AddButton(page, string.Empty, SaveElsewhere);
+        _saveElsewhere.Name = "campaign-save-elsewhere";
+        _saveElsewhere.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _saveElsewhere.Hide();
         _stepWarning = new Label { Name = "clock-step-warning", Visible = false, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _stepWarning.AddThemeColorOverride("font_color",TerracePresentation.Focus);
@@ -1306,14 +1308,14 @@ public partial class MainScene : Control
             RefreshAll();
             if (_legacyMatchday.IsVisibleInTree()) _matchdayPicker.GrabFocus();
             else FocusPressedIn(_matchdayGround);
-            _statusLabel.Text = Ui("matchday-booked-status", organization.Name, OptionLabel(optionId));
+            _statusLabel.Text = Ui("matchday-booked-status", OrganizationName(organization.Id), OptionLabel(optionId));
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             // Validation happens before any mutation, so only the planning view needs refreshing.
             RefreshMatchdays();
             ShowMatchdayError(MatchdayBookingReason(exception.Message));
-            _statusLabel.Text = Ui("matchday-booking-rejected", MatchdayBookingReason(exception.Message));
+            _statusLabel.ShowMessage(Feedback.Changed, Ui("matchday-booking-rejected", MatchdayBookingReason(exception.Message)));
         }
     }
 
@@ -2072,7 +2074,7 @@ public partial class MainScene : Control
             return;
         }
         _statusLabel.Text = Ui("advance", result.DaysAdvanced, result.FixturesResolved)
-            + Ui("advance-group", result.TotalMembershipIncome, _simulator.PendingPlayerEvents().Count)
+            + Ui("advance-group", Money(result.TotalMembershipIncome), _simulator.PendingPlayerEvents().Count)
             + (settled > 0 ? Ui("advance-matchday", settled) : string.Empty)
             + (displays > 0 ? Ui("advance-display", displays) : string.Empty)
             + (relationChanges > 0 ? Ui("advance-relations") : string.Empty)
@@ -2091,7 +2093,7 @@ public partial class MainScene : Control
         catch (InvalidOperationException)
         {
             RefreshOrganization();
-            _statusLabel.Text = BiographyText("The roll changed. Review the current terms.","Состав изменился. Проверьте новые условия.");
+            _statusLabel.ShowMessage(Feedback.Changed, BiographyText("The roll changed. Review the current terms.","Состав изменился. Проверьте новые условия."));
         }
     }
 
@@ -2205,7 +2207,7 @@ public partial class MainScene : Control
         }
         if (string.IsNullOrWhiteSpace(_spendingPurpose.Text))
         {
-            _statusLabel.Text = BiographyText("Enter the spending purpose first.", "Укажите назначение расхода.");
+            _statusLabel.ShowMessage(Feedback.Changed, BiographyText("Enter the spending purpose first.", "Укажите назначение расхода."));
             _spendingPurpose.GrabFocus();
             return;
         }
@@ -2221,14 +2223,15 @@ public partial class MainScene : Control
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
             PreviewExpense();
-            _statusLabel.Text = BiographyText("Expense not recorded. Check the amount and available cash.",
-                "Расход не проведён. Проверьте сумму и остаток в кассе.");
+            _statusLabel.ShowMessage(Feedback.Failed, BiographyText("Expense not recorded. Check the amount and available cash.",
+                "Расход не проведён. Проверьте сумму и остаток в кассе."));
         }
     }
 
     private void SaveCampaign()
     {
         if (_study != null && !_studyReady) return;
+        if (_saveConflict) { OfferEmptySlot(); return; }
         var path = SessionSavePath();
         if (_confirmBeforeReplacingSave && File.Exists(path))
         {
@@ -2237,7 +2240,7 @@ public partial class MainScene : Control
                 _replaceSaveDialog = new ConfirmationDialog { Name = "replace-campaign-save" };
                 _replaceSaveDialog.Confirmed += () =>
                 {
-                    if (WriteCampaignSave(path)) _confirmBeforeReplacingSave = false;
+                    if (WriteCampaignSave(SessionSavePath())) _confirmBeforeReplacingSave = false;
                 };
                 AddChild(_replaceSaveDialog);
             }
@@ -2260,8 +2263,7 @@ public partial class MainScene : Control
     {
         try
         {
-            const int compressedHistoryThreshold = 50_000;
-            var compress = _world.Memories.Count + (long)_world.History.Count >= compressedHistoryThreshold;
+            var compress = CompressCampaign();
             var previous = _manualEdition;
             if (_study != null) CommitStudy();
             else
@@ -2271,22 +2273,20 @@ public partial class MainScene : Control
                 _suspendCheckpoints = false;
                 _checkpointDate = _world.CurrentDate;
             }
-            _statusLabel.Text = previous != null && previous.Format != _manualEdition.Format
+            _statusLabel.ShowMessage(Feedback.Saved, previous != null && previous.Format != _manualEdition.Format
                 ? BiographyText("Saved. The previous format is available under Name & copies.",
                     "Игра сохранена. Прошлый формат доступен в разделе «Имя и копии».")
-                : Ui("saved");
+                : Ui("saved"));
             return true;
         }
         catch (JsonCampaignStore.SlotChangedException)
         {
-            _suspendCheckpoints = true;
-            _statusLabel.Text = BiographyText("The file changed outside this game. Reload before saving.",
-                "Файл изменился вне игры. Перед сохранением загрузите его заново.");
+            OfferEmptySlot();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _statusLabel.Text = BiographyText("Could not save. Check free space and write access.",
-                "Не удалось сохранить. Проверьте свободное место и права на запись.");
+            _statusLabel.ShowMessage(Feedback.Failed, BiographyText("Could not save. Check free space and write access.",
+                "Не удалось сохранить. Проверьте свободное место и права на запись."));
             GD.PushWarning($"Campaign save failed ({exception.GetType().Name}).");
         }
         return false;
@@ -2302,7 +2302,7 @@ public partial class MainScene : Control
             var file = new FileInfo(path);
             if (!file.Exists)
             {
-                _statusLabel.Text = Ui("load-missing");
+                _statusLabel.ShowMessage(Feedback.Failed, Ui("load-missing"));
                 return;
             }
 
@@ -2469,8 +2469,8 @@ public partial class MainScene : Control
             StartScene.RecordFailedCopy(_saveSlot, _restoreCopy);
             _restoreCopy = 0;
             _suspendCheckpoints = true;
-            _statusLabel.Text = BiographyText("Could not open this copy. Your manual save is unchanged.",
-                "Не удалось открыть копию. Ручная запись сохранена.");
+            _statusLabel.ShowMessage(Feedback.Failed, BiographyText("Could not open this copy. Your manual save is unchanged.",
+                "Не удалось открыть копию. Ручная запись сохранена."));
             // The startup world is temporary. Do not let a failed recovery
             // present a fresh campaign as the user's restored season.
             Callable.From(() =>
@@ -2482,7 +2482,7 @@ public partial class MainScene : Control
             return;
         }
         if (_study == null) StartScene.RecordSlotCheck(_saveSlot, true);
-        _statusLabel.Text = Ui("load-failed");
+        var failureText = Ui("load-failed");
         if(JsonCampaignStore.FailedReference(exception) is {} reference)
         {
             _suspendCheckpoints=true;
@@ -2497,12 +2497,13 @@ public partial class MainScene : Control
                 CampaignReference.PersonalRecord=>BiographyText("Personal record","Личная запись"),
                 _=>BiographyText("Symbol edition","Издание символа")
             };
-            _statusLabel.Text+=BiographyText($" Broken link in “{section}”. Try an earlier copy.",
+            failureText += BiographyText($" Broken link in “{section}”. Try an earlier copy.",
                 $" Нарушена связь в разделе «{section}». Откройте более раннюю копию.");
         }
-        _statusLabel.Text += _study == null
+        failureText += _study == null
             ? BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + "."
             : BiographyText(" Check the practice save.", " Проверьте учебное сохранение.");
+        _statusLabel.ShowMessage(Feedback.Failed, failureText);
         GD.PushWarning($"Campaign load failed ({exception.GetType().Name}).");
     }
 
@@ -2558,6 +2559,7 @@ public partial class MainScene : Control
     private void ReportCampaignLoaded(PreparedCampaign campaign)
     {
         _checkpointDate = _world.CurrentDate;
+        ClearSaveConflict();
         _manualEdition = _study == null && _restoreCopy == 0 ? campaign.Source : null;
         if (_restoreCopy != 0)
         {
@@ -2565,11 +2567,11 @@ public partial class MainScene : Control
             _restoreCopy = 0;
             _suspendCheckpoints = true;
             _confirmBeforeReplacingSave = true;
-            _statusLabel.Text = formatCopy ? BiographyText(
+            _statusLabel.ShowMessage(Feedback.Changed, formatCopy ? BiographyText(
                 "Earlier format opened. Save manually to replace the current slot.",
                 "Открыта копия до смены формата. Чтобы заменить текущую запись, сохраните игру вручную.")
                 : BiographyText("Autosave opened. Save manually to resume weekly copies.",
-                "Открыта автокопия. Сохраните вручную, чтобы возобновить еженедельные копии.");
+                "Открыта автокопия. Сохраните вручную, чтобы возобновить еженедельные копии."));
             return;
         }
         if (_study == null)
@@ -2578,7 +2580,8 @@ public partial class MainScene : Control
             _suspendCheckpoints = false;
         }
         else RestoreStudy();
-        _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
+        _statusLabel.ShowMessage(campaign.ExchangeWarning is null ? Feedback.Loaded : Feedback.Changed,
+            Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning"));
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;
     }

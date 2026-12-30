@@ -64,6 +64,7 @@ func inspect_offer(total: int, option: String, seats: int, price: int, cash: int
     for field in ["price","seats","count","balance"]:
         var actual := figure(field,option)
         var wanted := str({"price":price,"seats":seats,"count":"%d / %d" % [count,total],"balance":absi(cash-price)}[field])
+        if field in ["price","balance"]:wanted+=("\u00a0ед." if ru else "\u00a0CU")
         if not check(actual == wanted, "%s %s expected %s, got %s" % [option,field,wanted,actual]):return false
     var detail := (named("travel-fare-detail") as Label).text
     if not check((str(total-count) in detail if count < total else ("Мест хватит всем" if ru else "Seats for everyone") in detail),
