@@ -8,7 +8,7 @@ import subprocess
 import wave
 
 from phase9_month import playlist
-from phase9_live_take import verify_decode
+from phase9_live_take import verify_decode, playlist as stand_playlist
 
 
 def table(folder, name):
@@ -100,8 +100,12 @@ def align(folder, ffmpeg, info, speeds, start, end):
             audio.writeframes(out[4*round(start*hz):4*round(end*hz)])
 
 
-def encode(folder, ffmpeg):
-    plan = playlist(folder)
+def encode(folder, ffmpeg, stand=False):
+    if stand:
+        run_log = (folder / "run.log").read_text()
+        if "LIVE TAKE PASS" not in run_log or "archive=true" not in run_log:
+            raise ValueError("Missing native replay or archive proof")
+    plan = stand_playlist(folder) if stand else playlist(folder)
     info, speeds = clock(folder)
     rows = table(folder, "frames.csv")
     start = (info["lead_us"] + int(rows[0]["us"])) / 1e6
@@ -117,7 +121,7 @@ def encode(folder, ffmpeg):
     def run(*args, output=None):
         subprocess.run([str(ffmpeg), "-hide_banner", "-nostdin", "-xerror", "-n", *args],
                        cwd=folder, stdout=output, stderr=output, check=True)
-    master = "PHASE_9_1_GAMEPLAY_RU.mp4"
+    master = "PHASE_9_1_STAND_RU.mp4" if stand else "PHASE_9_1_GAMEPLAY_RU.mp4"
     align(folder, ffmpeg, info, speeds, start, end)
     with wave.open(str(folder / "clocked.wav")) as audio:
         offset = audio.getnframes() / audio.getframerate() - (end-start)
@@ -133,6 +137,9 @@ def encode(folder, ffmpeg):
             "demux", "-f", "null", "-", output=stream)
     verify_decode(folder)
     run("-v", "error", "-i", master, "-map", "0:a", "-f", "null", "-")
+    if stand:
+        print("MIXED STAND PASS", master)
+        return
     options = ["-fps_mode:v", "vfr", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt",
                "yuv420p", "-c:a", "aac", "-movflags", "+faststart"]
     run("-v", "error", "-i", master, "-vf", "scale=960:540:flags=lanczos", *options,
@@ -151,8 +158,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--ffmpeg", type=Path, help="encode once from a fresh capture")
+    parser.add_argument("--stand", action="store_true", help="two lighting studies including archive check")
     args = parser.parse_args()
     if args.ffmpeg:
-        encode(args.folder, args.ffmpeg.resolve())
+        encode(args.folder, args.ffmpeg.resolve(), args.stand)
     else:
         clock(args.folder)

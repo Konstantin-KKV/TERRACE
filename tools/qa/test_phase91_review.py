@@ -5,10 +5,20 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from phase91_parts import partition
+from phase91_month import encode
 from phase91_words import review
 
 
 class Phase91Review(unittest.TestCase):
+    def test_stand_mix_requires_both_replay_and_archive(self):
+        for log in ("", "LIVE TAKE PASS", "archive=true", "LIVE TAKE PASS archive=false"):
+            with self.subTest(log=log), TemporaryDirectory() as work:
+                folder = Path(work)
+                (folder / "run.log").write_text(log)
+                with self.assertRaisesRegex(ValueError, "archive proof"):
+                    encode(folder, Path("not-invoked"), stand=True)
+                self.assertFalse((folder / "take.ffconcat").exists())
+
     def test_partition_keeps_a_whole_last_block(self):
         self.assertEqual(partition([22, 14, 14, 19], 30, 50), (2, 4))
         self.assertEqual(partition([25, 25, 18, 12, 21, 21], 30, 50), (2, 4, 6))
