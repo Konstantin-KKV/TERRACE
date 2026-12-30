@@ -32,10 +32,14 @@ func run() -> void:
     await process_frame
     if not await click("start-new", true): return
     if not await click(choose("Coordinated flags", "Флаги по секторам")): return
-    if not await click(choose("Pay 60 and confirm Coordinated flags", "Внести 60 и утвердить «Флаги по секторам»")): return
+    var unit:=choose("\u00a0CU","\u00a0ед.")
+    if not await click(choose("Pay 60"+unit+" and confirm Coordinated flags", "Внести 60"+unit+" и утвердить «Флаги по секторам»")): return
     if not await click(choose("Open paid plan ·", "Открыть оплаченный план ·"), false, true): return
     var menu := control("stand-edition-menu") as OptionButton
     if not check(menu != null and menu.is_visible_in_tree() and menu.item_count == 5,"Missing programme choices"): return
+    if OS.get_cmdline_user_args().has("--edition-pair"):
+        if await paired_performance(menu):root.close_requested.emit()
+        return
     menu.select(4)
     menu.item_selected.emit(4)
     if not check("108" in copy_of("stand-edition-quote") and "892" in copy_of("stand-edition-quote"),"Quote does not reconcile"): return
@@ -53,12 +57,12 @@ func run() -> void:
     await near_top("archive-desk")
     if not await capture("edition-archive.png"): return
     if not await click("archive-payment-" + payment,true): return
-    if not check(copy_of("cashbook-spendable") == "892" and "108" in copy_of("cashbook-spending") and
+    if not check(copy_of("cashbook-spendable") == "892"+unit and "108" in copy_of("cashbook-spending") and
         control("cashbook-count").get_meta("net","") == "-108" and "892" in copy_of("ledger-selected-balance"),
         "Cash, receipt and monthly outflow differ"): return
     var form := control("cashbook-payment-paper")
     if not check(form.get_meta("paper_form","") == "stand-account" and form.get_meta("transaction_id","") == payment and
-        form.get_meta("original_transaction_id","") == original and control("payment-stand-combined").get_node("amount").text == "108",
+        form.get_meta("original_transaction_id","") == original and control("payment-stand-combined").get_node("amount").text == "108"+unit,
         "Print and programme not paired"): return
     await near_top("cashbook-receipt")
     if not await capture("edition-ledger.png"): return
@@ -110,7 +114,7 @@ func run() -> void:
         if not await capture("edition-withdrawn.png"): return
         if not await click("archive-payment-" + payment,true): return
         if not check(choose("Withdrawn","Показ отменён") in copy_of("payment-stand-status") and
-            copy_of("cashbook-spendable") == "892", "Cancelled receipt lost its status or changed cash"): return
+            copy_of("cashbook-spendable") == "892"+unit, "Cancelled receipt lost its status or changed cash"): return
         print("GODOT PHASE73 WITHDRAWAL PASS ",choose("EN","RU"), " ",root.size," two receipts, 108 retained, 892 available")
         root.close_requested.emit()
         return
@@ -127,3 +131,49 @@ func run() -> void:
     if not check(control("matchday-stand-stage").get_meta("edition_result","") == "AsOrdered","Wrong match after load"): return
     print("GODOT PHASE73 FINANCE PASS ",choose("EN","RU"), " ", root.size," print 60 + programme 48, monthly total 108, remaining 892, receipt and fixture reloaded")
     root.close_requested.emit()
+
+# Run twice with identical campaign inputs, adding --without-extras in the
+# control. The confirmation click is the only difference before matchday.
+func paired_performance(menu:OptionButton)->bool:
+    var paid:=not OS.get_cmdline_user_args().has("--without-extras")
+    var before:=await read_pointer_save()
+    var target:String=before.Choreographies[0].FixtureId
+    var folder:=OS.get_environment("TERRACE_CAPTURE_DIR")
+    for option in [1,2,3,4,0,4]:
+        menu.select(option)
+        menu.item_selected.emit(option)
+        for frame in 3:await process_frame
+        if not check(control("stand-edition-order").disabled==(option==0),"Free option was chargeable or approved pack inaccessible"):return false
+    if not check(before==await read_pointer_save(),"Trying a programme changed the world"):return false
+    if paid:
+        if not await click("stand-edition-order",true):return false
+    else:
+        menu.select(0)
+        menu.item_selected.emit(0)
+    var filed:=await read_pointer_save()
+    if not check(filed.Transactions.size()==before.Transactions.size()+int(paid) and
+        (filed.Choreographies[0].get("Edition")!=null)==paid,"Wrong order before match"):return false
+    if not await click("campaign-advance-fixture",true):return false
+    var after:=await read_pointer_save()
+    var result:Dictionary=after.Choreographies[0]
+    var fees:Array=after.Transactions.filter(func(t):return t.Category=="StandEdition")
+    if not check(result.Outcome!=null and fees.size()==int(paid) and
+        (not paid or fees[0].Id==result.Edition.Payment and fees[0].Amount==-48),"Charge or performance missing"):return false
+    if not await click(choose("Load","Загрузить")) or not await click("nav-matchday",true):return false
+    var found:=false
+    for b in control("fixture-binding").find_children("*","Button",true,false):
+        if b.get_meta("fixture_id","")==target.replace("-",""):
+            if not b.button_pressed and not await click_button(b):return false
+            found=true
+            break
+    var stage:=control("matchday-stand-stage")
+    if not check(found and stage and stage.get_meta("programme")==("Panorama" if paid else "")
+        and stage.get_meta("edition_result")==("AsOrdered" if paid else ""),"Unpaid atmosphere or missing paid effect"):return false
+    await near_top("stand-camera-bar")
+    if not await capture("return.png") or not check(after==await read_pointer_save(),"Replay mutated campaign"):return false
+    if folder!="":
+        var evidence:=FileAccess.open(folder.path_join("edition.json"),FileAccess.WRITE)
+        evidence.store_string(JSON.stringify({"before":before,"result":result,"price":48 if paid else 0}))
+        evidence.close()
+    print("GODOT PHASE 9.1 EDITION PASS paid=",paid," grade=",result.Outcome.Quality," fixture=",target)
+    return true
