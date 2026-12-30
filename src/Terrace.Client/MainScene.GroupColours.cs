@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -16,7 +17,7 @@ public partial class MainScene
         var repeat = group.Name.Aggregate(17u, (n, c) => unchecked(n * 31 + c));
         var ribbon = new Control { Name = id, SizeFlagsHorizontal = SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, 98), ClipContents = true,
-            TooltipText = group.Name + "    /    " + caption, AccessibilityName = group.Name + " · " + caption };
+            TooltipText = OrganizationName(group.Id) + "    /    " + caption, AccessibilityName = OrganizationName(group.Id) + " · " + caption };
         parent.AddChild(ribbon);
         var crest = ClubBadge(group.ClubId);
         // Only current private bindings carry the two patches. Old programmes,
@@ -76,7 +77,7 @@ public partial class MainScene
             if (cloth != null) ribbon.DrawTextureRect(cloth, new Rect2(0,0,w,98),false,new Color(1,1,1,.17f));
         };
         ribbon.Resized += ribbon.QueueRedraw;
-        foreach (var (text, size, offset, font) in new[] { (group.Name.ToUpper(UiCulture), 34, 10, _displayFont), (caption, 18, 57, _labelFont) })
+        foreach (var (text, size, offset, font) in new[] { (OrganizationName(group.Id).ToUpper(UiCulture), 34, 10, _displayFont), (caption, 18, 57, _labelFont) })
         {
             var line = new Label { Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = MouseFilterEnum.Ignore };
@@ -136,20 +137,28 @@ public partial class MainScene
         if (stamps.Length == 0) return;
         var wall = new VBoxContainer { Name = "hq-last-games" };
         room.AddChild(wall);
-        GroupColours(wall, group, "hq-knit", BiographyText("Last visits", "Последние посещения") + "   /   " + _world.Clubs[group.ClubId].Name);
+        GroupColours(wall, group, "hq-knit", BiographyText("Last visits", "Последние посещения") + "   /   " + ClubTableName(group.ClubId));
         var photos = Columns(wall, 6);
         foreach (var visit in stamps)
         {
             var mark = visit.First();
             var game = _world.Fixtures.FirstOrDefault(f => f.Id == mark.FixtureId);
             if (game?.Result is not { } result) continue;
-            var photo = TerraceKitArt.Photo(mark.Venue == MatchdayVenue.Away ? "world_station_platform" : "stadium_mountain_ground");
+            // A passport stamp establishes the venue. It cannot prove a train journey.
+            var site = _world.GroundIdOf(game);
+            var view = StandSectionProof.ForFixture(site?.Value);
+            var subject = view != null ? PrintSubject.Ground : PrintSubject.Turnstiles;
+            var photo = ArchivePhotograph(new HistoricalPrint(subject, 0), view);
+            var source = PrintSource(subject, view);
+            var ground = Terrace.Application.PilotNames.Ground(site, mark.Ground).In(_russian);
             var score = $"{result.HomeGoals}–{result.AwayGoals}";
             var link = PhotoLink(photos, "hq-visit-" + game.Id.Value, photo, MatchDate(game.Date) + "   " + score,
                 AtlasCityLabel(mark.City) + "   /   " + visit.Select(s => s.CharacterId).Distinct().Count(),
                 () => OpenVisit(game.Id), 132);
-            link.TooltipText = link.AccessibilityName = FixtureLabel(game) + "   " + score + "   /   " + mark.Ground + "   /   " +
-                BiographyText("People with stamps", "Людей со штампом") + "   " + visit.Select(s => s.CharacterId).Distinct().Count();
+            link.SetMeta("illustration", source);
+            link.TooltipText = link.AccessibilityName = FixtureLabel(game) + "   " + score + "   /   " + ground + "   /   " +
+                BiographyText("People with stamps", "Людей со штампом") + "   " + visit.Select(s => s.CharacterId).Distinct().Count()
+                + "\n" + PrintCredit(source);
         }
     }
 }

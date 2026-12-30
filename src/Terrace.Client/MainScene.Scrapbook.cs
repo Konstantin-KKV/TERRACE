@@ -752,7 +752,7 @@ public partial class MainScene
         ClearChildren(_contactsRecord);
         if (view == null) return;
         var group = _world.Organizations[view.SubjectId];
-        GroupColours(_contactsRecord, group, "contact-knit", TierName(view.Tier.Visible) + "   /   " + _world.Clubs[group.ClubId].Name);
+        GroupColours(_contactsRecord, group, "contact-knit", TierName(view.Tier.Visible) + "   /   " + ClubTableName(group.ClubId));
         var dates=Terrace.Application.ContactKnowledge.ContactDates(GetSelectedOrganization().Id,view);
         var contact=dates.Length switch
         {

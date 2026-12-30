@@ -81,7 +81,7 @@ public partial class MainScene
     };
 
     private string MarkCaption(GroupMark mark) =>
-        (mark.ClubPrint is {} series ? _world.Clubs[series.Club].Name+" · " : "")+mark.Name+$"   /   v{mark.Version}   /   "+WorkshopColour(mark.Field)+" · "+WorkshopColour(mark.Ink);
+        (mark.ClubPrint is {} series ? ClubTableName(series.Club)+" · " : "")+mark.Name+$"   /   v{mark.Version}   /   "+WorkshopColour(mark.Field)+" · "+WorkshopColour(mark.Ink);
 
     private string MarkReport(GroupMark mark)
     {
@@ -115,7 +115,7 @@ public partial class MainScene
         apply.Name="goods-sign-apply";
         apply.CustomMinimumSize=new Vector2(0,44);
         StylePrimaryAdvance(apply);
-        var scope=new CheckButton{Name="goods-sign-club",Text=T("Club edition · ","Клубная серия · ")+_world.Clubs[group.ClubId].Name};
+        var scope=new CheckButton{Name="goods-sign-club",Text=T("Club edition · ","Клубная серия · ")+ClubTableName(group.ClubId)};
         plate.AddChild(scope);
         plate.MoveChild(scope,1);
         void Active()
@@ -187,7 +187,7 @@ public partial class MainScene
             vote.Disabled=true;
             var drawing=sources[source.Selected];
             var cut=drawing.Latest;
-            var credit=drawing.DesignerId is { } id ? CharacterName(id) : group.Name;
+            var credit=drawing.DesignerId is { } id ? CharacterName(id) : OrganizationName(group.Id);
             sourceInfo.Text=T("Original by ","Автор оригинала · ")+credit+"   /   "+MatchDate(cut.SavedOn);
             var paper=(DesignColour)field.Selected;
             var colour=(DesignColour)ink.Selected;

@@ -13,13 +13,17 @@ internal sealed class ClubInterior
     private readonly Color ink = new("201c1a"), iron = new("57544c"), bone = new("e6d6ac");
     private readonly Color pine = new("af794c"), walnut = new("77492e");
     private readonly Color team, trim;
+    internal sealed record Print(string[] Pattern, Color Field, Color Ink);
+    private readonly Print banner, plaque;
     private readonly int level;
     private readonly Random grain = new(319);
     private static Vector2 P(float x, float y, float z = 0) =>
         new(712 + (x - y) * 21.6f, 233 + (x + y) * 9.65f - z);
 
-    internal ClubInterior(int level, Color team, Color trim)
+    internal ClubInterior(int level, Color team, Color trim, Print banner, Print plaque)
     {
+        this.banner = banner;
+        this.plaque = plaque;
         this.level = level;
         this.team = team.Darkened(.14f);
         this.trim = trim;
@@ -205,15 +209,36 @@ internal sealed class ClubInterior
             Line(At(j,167),At(j,179),new Color("e6ccb2"),2.6f);
         if (right)
         {
-            // Hand-stitched colours behind the archive, never a borrowed emblem.
-            Paint(1,6.6f,63,97,trim);
-            for(int i=0;i<6;i++) for(int j=0;j<5;j++)
-                if ((i+j)%2==0) Paint(1+i*.93f,1+(i+1)*.93f,63+j*19,19,team);
+            // The two series have separate votes. Map the adopted silhouette
+            // to the wall in the same orientation as the proof, with square cells.
+            void Mount(Print art,float left,float rightEdge,float bottom,float top)
+            {
+                Paint(left,rightEdge,bottom,top-bottom,art.Field);
+                int rows = art.Pattern.Length, columns = art.Pattern[0].Length;
+                float pitch = MathF.Min((rightEdge-left)*21.6f/columns,(top-bottom)/rows)*.82f;
+                float x = (left+rightEdge-columns*pitch/21.6f)/2;
+                float y = (bottom+top+rows*pitch)/2;
+                for (int row=0; row<rows; row++)
+                    for (int col=0; col<columns; col++)
+                        if (art.Pattern[row][col]=='#')
+                            Paint(x+col*pitch/21.6f,x+(col+1)*pitch/21.6f,y-(row+1)*pitch,pitch,art.Ink);
+            }
+            if (banner != null) Mount(banner,1,6.6f,63,160);
+            else
+            {
+                Paint(1,6.6f,63,97,trim);
+                for(int i=0;i<6;i++) for(int j=0;j<5;j++)
+                    if ((i+j)%2==0) Paint(1+i*.93f,1+(i+1)*.93f,63+j*19,19,team);
+            }
             for(int j=0;j<6;j++) Paint(1+j*.93f,1.08f+j*.93f,63,97,new Color("120a0944"));
             Paint(13,17,75,82,walnut);
             Paint(13.2f,16.8f,79,74,bone);
-            Paint(13.4f,16.6f,83,66,team);
-            for(int k=0;k<4;k++) Paint(13.7f+k*.68f,14.14f+k*.68f,89,18+k*10,trim);
+            if (plaque != null) Mount(plaque,13.4f,16.6f,83,149);
+            else
+            {
+                Paint(13.4f,16.6f,83,66,team);
+                for(int k=0;k<4;k++) Paint(13.7f+k*.68f,14.14f+k*.68f,89,18+k*10,trim);
+            }
         }
         else
         {

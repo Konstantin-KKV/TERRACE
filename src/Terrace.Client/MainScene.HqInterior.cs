@@ -6,16 +6,26 @@ using Terrace.Core;
 public partial class MainScene
 {
     private ArrayMesh _interiorMesh;
-    private (int Level, Color Colour, Color Trim) _interiorKey;
+    private (int Level, Color Colour, Color Trim, EventId? Group, EventId? Club) _interiorKey;
 
     // One retained drawing per active desk. The actions, quote, next fixture and
     // exhibits are deliberately rebuilt from the live world independently of it.
-    private ArrayMesh InteriorFor(int level, Color colour, Color trim)
+    private ArrayMesh InteriorFor(int level, Color colour, Color trim, GroupMark banner, GroupMark plaque)
     {
-        if (_interiorMesh == null || _interiorKey != (level, colour, trim))
+        ClubInterior.Print Approved(GroupMark mark)
         {
-            _interiorMesh = new ClubInterior(level, colour, trim).Make();
-            _interiorKey = (level, colour, trim);
+            if (mark == null) return null;
+            var design = _world.StandDesigns.Single(d => d.Id == mark.Design);
+            var cut = design.Revisions.Single(r => r.HistoryId == mark.Edition);
+            return new ClubInterior.Print(GroupMark.Silhouette(cut),
+                CultureCellColour(StandDesignGeometry.Code(mark.Field)),
+                CultureCellColour(StandDesignGeometry.Code(mark.Ink)));
+        }
+        var key = (level, colour, trim, banner?.Record, plaque?.Record);
+        if (_interiorMesh == null || _interiorKey != key)
+        {
+            _interiorMesh = new ClubInterior(level, colour, trim, Approved(banner), Approved(plaque)).Make();
+            _interiorKey = key;
         }
         return _interiorMesh;
     }
@@ -30,7 +40,12 @@ public partial class MainScene
             var place = game.PremisesTitle(rented, programme);
             var tint = colours.Palette;
             Fill(0,0,Width,Height,new Color("191d1f"));
-            var mesh = game.InteriorFor(tier,tint.Accent,colours.TextOnAccent);
+            var own = group.Id == World.SelectedOrganizationId;
+            var banner = own ? World.CurrentMark(group.Id) : null;
+            var plaque = own ? World.CurrentMark(group.Id,true) : null;
+            var mesh = game.InteriorFor(tier,tint.Accent,colours.TextOnAccent,banner,plaque);
+            if (banner != null) page.SetMeta("group_print",banner.Record.Value.ToString("N"));
+            if (plaque != null) page.SetMeta("club_print",plaque.Record.Value.ToString("N"));
             layers.Add(() => page.DrawMesh(mesh, null));
             page.SetMeta("premises_tier",tier);
             page.SetMeta("premises_key",key);
@@ -75,7 +90,10 @@ public partial class MainScene
             Marker("archive",T("Archive","Архив"),T("Read the club archive","К записям группы"),
                 899,234 - tier*30,108,() => game.OpenAccounts("archive"));
             Marker("council",T("Council table","Стол совета"),Topic,705,316,155,game.OpenMeetingTable);
-            Marker("workshop",T("Workbench","Верстак"),T("Open the workshop","В мастерскую"),
+            var editions = T("Open the workshop","В мастерскую");
+            if (banner != null) editions += "\n" + T("Wall cloth · ","На полотне · ") + game.MarkCaption(banner);
+            if (plaque != null) editions += "\n" + T("Club print · ","В рамке · ") + game.MarkCaption(plaque);
+            Marker("workshop",T("Workbench","Верстак"),editions,
                 414,344,136,game.OpenWorkBench);
             Marker("cash",T("Till","Касса")+" · "+Cash,T("Group accounts","Касса группы"),
                 949,365,238,() => game.OpenAccounts("audit"));

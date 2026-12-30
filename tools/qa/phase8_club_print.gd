@@ -44,7 +44,7 @@ func capacity(before:Dictionary)->bool:
         "Could reuse the group drawing"):return false
     if not await select_plate("sign-source",1) or not await press_frame("01-edition"):return false
     if not await press_good("sign-rights") or not await press_good("sign-vote"):return false
-    if not check(result.get_meta("accepted",false) and "Bridge Gate" in result.text and "Red Stars" in result.text,
+    if not check(result.get_meta("accepted",false) and "Bridge Gate" in result.text and ("Красные звёзды" if russian else "Red Stars") in result.text,
         "Wrong club crest or approval "+result.text):return false
     if not await press_frame("02-approved"):return false
     if not await press_good("sign-club"):return false
@@ -69,4 +69,14 @@ func capacity(before:Dictionary)->bool:
     if not check(strip!=null and strip.get_meta("club_print","")==job.Proof.Imprint.Value.replace("-","") and
         strip.has_meta("group_print") and strip.get_meta("group_print")!=strip.get_meta("club_print"),
         "Missing one of the two marks in the headquarters"):return false
+    var front:=node("hq-front")
+    var label:=node("front-workshop") as Button
+    if not check(front and label and front.get_meta("club_print","")==strip.get_meta("club_print")
+        and front.get_meta("group_print","")==strip.get_meta("group_print")
+        and "Steps" in label.tooltip_text and "Bridge Gate" in label.tooltip_text,
+        "Room and private record disagree"):return false
+    var plate:=current_scene.find_children("hq-visit-*","Button",true,false)
+    if not check(plate.size()>0 and plate[0].get_meta("illustration","")=="compact-english",
+        "Unexpected home address "+str(plate.map(func(b):return b.get_meta("illustration","")))):return false
+    if not await capture_folio("04-room.png",front):return false
     return await capture_folio("04-cloth.png",strip)
